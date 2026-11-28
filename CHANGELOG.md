@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.57
+
+- Word: o cabeçalho passou a ser uma imagem da largura da página (logo, NoteStyle e site à esquerda; título e data à direita; linha roxa), porque o visualizador do iPhone ignora a largura das tabelas; sai igual no iPhone e no Word, e clicar nela abre o site.
+- Word das anotações: as linhas entre o título, o Programa e os discursos agora aparecem de margem a margem também no iPhone (antes viravam um tracinho).
+
 ## 6.15.56
 
 - Word: o cabeçalho vai de margem a margem (larguras em porcentagem, porque o visualizador do iPhone o encolhia).

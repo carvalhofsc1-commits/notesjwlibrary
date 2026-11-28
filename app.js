@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.56'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.57'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -22481,14 +22481,10 @@ function saveTemplatesToStorage() {
       return { esquerda, marcador, trechos };
     }
 
-    // 6.15.56: a linha de margem a margem é uma tabela de uma célula, em 100% da largura, só com a borda de baixo (o visualizador do iPhone
-    // não mostrava a borda de um parágrafo vazio); o parágrafo depois dela dá o respiro.
+    // 6.15.57: a linha de margem a margem é a borda de baixo de um parágrafo com um espaço dentro (vazio, o visualizador do iPhone não mostrava
+    // a borda; em tabela, ele encolhia a linha até virar um tracinho).
     function docxLinhaHorizontal(cor, grossura, depois) {
-      const nil = lado => '<w:' + lado + ' w:val="nil"/>';
-      return '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>' + nil('top') + nil('left') + '<w:bottom w:val="single" w:sz="' + grossura + '" w:space="0" w:color="' + cor + '"/>' + nil('right') + nil('insideH') + nil('insideV') +
-        '</w:tblBorders><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="10772"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/></w:tcPr>' +
-        '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="120" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:sz w:val="4"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r></w:p></w:tc></w:tr></w:tbl>' +
-        '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="' + depois + '" w:lineRule="exact"/></w:pPr></w:p>';
+      return '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="' + grossura + '" w:space="1" w:color="' + cor + '"/></w:pBdr><w:spacing w:before="0" w:after="' + depois + '" w:line="200" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:sz w:val="4"/><w:szCs w:val="4"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r></w:p>';
     }
 
     // Uma linha do campo -> um parágrafo. escala: o tamanho das letras escolhido na prévia (1 = 11 pt, e 14 pt na primeira linha); os
@@ -22557,41 +22553,91 @@ function saveTemplatesToStorage() {
     }
 
     const DOCX_NS_DESENHO = ' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
-    // Uma run com o logo (lado em EMU: 360000 = 1 cm).
-    function docxLogoRun(lado) {
-      return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + lado + '" cy="' + lado + '"/><wp:docPr id="1" name="Logo NoteStyle"/>' +
-        '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr>' +
-        '<pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + lado + '" cy="' + lado + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
-    }
     // Marca antiga de "logo no corpo" (a linha "NoteStyle" no alto das pesquisas e da adoração): desde a 6.15.53 o logo e o nome vão no
     // cabeçalho de todas as páginas, e essa linha do corpo sai para não repetir.
     const DOCX_LOGO_MARCA = '<!--logo-notestyle-->';
     const DOCX_SITE = 'www.NoteStyle.com.br';
 
-    // O cabeçalho de todas as páginas de todo Word do app (6.15.53; arrumado na 6.15.54): à esquerda o logo com o nome NoteStyle e, embaixo
-    // dele, o endereço do site; à direita o título do documento (tituloPagina), em quantas linhas precisar, com a data na linha de baixo.
-    // Uma tabela sem bordas (só a linha de baixo) mantém os dois lados alinhados.
-    function docxCabecalhoXml(tituloPagina = '', comLogo = true) {
-      const paragrafo = (conteudo, alinhar = '') => '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>' + (alinhar ? '<w:jc w:val="' + alinhar + '"/>' : '') + '</w:pPr>' + conteudo + '</w:p>';
-      const letra = (t, cor, tam) => '<w:r><w:rPr><w:b/><w:bCs/><w:color w:val="' + cor + '"/><w:sz w:val="' + tam + '"/><w:szCs w:val="' + tam + '"/></w:rPr><w:t xml:space="preserve">' + t + '</w:t></w:r>';
-      // 6.15.56: larguras em porcentagem (5000 = 100%): com medidas fixas o visualizador do iPhone encolhia o cabeçalho antes da margem direita.
-      const celula = (largura, conteudo) => '<w:tc><w:tcPr><w:tcW w:w="' + Math.round(largura / 10772 * 5000) + '" w:type="pct"/><w:vAlign w:val="center"/></w:tcPr>' + conteudo + '</w:tc>';
-      const colLogo = comLogo ? 794 : 0, colMarca = 2400, colTitulo = 10772 - colLogo - colMarca;
-      const marca = paragrafo(letra('Note', '1F2937', 28) + letra('Style', DOCX_COR_TITULO, 28)) +
-        paragrafo('<w:hyperlink r:id="rIdSite"><w:r><w:rPr><w:color w:val="' + DOCX_COR_TITULO + '"/><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t>' + DOCX_SITE + '</w:t></w:r></w:hyperlink>');
-      const partes = String(tituloPagina || '').split(' · ').filter(Boolean);
-      const data = partes.length > 1 ? partes.pop() : '';
-      const titulo = partes.length
-        ? paragrafo(docxRuns(partes.join(' · '), 'b', 22, DOCX_COR_TITULO), 'right') + (data ? paragrafo(docxRuns(data, '', 17, '4B5563'), 'right') : '')
-        : paragrafo('');
-      const nil = lado => '<w:' + lado + ' w:val="nil"/>';
-      const tabela = '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>' + nil('top') + nil('left') +
-        '<w:bottom w:val="single" w:sz="8" w:space="0" w:color="' + DOCX_COR_TITULO + '"/>' + nil('right') + nil('insideH') + nil('insideV') +
-        '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
-        '<w:tblGrid>' + (comLogo ? '<w:gridCol w:w="' + colLogo + '"/>' : '') + '<w:gridCol w:w="' + colMarca + '"/><w:gridCol w:w="' + colTitulo + '"/></w:tblGrid>' +
-        '<w:tr>' + (comLogo ? celula(colLogo, paragrafo(docxLogoRun(410000))) : '') + celula(colMarca, marca) + celula(colTitulo, titulo) + '</w:tr></w:tbl>';
-      // o cabeçalho termina num parágrafo (exigência do Word): ele dá o respiro até o texto
-      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ' + DOCX_NS + DOCX_NS_DESENHO + '>' + tabela + paragrafo('') + '</w:hdr>';
+    // O cabeçalho de todas as páginas de todo Word do app (6.15.53): à esquerda o logo com o nome NoteStyle e, embaixo dele, o endereço do
+    // site; à direita o título do documento (tituloPagina), em quantas linhas precisar, com a data embaixo; uma linha roxa fecha. 6.15.57: ele
+    // é desenhado como uma imagem da largura da página, porque o visualizador do iPhone não respeita a largura de tabelas nem tabulações —
+    // assim sai igual no iPhone e no Word. Clicar nela abre o site.
+    async function docxCabecalhoImagem(tituloPagina, logoBytes) {
+      try {
+        const L = 2244; // 7,48 pol (a largura do texto) a 300 pontos por polegada
+        const letra = (peso, tam) => peso + ' ' + tam + 'px system-ui, "Segoe UI", Arial, sans-serif';
+        const tela = document.createElement('canvas');
+        const c = tela.getContext('2d');
+        const partes = String(tituloPagina || '').split(' · ').filter(Boolean);
+        const data = partes.length > 1 ? partes.pop() : '';
+        // o título quebra em até 3 linhas na parte direita
+        c.font = letra('700', 50);
+        const linhas = [];
+        partes.join(' · ').split(/\s+/).filter(Boolean).forEach(palavra => {
+          const junta = linhas.length ? linhas[linhas.length - 1] + ' ' + palavra : palavra;
+          if (linhas.length && c.measureText(junta).width <= 1400) linhas[linhas.length - 1] = junta;
+          else linhas.push(palavra);
+        });
+        if (linhas.length > 3) { linhas.length = 3; linhas[2] = linhas[2].replace(/\s*\S*$/, '') + '…'; }
+        const alturaTitulo = linhas.length * 62 + (data ? 52 : 0);
+        const miolo = Math.max(150, alturaTitulo);
+        const A = miolo + 34;
+        tela.width = L;
+        tela.height = A;
+        c.fillStyle = '#ffffff';
+        c.fillRect(0, 0, L, A);
+        let x = 0;
+        if (logoBytes) {
+          const url = URL.createObjectURL(new Blob([logoBytes], { type: 'image/png' }));
+          try {
+            const img = new Image();
+            img.src = url;
+            await img.decode();
+            c.drawImage(img, 0, (miolo - 150) / 2, 150, 150);
+            x = 172;
+          } finally { URL.revokeObjectURL(url); }
+        }
+        const meio = miolo / 2;
+        c.textBaseline = 'alphabetic';
+        c.textAlign = 'left';
+        c.font = letra('800', 66);
+        c.fillStyle = '#1f2937';
+        c.fillText('Note', x, meio + 2);
+        const w = c.measureText('Note').width;
+        c.fillStyle = '#' + DOCX_COR_TITULO;
+        c.fillText('Style', x + w, meio + 2);
+        c.font = letra('400', 38);
+        c.fillText(DOCX_SITE, x, meio + 52);
+        c.textAlign = 'right';
+        let y = (miolo - alturaTitulo) / 2 + 48;
+        c.font = letra('700', 50);
+        linhas.forEach(l => { c.fillText(l, L, y); y += 62; });
+        if (data) { c.font = letra('400', 36); c.fillStyle = '#4b5563'; c.fillText(data, L, y - 8); }
+        c.fillStyle = '#' + DOCX_COR_TITULO;
+        c.fillRect(0, A - 6, L, 6);
+        const blob = await new Promise(ok => tela.toBlob(ok, 'image/png'));
+        if (!blob) return null;
+        const cx = 6840220; // 10772 vinte avos de ponto (a largura do texto) em EMU
+        return { dados: await blob.arrayBuffer(), cx, cy: Math.round(cx * A / L) };
+      } catch (e) {
+        console.warn('Cabeçalho do Word: não consegui desenhar', e);
+        return null;
+      }
+    }
+
+    function docxCabecalhoXml(imagem, tituloPagina = '') {
+      const paragrafo = conteudo => '<w:p><w:pPr><w:spacing w:before="0" w:after="160" w:line="240" w:lineRule="auto"/></w:pPr>' + conteudo + '</w:p>';
+      let corpo;
+      if (imagem) {
+        const descricao = docxXml(['NoteStyle', DOCX_SITE, tituloPagina].filter(Boolean).join(' - ')).replace(/"/g, '&quot;');
+        corpo = paragrafo('<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + imagem.cx + '" cy="' + imagem.cy + '"/>' +
+          '<wp:docPr id="1" name="Cabecalho NoteStyle" descr="' + descricao + '"><a:hlinkClick r:id="rIdSite"/></wp:docPr>' +
+          '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="cabecalho.png"/><pic:cNvPicPr/></pic:nvPicPr>' +
+          '<pic:blipFill><a:blip r:embed="rIdCabImg"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + imagem.cx + '" cy="' + imagem.cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>');
+      } else { // sem desenho (aparelho sem canvas): o essencial em texto
+        corpo = paragrafo(docxRuns(['NoteStyle · ' + DOCX_SITE, tituloPagina].filter(Boolean).join(' · '), 'b', 18, DOCX_COR_TITULO));
+      }
+      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ' + DOCX_NS + DOCX_NS_DESENHO + '>' + corpo + '</w:hdr>';
     }
 
     // O pacote .docx com o corpo (os parágrafos em XML) já pronto.
@@ -22602,13 +22648,14 @@ function saveTemplatesToStorage() {
       const logo = await docxLogo();
       corpo = corpo.replace(/<w:p>(?:(?!<\/w:p>)[\s\S])*?<!--logo-notestyle-->(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g, '');
       const cabecalho = true; // todo documento tem o cabeçalho com o logo, o nome e o site
-      zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' + (logo ? '<Default Extension="png" ContentType="image/png"/>' : '') + (cabecalho ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : '') + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>');
+      zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>' + (cabecalho ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : '') + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>');
       zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>');
       zip.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' + (cabecalho ? '<Relationship Id="rIdCab" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>' : '') + '</Relationships>');
-      if (logo) zip.file('word/media/logo.png', logo);
       if (cabecalho) {
-        zip.file('word/header1.xml', docxCabecalhoXml(tituloPagina, Boolean(logo)));
-        zip.file('word/_rels/header1.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + (logo ? '<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>' : '') + '<Relationship Id="rIdSite" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://' + DOCX_SITE + '" TargetMode="External"/></Relationships>');
+        const imagem = await docxCabecalhoImagem(tituloPagina, logo);
+        if (imagem) zip.file('word/media/cabecalho.png', imagem.dados);
+        zip.file('word/header1.xml', docxCabecalhoXml(imagem, tituloPagina));
+        zip.file('word/_rels/header1.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + (imagem ? '<Relationship Id="rIdCabImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/cabecalho.png"/>' : '') + '<Relationship Id="rIdSite" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://' + DOCX_SITE + '" TargetMode="External"/></Relationships>');
       }
       zip.file('word/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ' + DOCX_NS + '><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="pt-BR" w:eastAsia="pt-BR" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>');
       zip.file('word/document.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + DOCX_NS + DOCX_NS_DESENHO + '><w:body>' + corpo + '<w:sectPr>' + (cabecalho ? '<w:headerReference w:type="default" r:id="rIdCab"/>' : '') + '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="567" w:right="567" w:bottom="567" w:left="567" w:header="283" w:footer="283" w:gutter="0"/></w:sectPr></w:body></w:document>');

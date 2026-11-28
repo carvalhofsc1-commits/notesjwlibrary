@@ -110,22 +110,41 @@
   var NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 
   var SITE = 'www.NoteStyle.com.br';
-  // Como nos outros documentos do app: à esquerda o logo com o nome e o endereço embaixo; à direita o título da página.
-  function cabecalhoXml(comLogo) {
-    var paragrafoCab = function (conteudo, alinhar) { return '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>' + (alinhar ? '<w:jc w:val="' + alinhar + '"/>' : '') + '</w:pPr>' + conteudo + '</w:p>'; };
-    var letra = function (t, cor, tam) { return '<w:r><w:rPr><w:b/><w:bCs/><w:color w:val="' + cor + '"/><w:sz w:val="' + tam + '"/><w:szCs w:val="' + tam + '"/></w:rPr><w:t xml:space="preserve">' + xml(t) + '</w:t></w:r>'; };
-    var celula = function (largura, conteudo) { return '<w:tc><w:tcPr><w:tcW w:w="' + Math.round(largura / 9638 * 5000) + '" w:type="pct"/><w:vAlign w:val="center"/></w:tcPr>' + conteudo + '</w:tc>'; };
-    var colLogo = comLogo ? 794 : 0, colMarca = 2400, colTitulo = 9638 - colLogo - colMarca;
-    var desenho = '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="410000" cy="410000"/><wp:docPr id="1" name="Logo NoteStyle"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="410000" cy="410000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
-    var marca = paragrafoCab(letra('Note', '1F2937', 28) + letra('Style', '5B3FB5', 28)) +
-      paragrafoCab('<w:hyperlink r:id="rIdSite"><w:r><w:rPr><w:color w:val="5B3FB5"/><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t>' + SITE + '</w:t></w:r></w:hyperlink>');
-    var titulo = paragrafoCab(letra(document.title.replace(/\s*[—–-]\s*NoteStyle\s*$/, ''), '5B3FB5', 22), 'right');
-    var nil = function (lado) { return '<w:' + lado + ' w:val="nil"/>'; };
+  // Como nos outros documentos do app: à esquerda o logo com o nome e o endereço embaixo; à direita o título da página. É uma imagem da
+  // largura da página, para sair igual no Word e no visualizador do iPhone.
+  async function cabecalhoImagem(logoBytes) {
+    try {
+      var L = 2000, A = 184;
+      var tela = document.createElement('canvas');
+      tela.width = L; tela.height = A;
+      var c = tela.getContext('2d');
+      var letra = function (peso, tam) { return peso + ' ' + tam + 'px system-ui, "Segoe UI", Arial, sans-serif'; };
+      c.fillStyle = '#ffffff'; c.fillRect(0, 0, L, A);
+      var x = 0;
+      if (logoBytes) {
+        var url = URL.createObjectURL(new Blob([logoBytes], { type: 'image/png' }));
+        var img = new Image(); img.src = url; await img.decode();
+        c.drawImage(img, 0, 0, 150, 150); URL.revokeObjectURL(url); x = 172;
+      }
+      c.font = letra('800', 66); c.fillStyle = '#1f2937'; c.fillText('Note', x, 77);
+      var w = c.measureText('Note').width; c.fillStyle = '#5b3fb5'; c.fillText('Style', x + w, 77);
+      c.font = letra('400', 38); c.fillText(SITE, x, 127);
+      c.textAlign = 'right'; c.font = letra('700', 48);
+      c.fillText(document.title.replace(/\s*[—–-]\s*NoteStyle\s*$/, ''), L, 92, 1250);
+      c.fillRect(0, A - 6, L, 6);
+      var blob = await new Promise(function (ok) { tela.toBlob(ok, 'image/png'); });
+      if (!blob) return null;
+      var cx = 6120130; // 9638 vigésimos de ponto em EMU
+      return { dados: await blob.arrayBuffer(), cx: cx, cy: Math.round(cx * A / L) };
+    } catch (e) { return null; }
+  }
+
+  function cabecalhoXml(imagem) {
+    var conteudo = imagem
+      ? '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + imagem.cx + '" cy="' + imagem.cy + '"/><wp:docPr id="1" name="Cabecalho NoteStyle" descr="NoteStyle - ' + SITE + '"><a:hlinkClick r:id="rIdSite"/></wp:docPr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="cabecalho.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdCabImg"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + imagem.cx + '" cy="' + imagem.cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>'
+      : run('NoteStyle · ' + SITE, { b: true }, 18);
     return '<w:hdr ' + NS + ' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
-      '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>' + nil('top') + nil('left') + '<w:bottom w:val="single" w:sz="8" w:space="0" w:color="5B3FB5"/>' + nil('right') + nil('insideH') + nil('insideV') +
-      '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
-      '<w:tblGrid>' + (comLogo ? '<w:gridCol w:w="' + colLogo + '"/>' : '') + '<w:gridCol w:w="' + colMarca + '"/><w:gridCol w:w="' + colTitulo + '"/></w:tblGrid>' +
-      '<w:tr>' + (comLogo ? celula(colLogo, paragrafoCab(desenho)) : '') + celula(colMarca, marca) + celula(colTitulo, titulo) + '</w:tr></w:tbl>' + paragrafoCab('') + '</w:hdr>';
+      '<w:p><w:pPr><w:spacing w:before="0" w:after="160"/></w:pPr>' + conteudo + '</w:p></w:hdr>';
   }
 
   async function gerar() {
@@ -138,9 +157,10 @@
     // Cabeçalho de todas as páginas: logo, o nome NoteStyle e o site (o mesmo dos outros documentos Word do app).
     var logo = null;
     try { var r = await fetch('icon-header.png?v=3'); if (r.ok) logo = await r.arrayBuffer(); } catch (e) { logo = null; }
-    zip.file('word/header1.xml', cab + cabecalhoXml(Boolean(logo)));
-    zip.file('word/_rels/header1.xml.rels', cab + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + (logo ? '<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>' : '') + '<Relationship Id="rIdSite" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://' + SITE + '" TargetMode="External"/></Relationships>');
-    if (logo) zip.file('word/media/logo.png', logo);
+    var imagem = await cabecalhoImagem(logo);
+    zip.file('word/header1.xml', cab + cabecalhoXml(imagem));
+    zip.file('word/_rels/header1.xml.rels', cab + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + (imagem ? '<Relationship Id="rIdCabImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/cabecalho.png"/>' : '') + '<Relationship Id="rIdSite" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://' + SITE + '" TargetMode="External"/></Relationships>');
+    if (imagem) zip.file('word/media/cabecalho.png', imagem.dados);
     zip.file('[Content_Types].xml', cab + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>');
     zip.file('_rels/.rels', cab + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>');
     zip.file('word/_rels/document.xml.rels', cab + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdCab" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/></Relationships>');
