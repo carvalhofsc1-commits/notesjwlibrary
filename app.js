@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.57'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.58'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -13608,6 +13608,7 @@ function saveTemplatesToStorage() {
       if (Number.isFinite(emergencia) && document.activeElement !== emergenciaCampo) emergenciaCampo.value = emergencia.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       acessoSiteDemoPintar(acesso.demo); // 6.15.15
       const pendentes = Array.isArray(acesso.pendentes) ? acesso.pendentes : [];
+      pendentesPintar(pendentes.length); // 6.15.58: aprovou ou recusou, o aviso acompanha na hora
       acessoSitePedidos.innerHTML = pendentes.length
         ? pendentes.map(p =>
           '<div class="acesso-site-item" data-pedido-id="' + acessoSiteEscapar(p.id) + '">' +
@@ -13924,6 +13925,48 @@ function saveTemplatesToStorage() {
       }
       acessoSiteRenderAdmin(r.data.acesso, aprovar ? 'Cadastro aprovado' + (acessoSiteBoasVindas > 0 ? ', com ' + acessoSiteReais(acessoSiteBoasVindas) + ' de crédito de boas-vindas (o usuário é avisado ao abrir o app). ' : ' (sem crédito de boas-vindas). ') : 'Cadastro recusado. ');
     });
+
+    // 6.15.58: aviso (só no aparelho do administrador) de cadastros esperando a liberação: no canto direito da barra do alto e no lado direito
+    // do item Ajustes (menu lateral e Início). Confere ao abrir o app, ao voltar para ele, ao abrir o menu, ao trocar de tela e a cada 2 minutos.
+    let pendentesVistoEm = 0;
+    let pendentesBloqueado = false; // senha recusada pelo servidor: não insiste (cada recusa conta como tentativa errada)
+    function pendentesPintar(qtd) {
+      const total = senhaAdminSalva() ? Math.max(0, Number(qtd) || 0) : 0;
+      const frase = total === 1 ? '1 usuário aguardando liberação' : total + ' usuários aguardando liberação';
+      document.querySelectorAll('[data-pendentes-aviso]').forEach(el => {
+        el.hidden = !total;
+        el.querySelector('b').textContent = total > 99 ? '99+' : String(total);
+        el.title = frase;
+        el.setAttribute('aria-label', frase);
+      });
+    }
+    async function pendentesVerificar(intervaloMinimo) {
+      const codigo = senhaAdminSalva();
+      if (!codigo) return pendentesPintar(0);
+      if (pendentesBloqueado || !navigator.onLine || !servidoPelaWeb() || document.visibilityState === 'hidden') return;
+      if (Date.now() - pendentesVistoEm < intervaloMinimo) return;
+      pendentesVistoEm = Date.now();
+      const r = await postConfig({ acao: 'acesso-site-pendentes', codigo });
+      if (r.status === 403 || r.status === 429) { pendentesBloqueado = true; return pendentesPintar(0); }
+      if (r.ok) pendentesPintar(r.data.pendentes);
+    }
+    document.getElementById('pendentesTopoBtn').addEventListener('click', () => {
+      const caixa = acessoSitePedidos.closest('details');
+      showScreen('ajustes', { keepScroll: true }); // já nos Ajustes, sai da tela de um usuário ou da vista só do Consumo
+      openWithAncestors(caixa);
+      setTimeout(() => caixa.scrollIntoView({ block: 'start', behavior: 'instant' }), 150);
+    });
+    ['menuAbrirBtn', 'navMenuBtn'].forEach(id => document.getElementById(id).addEventListener('click', () => pendentesVerificar(10000)));
+    new MutationObserver(() => pendentesVerificar(30000)).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pendentesVerificar(15000); });
+    document.addEventListener('acesso-salvo', event => {
+      if (event.detail !== 'senha') return;
+      pendentesBloqueado = false;
+      pendentesPintar(0);
+      pendentesVerificar(0);
+    });
+    setInterval(() => pendentesVerificar(110000), 120000);
+    setTimeout(() => pendentesVerificar(0), 1500);
 
     acessoSiteAprovados.addEventListener('click', async e => {
       // Clique em botão dentro do card não pode fechar o <details> (nem o da lista "Usuários identificados").

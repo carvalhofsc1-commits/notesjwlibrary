@@ -41,6 +41,8 @@
     <button type="button" id="voltarTopoBtn" class="voltar-topo" aria-label="Voltar" title="Voltar">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5"/><path d="M11 5.5 4.5 12 11 18.5"/></svg>
     </button>
+    <!-- 6.15.58: só para o administrador: cadastros esperando liberação; tocar leva à lista deles -->
+    <button type="button" id="pendentesTopoBtn" class="pendentes-topo" data-pendentes-aviso hidden><span aria-hidden="true">👤</span><b></b></button>
     <p class="brand-versao screen-ajustes" id="appVersionTexto" hidden></p>
   </header>
 
@@ -64,7 +66,7 @@
       <button type="button" data-menu-ir="jogos"><span aria-hidden="true">🎲</span> Jogos bíblicos</button>
       <button type="button" data-menu-ir="backup"><span aria-hidden="true">📦</span> Backup JW</button>
       <button type="button" data-menu-atalho="historico"><span aria-hidden="true">🗂️</span> Pesquisas salvas</button>
-      <button type="button" data-menu-ir="ajustes"><span aria-hidden="true">⚙️</span> Ajustes</button>
+      <button type="button" data-menu-ir="ajustes"><span aria-hidden="true">⚙️</span> Ajustes <span class="pendentes-selo" data-pendentes-aviso hidden><span aria-hidden="true">👤</span><b></b> aguardando</span></button>
       <a class="app-menu-link" href="sobre.html"><span aria-hidden="true">ℹ️</span> Sobre</a>
       <!-- Consumo de IA do mês até agora (só aparece com códigos de IA salvos e internet); tocar leva a Ajustes → Consumo de IA e faturamento. -->
       <button type="button" id="menuConsumo" class="app-menu-consumo" hidden aria-label="Ver o consumo de IA em Ajustes">
@@ -169,7 +171,7 @@
           <button type="button" class="atalho" data-atalho="backup"><span class="atalho-icone" aria-hidden="true">📦</span><span class="atalho-nome">Backup do JW Library</span><span class="atalho-desc">Notas, marcações e exportação</span></button>
           <button type="button" class="atalho" data-atalho="extrato"><span class="atalho-icone" aria-hidden="true">💰</span><span class="atalho-nome">Extrato</span><span class="atalho-desc">Créditos, consumo de IA e saldo</span></button>
           <button type="button" class="atalho" data-atalho="outros"><span class="atalho-icone" aria-hidden="true">🖋️</span><span class="atalho-nome">Outros esboços</span><span class="atalho-desc">Tema livre ou esboço importado</span><span class="atalho-trava" hidden></span></button>
-          <button type="button" class="atalho" data-atalho="ajustes"><span class="atalho-icone" aria-hidden="true">⚙️</span><span class="atalho-nome">Ajustes</span><span class="atalho-desc">Códigos, vozes, IA e preferências</span></button>
+          <button type="button" class="atalho" data-atalho="ajustes"><span class="atalho-icone" aria-hidden="true">⚙️</span><span class="atalho-nome">Ajustes</span><span class="atalho-desc">Códigos, vozes, IA e preferências</span><span class="pendentes-selo" data-pendentes-aviso hidden><span aria-hidden="true">👤</span><b></b></span></button>
         </div>
         <!-- 6.13.36: Jogos bíblicos entrou na página 1 (depois da Adoração) e o Áudio em texto foi para a 2. 6.13.37: o atalho A Sentinela saiu
              (continua em Reuniões); as Pesquisas salvas ficaram no lugar dele e a página 3 deixou de existir. -->

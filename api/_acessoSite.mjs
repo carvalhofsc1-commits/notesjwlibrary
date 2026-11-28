@@ -808,6 +808,12 @@ export async function atualizarCadastroSite(corpo) {
   });
 }
 
+// 6.15.58: quantos cadastros esperam a aprovação do administrador.
+export async function contarPedidosPendentes() {
+  const dados = (await lerBruto()) || vazio();
+  return dados.pedidos.filter((p) => p.status === "pendente").length;
+}
+
 export async function lerAcessoSiteAdmin() {
   const dados = (await lerBruto()) || vazio();
   const perfis = await mapaPerfilAparelhos();

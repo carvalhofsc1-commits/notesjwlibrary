@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.58
+
+- Administrador: aviso de usuários aguardando liberação, com a quantidade, no canto direito da barra do alto e no lado direito do item Ajustes (menu lateral e Início); tocar no aviso da barra abre a lista de cadastros pendentes. O app confere ao abrir, ao voltar para ele, ao abrir o menu, ao trocar de tela e a cada 2 minutos.
+- O item Ajustes (menu lateral e Início) ganhou fundo vermelho claro.
+
 ## 6.15.57
 
 - Word: o cabeçalho passou a ser uma imagem da largura da página (logo, NoteStyle e site à esquerda; título e data à direita; linha roxa), porque o visualizador do iPhone ignora a largura das tabelas; sai igual no iPhone e no Word, e clicar nela abre o site.

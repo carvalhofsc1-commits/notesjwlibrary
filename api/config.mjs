@@ -16,6 +16,7 @@ import { consumoDoUsuario, custosDeReferencia, gravarConfigFaturamento, lerConfi
 import {
   acessoSiteConfigurado,
   atualizarCadastroSite,
+  contarPedidosPendentes,
   creditarUsuario,
   definirCreditoBoasVindas,
   decidirPedidoSite,
@@ -604,6 +605,11 @@ export default async function handler(req, res) {
     }
 
     // Restrição de acesso ao site + pedidos do formulário (card separado em Ajustes).
+    // 6.15.58: só a quantidade de cadastros esperando liberação (o aviso do administrador na barra do alto e no item Ajustes).
+    if (acao === "acesso-site-pendentes") {
+      if (!acessoSiteConfigurado()) return res.status(200).json({ pendentes: 0 });
+      return res.status(200).json({ pendentes: await contarPedidosPendentes() });
+    }
     if (acao === "acesso-site-ler") {
       if (!acessoSiteConfigurado()) {
         return erro(res, 503, "O armazenamento privado (Blob) ainda não está configurado no servidor para o controle de acesso.");
