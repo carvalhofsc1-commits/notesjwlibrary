@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.63'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.64'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -8598,7 +8598,6 @@
     function ricoJwlMarcar(t) {
       const s = String(t || '').split('\n').map(ricoSoUmaAspa).join('\n')
         .replace(/(?:🔗[ \t]*)?Ler no JW:[ \t]*https:\/\/www\.jw\.org\/finder\?\S*?bible=(\d{8}(?:-\d{8})?)\S*/g, (tudo, codigo) => ricoJwlMarca(codigo));
-      if (!/\[\[jwl:/i.test(s)) return s;
       const linhas = s.split('\n');
       for (let i = 1; i < linhas.length; i++) {
         if (!/^\s*(?:\[\[jwl:\d{8}(?:-\d{8})?\]\]\s*)+$/i.test(linhas[i])) continue;
@@ -8608,7 +8607,15 @@
         linhas[j] = ricoJwlNaLinha(linhas[j], linhas[i].match(RICO_JWL));
         linhas.splice(i--, 1);
       }
-      return linhas.join('\n');
+      return linhas.map(ricoJwlCompletar).join('\n');
+    }
+    // 6.15.64: todo texto bíblico no formato do app (**Referência**: “…) tem o botão, também o que tinha sido inserido sem ele.
+    function ricoJwlCompletar(linha) {
+      const m = /^[^\p{L}\p{N}*_=[]*\*\*([^*\n]{2,60}?\d)\*\*: (?:“|__[“"])/u.exec(linha);
+      if (!m) return linha;
+      let codigo = '';
+      try { codigo = bibliaCodigoJwRef(m[1]); } catch (e) { /* as listas de livros ainda não carregaram */ }
+      return codigo ? ricoJwlNaLinha(linha, [ricoJwlMarca(codigo)]) : linha;
     }
     const ricoSemJwl = t => ricoJwlMarcar(t).replace(/\n[ \t]*(?:\[\[jwl:\d{8}(?:-\d{8})?\]\][ \t]*)+(?=\n|$)/gi, '').replace(/\[\[jwl:\d{8}(?:-\d{8})?\]\] ?/gi, '');
     // A formatação com IA não recebe os atalhos: cada um volta para a linha do mesmo texto bíblico (sem achar a linha, vai para o fim).
@@ -34196,36 +34203,34 @@ function saveTemplatesToStorage() {
       // O capítulo inteiro: versículo 000 (o começo do capítulo, com o título). Com 001 o celular abria uma linha abaixo do início.
       return n && capitulo ? 'jwlibrary:///finder?bible=' + String(n).padStart(2, '0') + String(capitulo).padStart(3, '0') + '000&wtlocale=T' : '';
     }
+    // A primeira referência escrita no texto: { n (número do livro), capitulo, nums (versículos citados) } ou null. 6.15.64: os livros de um
+    // capítulo só se escrevem sem ele ("3 João 4", "Judas 24, 25").
+    function bibliaPartesRef(texto) {
+      const refs = vozReferencias();
+      const procurar = regex => { regex.lastIndex = 0; const m = regex.exec(String(texto || '')); regex.lastIndex = 0; return m; };
+      const m = procurar(refs.regex) || procurar(vozUmCapitulo());
+      if (!m) return null;
+      const livro = refs.comAcento.get(vozChave(m[1])) || refs.semAcento.get(vozChaveSemAcento(m[1]));
+      const n = BIBLIA_LIVROS.indexOf(livro) + 1;
+      const semCapitulo = m[3] === undefined;
+      const capitulo = semCapitulo ? 1 : parseInt(m[2], 10);
+      const nums = (String(semCapitulo ? m[2] : m[3]).match(/\d+/g) || []).map(Number);
+      return n && capitulo && nums.length && nums[0] ? { n, capitulo, nums } : null;
+    }
+    const bibliaCodigo = (p, v) => String(p.n).padStart(2, '0') + String(p.capitulo).padStart(3, '0') + String(v).padStart(3, '0');
     // Uma referência escrita ("Núm. 11:23", "Heb. 3:2-5") vira o endereço do JW Library (no primeiro versículo citado); '' se não achar.
     function bibliaLinkJwLibraryRef(texto) {
-      const refs = vozReferencias();
-      refs.regex.lastIndex = 0;
-      const m = refs.regex.exec(String(texto || ''));
-      refs.regex.lastIndex = 0;
-      if (!m) return '';
-      const livro = refs.comAcento.get(vozChave(m[1])) || refs.semAcento.get(vozChaveSemAcento(m[1]));
-      const n = BIBLIA_LIVROS.indexOf(livro) + 1;
-      const capitulo = parseInt(m[2], 10);
-      const verso = parseInt(String(m[3]).match(/\d+/)[0], 10);
+      const p = bibliaPartesRef(texto);
       // O link vai exatamente ao versículo citado. (No celular o JW Library mostra a primeira linha dele um pouco acima; o app não controla isso. Apontar para o versículo anterior foi testado e descartado.)
-      return n && capitulo && verso ? 'jwlibrary:///finder?bible=' + String(n).padStart(2, '0') + String(capitulo).padStart(3, '0') + String(verso).padStart(3, '0') + '&wtlocale=T' : '';
+      return p ? 'jwlibrary:///finder?bible=' + bibliaCodigo(p, p.nums[0]) + '&wtlocale=T' : '';
     }
-    // 6.15.61: a referência ("João 3:16-18") no código do JW Library (BBCCCVVV ou BBCCCVVV-BBCCCVVV), para o botão roxo depois do texto bíblico
-    // nas anotações; '' se não achar.
+    // 6.15.61: a referência ("João 3:16-18") no código do JW Library (BBCCCVVV ou BBCCCVVV-BBCCCVVV), para o botão roxo dos textos bíblicos nas
+    // anotações; '' se não achar.
     function bibliaCodigoJwRef(texto) {
-      const refs = vozReferencias();
-      refs.regex.lastIndex = 0;
-      const m = refs.regex.exec(String(texto || ''));
-      refs.regex.lastIndex = 0;
-      if (!m) return '';
-      const livro = refs.comAcento.get(vozChave(m[1])) || refs.semAcento.get(vozChaveSemAcento(m[1]));
-      const n = BIBLIA_LIVROS.indexOf(livro) + 1;
-      const capitulo = parseInt(m[2], 10);
-      const nums = (String(m[3] || '').match(/\d+/g) || []).map(Number); // "16-18" ou "3, 4": do primeiro ao último versículo citado
-      if (!n || !capitulo || !nums.length) return '';
-      const cod = v => String(n).padStart(2, '0') + String(capitulo).padStart(3, '0') + String(v).padStart(3, '0');
-      const ult = Math.max(...nums);
-      return cod(nums[0]) + (ult > nums[0] ? '-' + cod(ult) : '');
+      const p = bibliaPartesRef(texto);
+      if (!p) return '';
+      const ult = Math.max(...p.nums); // "16-18" ou "3, 4": do primeiro ao último versículo citado
+      return bibliaCodigo(p, p.nums[0]) + (ult > p.nums[0] ? '-' + bibliaCodigo(p, ult) : '');
     }
     // Um documento do wol (".../wol/d/r5/lp-t/2026560") no app JW Library, com o endereço que o próprio app gera ao compartilhar (docid e, se houver, o parágrafo).
     function jwlLinkPorId(docid, par) {

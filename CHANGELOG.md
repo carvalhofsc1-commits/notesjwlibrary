@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.64
+
+- Anotações: o botão "📖 JW Library" não aparecia nos livros de um capítulo só (Obadias, Filêmon, 2 João, 3 João e Judas); agora aparece. Os textos bíblicos inseridos sem o botão passam a mostrá-lo.
+- O atalho do texto diário também abre o JW Library quando o texto é de um desses livros.
+
 ## 6.15.63
 
 - Anotações: o versículo que já vem com aspas não ganha outras por fora; fica uma aspa só no começo e no fim (vale também para os textos já inseridos).
