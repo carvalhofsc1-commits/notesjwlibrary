@@ -1131,6 +1131,24 @@
                     </div>
                   </section>
                   <div id="ministerioOutputSlot"></div>
+                  <!-- O discurso curto: o app o leva para dentro do quadro da parte "Discurso" da semana; sem essa parte, fica guardado aqui. -->
+                  <div id="ministerioDiscursoGuarda" hidden>
+                    <details class="subsection ebc-subsection min-discurso" id="discursoBox">
+                      <summary>🗣️ Preparar o esboço do discurso<span class="grupo-trava" hidden></span></summary>
+                      <div class="subsection-body">
+                        <section class="sent-option sent-option-site">
+                          <h3 id="discursoTitulo" class="study-aguardando">Aguardando carregar discurso</h3>
+                          <div class="ai-study">
+                            <button id="discursoCarregarBtn" class="secondary ai-study-load" type="button">📋 Carregar matéria do discurso (wol.jw.org)</button>
+                            <p id="discursoInfo" class="hint ai-hint ebc-info"></p>
+                            <button id="discursoEsbocoBtn" data-codigo-ia="dirigente" class="ai-study-btn" type="button">✨ IA - Elaborar o esboço do discurso</button>
+                            <span id="discursoStatus" class="ok" role="status" aria-live="polite"></span>
+                          </div>
+                        </section>
+                        <div id="discursoOutputSlot"></div>
+                      </div>
+                    </details>
+                  </div>
                 </div>
               </details>
               <details class="subsection ebc-subsection" id="ebcDirBox">
@@ -1212,7 +1230,7 @@
             </div>
           </details>
           <details class="section-accordion reunioes-grupo" id="grupoDiscursos">
-            <summary><span class="grupo-icone" aria-hidden="true"><img class="icone-img" src="icone-discursos.png?v=2" alt=""></span><div><h3 class="reunioes-subtitle">Preparação de discursos e esboços</h3><span class="grupo-desc">Público, Tesouros, curto e outros</span><span class="grupo-trava" hidden></span></div></summary>
+            <summary><span class="grupo-icone" aria-hidden="true"><img class="icone-img" src="icone-discursos.png?v=2" alt=""></span><div><h3 class="reunioes-subtitle">Preparação de discursos e esboços</h3><span class="grupo-desc">Público, Tesouros e outros</span><span class="grupo-trava" hidden></span></div></summary>
             <details class="subsection ebc-subsection" id="publicoBox">
               <summary>🎙️ Discurso público - lista de temas (esboços do S-34)<span class="grupo-trava" id="publicoTrava" hidden></span></summary>
               <div class="subsection-body">
@@ -1280,21 +1298,6 @@
                   </div>
                 </section>
                 <div id="tesourosOutputSlot"></div>
-              </div>
-            </details>
-            <details class="subsection ebc-subsection" id="discursoBox">
-              <summary>🗣️ Faça seu melhor no ministério (discurso curto)</summary>
-              <div class="subsection-body">
-                <section class="sent-option sent-option-site">
-                  <h3 id="discursoTitulo" class="study-aguardando">Aguardando carregar discurso</h3>
-                  <div class="ai-study">
-                    <button id="discursoCarregarBtn" class="secondary ai-study-load" type="button">📋 Carregar matéria do discurso (wol.jw.org)</button>
-                    <p id="discursoInfo" class="hint ai-hint ebc-info"></p>
-                    <button id="discursoEsbocoBtn" data-codigo-ia="dirigente" class="ai-study-btn" type="button">✨ IA - Elaborar o esboço do discurso</button>
-                    <span id="discursoStatus" class="ok" role="status" aria-live="polite"></span>
-                  </div>
-                </section>
-                <div id="discursoOutputSlot"></div>
               </div>
             </details>
             <details class="subsection ebc-subsection" id="outrosBox">

@@ -16904,8 +16904,8 @@ button:is(#sv#sv, .td-gerar, .anotacoes-jwl, .ai-sentinela-btn, #joiasCarregarBt
 }
 
 /* Azul claro: dirigentes, carregar gravação e as escolhas marcadas (tema, modo, abas). */
-button:is(#sv#sv, #leaderStudyLoadBtn, #aiStudyQuestionsBtn, #ebcDirCarregarBtn, #ebcDirPerguntasBtn, #ministerioCarregarBtn, #anotacoesCarregarBtn),
-button:is(#sv#sv, #leaderStudyLoadBtn, #aiStudyQuestionsBtn, #ebcDirCarregarBtn, #ebcDirPerguntasBtn, #ministerioCarregarBtn, #anotacoesCarregarBtn):hover:not(:disabled),
+button:is(#sv#sv, #leaderStudyLoadBtn, #aiStudyQuestionsBtn, #ebcDirCarregarBtn, #ebcDirPerguntasBtn, #ministerioCarregarBtn, #discursoCarregarBtn, .min-discurso .esbocosalvo, #anotacoesCarregarBtn),
+button:is(#sv#sv, #leaderStudyLoadBtn, #aiStudyQuestionsBtn, #ebcDirCarregarBtn, #ebcDirPerguntasBtn, #ministerioCarregarBtn, #discursoCarregarBtn, .min-discurso .esbocosalvo, #anotacoesCarregarBtn):hover:not(:disabled),
 :is(#sv#sv, .theme-btn.active, .modelo-modos button[aria-pressed="true"], .merge-etiquetas-corpo .bk-row button[aria-pressed="true"],
   .anotacoes-modo-btn[aria-pressed="true"], .anotacoes-opcao[aria-pressed="true"]) {
   background: var(--sv-azul-bg); color: var(--sv-azul-tx); border: 1px solid var(--sv-azul-bd);
@@ -17042,7 +17042,7 @@ button:is(#sv#sv, #anotacoesGravarBtn, #undoTopBtn, #undoBtn, .anot-grav-aviso, 
 :is(#sv#sv, .historico-cat, .publico-presidente-texto, .transcricao-area, .biblia-resumo-caixa) { background: var(--card); background-image: none; }
 /* Texto legível nos dois temas para os botões que tinham fundo amarelo ou laranja próprio. */
 :is(#sv#sv, .screen-reunioes button.secondary:not(.ai-study-load), .ai-week-today) { color: var(--text); border: 1px solid var(--sv-cinza-bd); }
-:is(#sv#sv, #tesourosCarregarBtn, #discursoCarregarBtn, #outrosBaseImportarBtn, #outrosPesquisarBtn, #outrosCarregarBtn, #outrosLimparBtn, #campoSugerirBtn, #campoRefazerBtn, .screen-reunioes .ai-study-load:not([id])) { color: var(--sv-lar-tx); border: 1px solid var(--sv-lar-bd); }
+:is(#sv#sv, #tesourosCarregarBtn, #outrosBaseImportarBtn, #outrosPesquisarBtn, #outrosCarregarBtn, #outrosLimparBtn, #campoSugerirBtn, #campoRefazerBtn, .screen-reunioes .ai-study-load:not([id])) { color: var(--sv-lar-tx); border: 1px solid var(--sv-lar-bd); }
 
 /* 6.10.54: o olho só de linhas em todos os botões de ver/mostrar (sem o emoji realista) */
 .icone-olho { vertical-align: -3px; flex: 0 0 auto; }
@@ -19569,3 +19569,4 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 .min-parte.min-parte > button, .min-parte.min-parte .study-salva > button { width: 100%; margin: 0; }
 .min-parte .study-salva { margin: 0; }
 [data-min-status]:empty { display: none; }
+.min-parte .min-discurso { margin: 0; min-width: 0; }

@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.80
+
+- O **discurso curto** de Faça seu melhor no ministério saiu de Preparação de discursos e esboços e passou para o card **Faça seu melhor no ministério** de Preparar para dirigir, dentro do quadro da parte **Discurso** da semana (**Preparar o esboço do discurso**). Continua pedindo o código do dirigente.
+- O aviso **O esboço ficou pronto → Ver** mostra o campo de texto também para quem estava em outra tela.
+
 ## 6.15.79
 
 - **Faça seu melhor no ministério**: a dupla passou a ter só **Duas irmãs** e **Dois irmãos** (saiu "Familiares"); o campo virou **Detalhes da cena (opcional)**.
