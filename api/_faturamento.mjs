@@ -35,7 +35,7 @@ export const RECURSOS = [
   { id: "joias", rotulo: "Joias espirituais", cat: "texto", acesso: ["pesquisa"], tarefas: ["joias"] },
   { id: "texto-diario", rotulo: "Comentários do texto diário", cat: "texto", acesso: ["pesquisa"], tarefas: ["texto-diario-comentarios"] },
   { id: "adoracao-familia", rotulo: "Adoração em Família", cat: "texto", acesso: ["pesquisa"], tarefas: ["adoracao-familia"] },
-  { id: "dirigir", rotulo: "Preparar para dirigir (perguntas e recapitulação)", cat: "esbocos", acesso: ["dirigente"], tarefas: ["estudo-perguntas", "estudo-recap", "ebc-dirigente"] },
+  { id: "dirigir", rotulo: "Preparar para dirigir e apresentar (perguntas e recapitulação)", cat: "esbocos", acesso: ["dirigente"], tarefas: ["estudo-perguntas", "estudo-recap", "ebc-dirigente"] },
   { id: "ministerio", rotulo: "Faça seu melhor no ministério (demonstrações e discurso curto)", cat: "esbocos", acesso: ["pesquisa", "dirigente"], tarefas: ["ministerio-demo", "discurso"] },
   { id: "esbocos", rotulo: "Esboços: Tesouros, outros e serviço de campo", cat: "esbocos", acesso: ["dirigente"], tarefas: ["tesouros", "outros", "outros-revisar", "campo", "campo-assuntos"] },
   { id: "publico", rotulo: "Esboço do discurso público (S-34)", cat: "esbocos", acesso: ["s34"], tarefas: ["publico", "publico-importar", "publico-canticos"] },

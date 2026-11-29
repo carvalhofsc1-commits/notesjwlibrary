@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.82
+
+- **Preparar para dirigir** passou a se chamar **Preparar para dirigir e apresentar** (botão em Reuniões, título da página, textos de Ajustes, extrato e tela de prompts). A linha de baixo agora diz **Vida e Ministério, Estudo Bíblico e A Sentinela**.
+
 ## 6.15.81
 
 - O **discurso curto** de Faça seu melhor no ministério também abre com o **código de pesquisa** (como as demonstrações). Tesouros, A Sentinela, Estudo Bíblico e os outros esboços continuam só do dirigente.
