@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.62'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.63'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -8592,8 +8592,12 @@
     const RICO_JWL_REF = /^[^“"\n]{0,80}?\d{1,3}:\d{1,3}[^“"\n]{0,30}[“"]/; // a linha de um texto bíblico: a referência e as aspas
     // Os botões entram no começo da linha, depois do marcador ou do emoji que houver.
     const ricoJwlNaLinha = (linha, marcas) => linha.replace(/^[^\p{L}\p{N}*_=[]*/u, comeco => comeco + marcas.join(' ') + ' ');
+    // 6.15.63: o versículo que já começa (ou termina) com aspas não ganha outras por fora; vale também para o que já tinha sido inserido.
+    const ricoSoUmaAspa = linha => !/\d\*\*: (?:“|__[“"])/.test(linha) ? linha
+      : linha.replace(/(\d\*\*: )“(?=(?:__)?[“"])/, '$1').replace(/([”"][.,;:!?]?(?:__)?)”$/, '$1');
     function ricoJwlMarcar(t) {
-      const s = String(t || '').replace(/(?:🔗[ \t]*)?Ler no JW:[ \t]*https:\/\/www\.jw\.org\/finder\?\S*?bible=(\d{8}(?:-\d{8})?)\S*/g, (tudo, codigo) => ricoJwlMarca(codigo));
+      const s = String(t || '').split('\n').map(ricoSoUmaAspa).join('\n')
+        .replace(/(?:🔗[ \t]*)?Ler no JW:[ \t]*https:\/\/www\.jw\.org\/finder\?\S*?bible=(\d{8}(?:-\d{8})?)\S*/g, (tudo, codigo) => ricoJwlMarca(codigo));
       if (!/\[\[jwl:/i.test(s)) return s;
       const linhas = s.split('\n');
       for (let i = 1; i < linhas.length; i++) {
@@ -38771,7 +38775,9 @@ function saveTemplatesToStorage() {
           .map(v => {
             // 6.15.62: na linha da referência, antes do nome do livro, o botão que abre o texto no JW Library.
             const codigo = bibliaCodigoJwRef(v.referencia || referencia);
-            return (codigo ? ricoJwlMarca(codigo) + ' ' : '') + estiloComAcentos(v.referencia || referencia, 'bold') + ': “' + comNumeros(v) + '”';
+            const corpo = String(v.textoNumerado || v.texto || '').trim(); // 6.15.63: sem aspas repetidas
+            const abre = /^[“"]/.test(corpo) ? '' : '“', fecha = /[”"][.,;:!?]?$/.test(corpo) ? '' : '”';
+            return (codigo ? ricoJwlMarca(codigo) + ' ' : '') + estiloComAcentos(v.referencia || referencia, 'bold') + ': ' + abre + comNumeros(v) + fecha;
           })
           .join('\n');
         if (!bloco) { dizerBiblia('Não encontrei o texto de “' + referencia + '”.', true); return null; }

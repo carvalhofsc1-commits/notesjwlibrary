@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.63
+
+- Anotações: o versículo que já vem com aspas não ganha outras por fora; fica uma aspa só no começo e no fim (vale também para os textos já inseridos).
+
 ## 6.15.62
 
 - Anotações: o botão "📖 JW Library" passou para a linha da referência, antes do nome do livro (as anotações que já tinham o link ou o botão embaixo do versículo também).
