@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.60
+
+- Barra de baixo: o botão Reuniões perdeu o destaque permanente (contorno e cor roxa) e ficou igual aos outros; continua marcado em azul só quando a tela Reuniões está aberta.
+
 ## 6.15.59
 
 - Correção: o aviso mostrava um usuário aguardando e a lista "Cadastros pendentes", já aberta, continuava com os dados antigos. A lista agora é lida de novo ao ser aberta, ao tocar no aviso e sempre que a quantidade do aviso for diferente da que ela mostra.
