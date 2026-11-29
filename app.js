@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.69'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.70'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -17821,7 +17821,8 @@ function saveTemplatesToStorage() {
     function avisarEsbocoPronto(cfg) {
       const boxId = Object.keys(ESBOCO_BOXES).find(id => ESBOCO_BOXES[id] === cfg.kind);
       const caixa = boxId ? document.getElementById(boxId) : null;
-      const naTela = !document.hidden && currentScreen() === 'reunioes' && reunioesVistaAtual() === 'discursos' && caixa && caixa.open;
+      const opcao = cfg.kind === 'outros' ? document.getElementById('assocBox') : null; // 6.15.70: a opção do card em que o esboço aparece
+      const naTela = !document.hidden && currentScreen() === 'reunioes' && reunioesVistaAtual() === 'discursos' && caixa && caixa.open && (!opcao || opcao.open);
       if (naTela) return;
       const antiga = document.getElementById('esbocoProntoBar');
       if (antiga) antiga.remove();
@@ -17839,6 +17840,7 @@ function saveTemplatesToStorage() {
         showScreen('reunioes');
         reunioesIr('discursos');
         if (caixa) caixa.open = true;
+        if (opcao) opcao.open = true;
         setTimeout(reunioesIrAoCampo, 150);
       });
       const fechar = document.createElement('button');
@@ -21809,11 +21811,18 @@ function saveTemplatesToStorage() {
       showScreen('reunioes');
       reunioesIr('discursos');
       document.getElementById('outrosBox').open = true;
+      document.getElementById('assocBox').open = false;
       revisaoBox.open = true;
       setTimeout(() => revisaoEl('revisaoResultado').scrollIntoView({ block: 'start', behavior: 'smooth' }), 200);
     }
 
     revisaoBox.addEventListener('toggle', revisaoBotoes); // as pesquisas salvas carregam depois: o botão Salvar se acerta ao abrir
+    // 6.15.70: as duas opções do card começam recolhidas: ao recolher o card, as duas se fecham.
+    document.getElementById('outrosBox').addEventListener('toggle', event => {
+      if (event.target.id !== 'outrosBox' || event.target.open) return;
+      revisaoBox.open = false;
+      document.getElementById('assocBox').open = false;
+    });
     // O rascunho volta depois de o app terminar de montar (a formatação usa listas declaradas mais abaixo).
     setTimeout(() => {
       try {

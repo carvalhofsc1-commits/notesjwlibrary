@@ -19489,7 +19489,20 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 #grupoDirigir#grupoDirigir details.subsection[open] { border: 3px solid #2563eb; }
 
 /* 6.15.69: revisar um esboço próprio (card Outros esboços). */
-.revisao-box .textos-corpo > label { display: block; margin: 12px 0 4px; }
+/* 6.15.70: as duas opções principais do card (Esboços próprios e Esboço da associação): fechadas, moldura fina; abertas, forte. */
+#outrosBox#outrosBox .outros-opcao { border: 1px solid #60a5fa; border-radius: 12px; background: var(--card); }
+#outrosBox#outrosBox .outros-opcao[open] { border: 3px solid #2563eb; }
+.outros-opcao + .outros-opcao { margin-top: 12px; }
+.outros-opcao > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 11px; background: var(--inicio-cinza); cursor: pointer; list-style: none; text-align: left; }
+.outros-opcao > summary::-webkit-details-marker { display: none; }
+.outros-opcao > summary::after { content: '▼'; flex: 0 0 auto; margin-left: auto; color: #2563eb; }
+.outros-opcao[open] > summary { border-radius: 9px 9px 0 0; border-bottom: 1px solid #60a5fa; }
+.outros-opcao[open] > summary::after { content: '▲'; }
+.outros-opcao-nome { min-width: 0; font-weight: 700; }
+.outros-opcao-nome small { display: block; margin-top: 2px; color: var(--muted); font-size: .84rem; font-weight: 400; line-height: 1.35; }
+.outros-opcao > .sent-option { margin: 0; padding: 12px 10px; border: 0; background: transparent; }
+.outros-opcao > #outrosOutputSlot:not(:empty) { padding: 0 6px 10px; }
+.revisao-corpo > label { display: block; margin: 12px 0 4px; }
 .revisao-box .revisao-rotulo { margin: 12px 0 6px; font-weight: 700; text-align: left; }
 .revisao-box textarea { width: 100%; box-sizing: border-box; }
 .revisao-box div.rico { min-height: 140px; max-height: 60vh; overflow-y: auto; font-weight: 400; }
@@ -19501,7 +19514,7 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 .revisao-nivel small { display: block; color: var(--muted); font-size: .85rem; font-weight: 400; line-height: 1.35; }
 #revisaoBox .revisao-nivel:has(input:checked) { border: 2px solid #2563eb; padding: 9px 11px; }
 .revisao-box .ai-study-btn { width: 100%; margin-top: 12px; }
-.revisao-box > .textos-corpo > button.secondary { width: 100%; }
+.revisao-corpo > button.secondary { width: 100%; }
 #revisaoStatus { display: block; margin: 8px 0 0; }
 #revisaoStatus.erro { color: #b91c1c; }
 .revisao-resultado { margin-top: 12px; border-top: 2px solid var(--line); }

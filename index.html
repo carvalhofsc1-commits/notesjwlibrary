@@ -1280,6 +1280,46 @@
             <details class="subsection ebc-subsection" id="outrosBox">
               <summary>📝 Outros esboços (necessidades locais, eventos especiais)</summary>
               <div class="subsection-body">
+                <!-- 6.15.70: duas opções principais, que começam recolhidas: Esboços próprios (a revisão, 6.15.69) e Esboço da associação. -->
+                <details class="outros-opcao revisao-box" id="revisaoBox">
+                  <summary><span class="outros-opcao-nome">✍️ Esboços próprios<small>Revisar um esboço seu ou de outra pessoa</small></span></summary>
+                  <section class="sent-option sent-option-site">
+                  <div class="ai-study outros-form revisao-corpo">
+                    <p class="hint ai-hint">Para um esboço que não se baseia em esboço da organização. Importe o arquivo ou cole o texto, escolha a revisão e peça à IA.</p>
+                    <input id="revisaoArquivo" type="file" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+                    <button id="revisaoImportarBtn" class="secondary ai-study-load" type="button">📥 Importar esboço (Word ou PDF)</button>
+                    <label for="revisaoTexto">Esboço a revisar</label>
+                    <textarea id="revisaoTexto" rows="8" aria-label="Esboço a revisar" placeholder="Importe um arquivo ou cole aqui o texto do esboço"></textarea>
+                    <p class="revisao-rotulo" id="revisaoNivelRotulo">Tipo de revisão</p>
+                    <div class="revisao-niveis" role="radiogroup" aria-labelledby="revisaoNivelRotulo">
+                      <label class="revisao-nivel"><input type="radio" name="revisaoNivel" value="gramatical" checked><span><strong>✔️ Revisão gramatical</strong><small>Corrige ortografia, acentos, pontuação e concordância. Nada mais muda.</small></span></label>
+                      <label class="revisao-nivel"><input type="radio" name="revisaoNivel" value="melhorias"><span><strong>✨ Com pequenas melhorias</strong><small>Gramática, apresentação e pequenos ajustes de coerência, concordância e raciocínio lógico.</small></span></label>
+                      <label class="revisao-nivel"><input type="radio" name="revisaoNivel" value="profunda"><span><strong>🔍 Revisão profunda</strong><small>Mantém as linhas gerais e melhora argumentos, coerência, lógica, ilustrações e aplicações.</small></span></label>
+                    </div>
+                    <label for="revisaoInstrucoes">✍️ Instruções adicionais para a IA <span class="opc">(opcional)</span></label>
+                    <textarea id="revisaoInstrucoes" rows="3" maxlength="2000" placeholder="Ex.: inserir uma aplicação para os jovens no segundo ponto"></textarea>
+                    <p id="revisaoInstrucoesAviso" class="hint ai-hint">Na revisão gramatical nada é acrescentado: para pedir uma aplicação ou ilustração, escolha outra revisão.</p>
+                    <button id="revisaoBtn" data-codigo-ia="dirigente" class="ai-study-btn" type="button">✨ IA - Revisar o esboço</button>
+                    <span id="revisaoStatus" class="ok" role="status" aria-live="polite"></span>
+                    <div id="revisaoResultado" class="revisao-resultado" hidden>
+                      <p class="revisao-rotulo" id="revisaoTitulo">Esboço revisado</p>
+                      <details id="revisaoMudancasBox" class="textos-box">
+                        <summary id="revisaoMudancasResumo">📋 O que mudou</summary>
+                        <div id="revisaoMudancas" class="textos-corpo"></div>
+                      </details>
+                      <textarea id="revisaoSaida" rows="12" aria-label="Esboço revisado"></textarea>
+                      <div class="revisao-acoes">
+                        <button id="revisaoSalvarBtn" class="secondary ai-study-load" type="button" disabled>💾 Salvar alterações</button>
+                        <button id="revisaoCopiarBtn" class="secondary ai-study-load" type="button">📋 Copiar</button>
+                        <button id="revisaoWordBtn" class="secondary ai-study-load" type="button">📄 Word</button>
+                      </div>
+                    </div>
+                    <button id="revisaoLimparBtn" class="secondary ai-study-load outros-limpar" type="button">🧹 Limpar a revisão</button>
+                  </div>
+                  </section>
+                </details>
+                <details class="outros-opcao" id="assocBox">
+                  <summary><span class="outros-opcao-nome">🏛️ Esboço da associação<small>Preparar pelo esboço da organização ou por tema e ideia</small></span></summary>
                 <section class="sent-option sent-option-site">
                   <div class="ai-study outros-form">
                     <p class="outros-passo"><span class="outros-passo-n" aria-hidden="true">1</span> Dados do discurso</p>
@@ -1295,42 +1335,6 @@
                         <p id="outrosBaseInfo" class="hint ai-hint ebc-info"></p>
                         <button id="outrosBaseVerBtn" class="ver-esboco" type="button" hidden>📄 Ver o esboço original</button>
                         <button id="outrosBaseApagarBtn" class="secondary ai-study-load" type="button" hidden>🗑️ Apagar este esboço importado</button>
-                      </div>
-                    </details>
-                    <!-- 6.15.69: revisar um esboço próprio (sem base num esboço da organização). -->
-                    <details class="textos-box outros-materia revisao-box" id="revisaoBox">
-                      <summary>📝 Revisar um esboço próprio (seu ou de outra pessoa)</summary>
-                      <div class="textos-corpo">
-                        <p class="hint ai-hint">Para um esboço que não se baseia em esboço da organização. Importe o arquivo ou cole o texto, escolha a revisão e peça à IA. Não é preciso preencher os campos abaixo deste bloco.</p>
-                        <input id="revisaoArquivo" type="file" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
-                        <button id="revisaoImportarBtn" class="secondary ai-study-load" type="button">📥 Importar esboço (Word ou PDF)</button>
-                        <label for="revisaoTexto">Esboço a revisar</label>
-                        <textarea id="revisaoTexto" rows="8" aria-label="Esboço a revisar" placeholder="Importe um arquivo ou cole aqui o texto do esboço"></textarea>
-                        <p class="revisao-rotulo" id="revisaoNivelRotulo">Tipo de revisão</p>
-                        <div class="revisao-niveis" role="radiogroup" aria-labelledby="revisaoNivelRotulo">
-                          <label class="revisao-nivel"><input type="radio" name="revisaoNivel" value="gramatical" checked><span><strong>✔️ Revisão gramatical</strong><small>Corrige ortografia, acentos, pontuação e concordância. Nada mais muda.</small></span></label>
-                          <label class="revisao-nivel"><input type="radio" name="revisaoNivel" value="melhorias"><span><strong>✨ Com pequenas melhorias</strong><small>Gramática, apresentação e pequenos ajustes de coerência, concordância e raciocínio lógico.</small></span></label>
-                          <label class="revisao-nivel"><input type="radio" name="revisaoNivel" value="profunda"><span><strong>🔍 Revisão profunda</strong><small>Mantém as linhas gerais e melhora argumentos, coerência, lógica, ilustrações e aplicações.</small></span></label>
-                        </div>
-                        <label for="revisaoInstrucoes">✍️ Instruções adicionais para a IA <span class="opc">(opcional)</span></label>
-                        <textarea id="revisaoInstrucoes" rows="3" maxlength="2000" placeholder="Ex.: inserir uma aplicação para os jovens no segundo ponto"></textarea>
-                        <p id="revisaoInstrucoesAviso" class="hint ai-hint">Na revisão gramatical nada é acrescentado: para pedir uma aplicação ou ilustração, escolha outra revisão.</p>
-                        <button id="revisaoBtn" data-codigo-ia="dirigente" class="ai-study-btn" type="button">✨ IA - Revisar o esboço</button>
-                        <span id="revisaoStatus" class="ok" role="status" aria-live="polite"></span>
-                        <div id="revisaoResultado" class="revisao-resultado" hidden>
-                          <p class="revisao-rotulo" id="revisaoTitulo">Esboço revisado</p>
-                          <details id="revisaoMudancasBox" class="textos-box">
-                            <summary id="revisaoMudancasResumo">📋 O que mudou</summary>
-                            <div id="revisaoMudancas" class="textos-corpo"></div>
-                          </details>
-                          <textarea id="revisaoSaida" rows="12" aria-label="Esboço revisado"></textarea>
-                          <div class="revisao-acoes">
-                            <button id="revisaoSalvarBtn" class="secondary ai-study-load" type="button" disabled>💾 Salvar alterações</button>
-                            <button id="revisaoCopiarBtn" class="secondary ai-study-load" type="button">📋 Copiar</button>
-                            <button id="revisaoWordBtn" class="secondary ai-study-load" type="button">📄 Word</button>
-                          </div>
-                        </div>
-                        <button id="revisaoLimparBtn" class="secondary ai-study-load outros-limpar" type="button">🧹 Limpar a revisão</button>
                       </div>
                     </details>
                     <label for="outrosTema">Tema do discurso <span id="outrosTemaObrig" class="opc">(obrigatório)</span></label>
@@ -1376,6 +1380,7 @@
                   </div>
                 </section>
                 <div id="outrosOutputSlot"></div>
+                </details>
               </div>
             </details>
             <!-- 6.11.54: Considerações para o serviço de campo (a consideração que o dirigente faz antes de sair para pregar). Todos os campos têm

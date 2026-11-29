@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.70
+
+- Outros esboços: o card agora tem duas opções principais, que começam recolhidas: "✍️ Esboços próprios" (revisar um esboço seu ou de outra pessoa) e "🏛️ Esboço da associação" (preparar pelo esboço da organização ou por tema e ideia, com o campo de texto do resultado).
+
 ## 6.15.69
 
 - Outros esboços: novo bloco "📝 Revisar um esboço próprio (seu ou de outra pessoa)", para um esboço que não se baseia em esboço da organização. Importa Word (.docx) ou PDF, ou aceita o texto colado, com negrito, itálico, grifo e numeração.
