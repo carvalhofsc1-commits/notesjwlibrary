@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.66
+
+- Reuniões: a moldura externa do card "Estudo de A Sentinela" ficou mais forte em Preparar para comentar (roxa) e em Preparar para dirigir (azul).
+
 ## 6.15.65
 
 - Preparar para comentar e para dirigir: ao abrir o texto do parágrafo, aparece logo abaixo dele a transcrição dos textos bíblicos citados no parágrafo (sem IA e sem custo).
