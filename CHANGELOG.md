@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.74
+
+- Perguntas adicionais com a interrogação vermelha (❓) no lugar da branca (❔), nas perguntas do dirigente de A Sentinela e do Estudo Bíblico. As pesquisas salvas antes também abrem com a vermelha.
+
 ## 6.15.73
 
 - Todos os botões que acionam a IA no mesmo padrão: roxo claro, com moldura e letra roxas (desligados ficam esmaecidos). Vale para comentários, Sentinela, joias, esboços, serviço de campo, anotações, áudio em texto, Bíblia, pesquisas, adoração em família, jogos e o teste de modelo do administrador.

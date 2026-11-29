@@ -1745,7 +1745,7 @@
         nome.textContent = ' ' + it.rotulo + (campo ? ' → ' + backupPrepRotuloCampo(campo) : '');
         const estado = document.createElement('span');
         estado.className = 'bk-prep-estado';
-        estado.textContent = it.estado === 'incluida' ? '✅ incluída no backup' : jaTem ? '↪️ já tem resposta no backup' : duplicada ? '⚠️ mesma pergunta de outra resposta' : !chave ? '❔ escolha a pergunta' : entra ? '' : '⬜ não será incluída';
+        estado.textContent = it.estado === 'incluida' ? '✅ incluída no backup' : jaTem ? '↪️ já tem resposta no backup' : duplicada ? '⚠️ mesma pergunta de outra resposta' : !chave ? '❓ escolha a pergunta' : entra ? '' : '⬜ não será incluída';
         sum.append(caixa, nome);
         if (estado.textContent) sum.appendChild(estado);
         const texto = document.createElement('div');
@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.73'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.74'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -18060,6 +18060,11 @@ function saveTemplatesToStorage() {
     // (só com as opções marcadas: aplicação 📖 e entendimento 🔎). Seção sem perguntas não aparece. Vão para o fim do campo
     // de texto, sem apagar o que já está nele (por exemplo, as respostas). Uma linha em branco separa cada cabeçalho da
     // primeira pergunta e cada pergunta da seguinte.
+    // A interrogação das perguntas é a vermelha (❓): troca a branca (❔) que abre uma linha nos textos feitos antes da 6.15.74.
+    function interrogacaoVermelha(texto) {
+      return String(texto || '').replace(/^❔/gmu, '❓');
+    }
+
     function buildStudyQuestionsText(items) {
       const bold = text => {
         const styleId = aiStyleIdFor('negrito');
@@ -18071,7 +18076,7 @@ function saveTemplatesToStorage() {
         const section = (title, questions) => {
           if (questions.length) lines.push(title, ...questions);
         };
-        section('1️⃣ ' + bold('Perguntas complementares'), list(item.complementares).map(q => '❔ ' + q));
+        section('1️⃣ ' + bold('Perguntas complementares'), list(item.complementares).map(q => '❓ ' + q));
         section('2️⃣ ' + bold('Perguntas aplicativas'), list(item.aplicativas).map(q => '💡 ' + q));
         section('3️⃣ ' + bold('Explicação dos textos'), [
           ...list(item.perguntasTextos).map(t => '📖 ' + bold(t.referencia) + ' ➜ ' + t.pergunta),
@@ -18870,7 +18875,7 @@ function saveTemplatesToStorage() {
       }
     }
 
-    // Uma parte por pergunta ("❔ PERGUNTA ADICIONAL 1 👉 …" e "✅ RESPOSTA 👉 …"), cada uma com o seu botão de copiar.
+    // Uma parte por pergunta ("❓ PERGUNTA ADICIONAL 1 👉 …" e "✅ RESPOSTA 👉 …"), cada uma com o seu botão de copiar.
     function ebcDirPartes(perguntas) {
       const negrito = text => {
         const styleId = aiStyleIdFor('negrito');
@@ -18879,7 +18884,7 @@ function saveTemplatesToStorage() {
       const answerTpl = readAiOptions().usarModelos ? aiTemplateByName('resposta') : null;
       return perguntas.map((q, i) => ({
         paragrafos: 'Pergunta ' + (i + 1),
-        texto: '❔ ' + negrito('PERGUNTA ADICIONAL ' + (i + 1)) + ' 👉 ' + q.pergunta + '\n\n' + aiLabelWith(answerTpl, '✅ RESPOSTA 👉 ', q.resposta)
+        texto: '❓ ' + negrito('PERGUNTA ADICIONAL ' + (i + 1)) + ' 👉 ' + q.pergunta + '\n\n' + aiLabelWith(answerTpl, '✅ RESPOSTA 👉 ', q.resposta)
       }));
     }
 
@@ -23879,14 +23884,16 @@ function saveTemplatesToStorage() {
         ? 'O texto do campo Formatar será trocado por este texto salvo (dá para desfazer). Continuar?'
         : 'O texto do campo de texto será trocado por esta pesquisa salva (dá para desfazer). Continuar?';
       if (!silencioso && input.value.trim() && !(await askConfirm(aviso, item.tipo === 'nota' ? 'Abrir texto salvo' : 'Abrir pesquisa salva'))) return false;
-      const partes = juntado ? juntado.partes : soPartes || item.partes || [];
+      // 6.15.74: o que foi salvo antes, com a interrogação branca (❔) no começo da linha, abre com a vermelha (o guardado não muda).
+      const partes = (juntado ? juntado.partes : soPartes || item.partes || []).map(p => (item.tipo === 'nota' ? p : Object.assign({}, p, { texto: interrogacaoVermelha(p.texto) })));
       const refino = item.tipo === 'nota' ? null : (juntado ? juntado.refino : historicoRefinoDe(item, soPartes));
       aiSentinelaRaw = refino ? refino.itens : [];
       aiRaw = [];
       aiSuggestions = [];
       aiResults.textContent = '';
       aiResumo = { texto: partes.map(p => p.texto).join('\n\n\n'), partes, done: false, kind: 'estudo', restaurada: !refino, semBotoes: item.tipo === 'esboco' || item.tipo === 'nota' };
-      const textoDoSalvo = soPartes || juntado ? aiResumo.texto : item.textoEditado || aiResumo.texto; // a versão com as alterações salvas, se houver
+      const editado = item.tipo === 'nota' ? item.textoEditado : item.textoEditado && interrogacaoVermelha(item.textoEditado);
+      const textoDoSalvo = soPartes || juntado ? aiResumo.texto : editado || aiResumo.texto; // a versão com as alterações salvas, se houver
       setInputRange(0, input.value.length, item.anotId ? ricoPlano(textoDoSalvo) : textoDoSalvo); // anotação salva: sem as marcas de formatação
       autoGrowInputText();
       if (refino) {
@@ -24229,7 +24236,7 @@ function saveTemplatesToStorage() {
       const textBeforeUpdate = sessionStorage.getItem(UPDATE_TEXT_KEY);
       if (textBeforeUpdate) {
         sessionStorage.removeItem(UPDATE_TEXT_KEY);
-        input.value = textBeforeUpdate;
+        input.value = interrogacaoVermelha(textBeforeUpdate);
         autoGrowInputText();
         updateUi();
         selectionInfo.textContent = 'App atualizado. Seu texto foi mantido.';
