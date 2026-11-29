@@ -5567,7 +5567,7 @@ async function esbocoDeTesouros(res, body, P) {
 // ---------- Faça seu melhor no ministério: esboço do discurso curto (4 a 5 minutos) ----------
 // Só as semanas com um item "Discurso" nessa seção. O servidor lê o item (tema, tempo, fonte e lição do th) e, quando a fonte só
 // traz o tema e alguns textos, pesquisa o tema no wol.jw.org (api/_wol.mjs); a IA elabora o esboço seguindo o prompt editável
-// "discurso_curto". Só com o código do dirigente.
+// "discurso_curto". Código de pesquisa ou do dirigente (api/_acesso.mjs).
 
 const SaidaDiscursoCurto = z.object({
   ...corpoDoEsboco(),
@@ -5596,7 +5596,7 @@ async function discursoCurtoDaSemana(res, body) {
 
 // O que o app mostra ao carregar: o tema, o tempo, a fonte, a lição do th e os textos indicados.
 async function lerDiscursoCurtoDaSemana(res, body) {
-  if (!acessoDoDirigente(res, body)) return;
+  if (!exigirAcesso(res, body)) return;
   const discurso = await discursoCurtoDaSemana(res, body);
   if (!discurso) return;
   return res.status(200).json({
@@ -5615,7 +5615,7 @@ async function lerDiscursoCurtoDaSemana(res, body) {
 }
 
 async function esbocoDoDiscursoCurto(res, body, P) {
-  if (!acessoDoDirigente(res, body)) return;
+  if (!exigirAcesso(res, body)) return;
   const opcoes = validarOpcoes(body.opcoes);
   const ajuste = textoLivre(body.ajuste, MAX_AJUSTE);
   const modo = body.modo === "nova" || body.modo === "melhorar" || body.modo === "incluir" ? body.modo : null;

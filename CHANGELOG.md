@@ -2,6 +2,12 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.81
+
+- O **discurso curto** de Faça seu melhor no ministério também abre com o **código de pesquisa** (como as demonstrações). Tesouros, A Sentinela, Estudo Bíblico e os outros esboços continuam só do dirigente.
+- Os esboços salvos do discurso curto passam a ficar em **Pesquisas salvas → Faça seu melhor no ministério**, visível também sem o código do dirigente.
+- Extrato de créditos: o discurso curto entra em "Faça seu melhor no ministério (demonstrações e discurso curto)", no mesmo preço de antes.
+
 ## 6.15.80
 
 - O **discurso curto** de Faça seu melhor no ministério saiu de Preparação de discursos e esboços e passou para o card **Faça seu melhor no ministério** de Preparar para dirigir, dentro do quadro da parte **Discurso** da semana (**Preparar o esboço do discurso**). Continua pedindo o código do dirigente.

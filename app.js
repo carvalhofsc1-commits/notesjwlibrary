@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.80'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.81'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -19462,6 +19462,12 @@ function saveTemplatesToStorage() {
 
     iaTravasAtualizar(); // Tesouros e discurso curto começam sem matéria carregada: "IA - Elaborar o esboço" fica travado
 
+    // O discurso curto (em Faça seu melhor no ministério) abre com o código de pesquisa ou com o do dirigente (6.15.81); os outros
+    // esboços, só com o do dirigente.
+    function esbocoLiberado(cfg) { return Boolean(codigoDirigenteSalvo() || (cfg.kind === 'discurso' && codigoAcessoSalvo())); }
+    function esbocoAccessError(cfg) { return cfg.kind === 'discurso' ? ministerioAccessError() : dirigenteAccessError(); }
+    function esbocoCodigos(cfg) { return { codigoDirigente: codigoDirigenteSalvo(), ...(cfg.kind === 'discurso' ? { codigo: codigoAcessoSalvo() } : {}) }; }
+
     // Tesouros e discurso curto: o tema do discurso carregado é o título do cartão (em destaque, com a semana na linha de baixo, e o link
     // da apostila no wol.jw.org); sem discurso carregado, "Aguardando carregar discurso". O botão vira "Recarregar discurso" depois de carregado.
     function esbocoTituloAtualizar(cfg, dados) {
@@ -19631,8 +19637,7 @@ function saveTemplatesToStorage() {
     function esbocoSalvoAtualizar(cfg) {
       const botao = cfg.salvoBtn;
       if (!botao) return;
-      const comDirigente = Boolean(codigoDirigenteSalvo());
-      const { item, total } = comDirigente ? esbocoSalvoDe(cfg) : { item: null, total: 0 };
+      const { item, total } = esbocoLiberado(cfg) ? esbocoSalvoDe(cfg) : { item: null, total: 0 };
       cfg.esbocoSalvo = item;
       botao.hidden = !item;
       if (!item) return;
@@ -19720,7 +19725,7 @@ function saveTemplatesToStorage() {
       const acoes = document.createElement('div');
       acoes.className = 'textos-acoes';
       const incluir = document.createElement('button');
-      incluir.dataset.codigoIa = 'dirigente';
+      incluir.dataset.codigoIa = cfg.kind === 'discurso' ? 'ministerio' : 'dirigente';
       incluir.type = 'button';
       incluir.className = 'ai-study-btn';
       const limpar = document.createElement('button');
@@ -19868,12 +19873,12 @@ function saveTemplatesToStorage() {
     async function esbocoCarregar(cfg) {
       if (aiBusy) return;
       aiStatusKind = cfg.kind;
-      const accessError = dirigenteAccessError() || (cfg.validarLer ? cfg.validarLer() : '');
+      const accessError = esbocoAccessError(cfg) || (cfg.validarLer ? cfg.validarLer() : '');
       if (accessError) return setAiStatus(accessError, true);
       aiBusy = true;
       setAiLoading(true, cfg.carregarBtn, 'site');
       try {
-        const result = await postStudy({ tarefa: cfg.tarefaLer, codigoDirigente: codigoDirigenteSalvo(), ano: aiWeekYear, semana: aiWeekNumber, ...(cfg.extraPayload ? cfg.extraPayload() : {}) }, 60000);
+        const result = await postStudy({ tarefa: cfg.tarefaLer, ...esbocoCodigos(cfg), ano: aiWeekYear, semana: aiWeekNumber, ...(cfg.extraPayload ? cfg.extraPayload() : {}) }, 60000);
         if (!result.ok) {
           if (await dirigenteRecusado(result)) return;
           return setAiStatus(studyFailureMessage(result, cfg.falhaLer), true);
@@ -20004,7 +20009,7 @@ function saveTemplatesToStorage() {
       aiLastKind = cfg.kind;
       aiStatusKind = cfg.kind;
       placeAiOutput(cfg.slot);
-      const accessError = dirigenteAccessError() || (cfg.validar ? cfg.validar() : '');
+      const accessError = esbocoAccessError(cfg) || (cfg.validar ? cfg.validar() : '');
       if (accessError) return setAiStatus(accessError, true);
       if (incluir && !cfg.ultimoEsboco) return setAiStatus('Elabore o esboço antes de incluir textos.', true);
       const tiraDoEsboco = [...cfg.tirados].some(ref => textosNoEsboco(cfg).has(ref)); // um texto LEIA desmarcado que o esboço ainda lê
@@ -20034,7 +20039,7 @@ function saveTemplatesToStorage() {
 
       const payload = {
         tarefa: cfg.tarefa,
-        codigoDirigente: codigoDirigenteSalvo(),
+        ...esbocoCodigos(cfg),
         ano: aiWeekYear,
         semana: aiWeekNumber,
         opcoes: readAiOptions(),
@@ -23885,7 +23890,9 @@ function saveTemplatesToStorage() {
       Object.keys(historicoAbertas).forEach(id => { historicoAbertas[id] = false; });
       document.querySelectorAll('#historicoLista details').forEach(caixa => { caixa.open = false; });
     }
-    const historicoCategoriaDe = item => (item && item.anotId ? HISTORICO_CATEGORIAS.find(c => c.anotacoes) : null) || HISTORICO_CATEGORIAS.find(c => c.tipos.includes(item.tipo)) || HISTORICO_CATEGORIAS[0];
+    // O esboço do discurso curto fica com as demonstrações (6.15.81): aparece também só com o código de pesquisa.
+    const historicoDiscursoCurto = item => Boolean(item) && item.tipo === 'esboco' && String(item.titulo).startsWith(ESBOCOS.discurso.tituloHistorico);
+    const historicoCategoriaDe = item => (item && item.anotId ? HISTORICO_CATEGORIAS.find(c => c.anotacoes) : null) || (historicoDiscursoCurto(item) ? HISTORICO_CATEGORIAS.find(c => c.id === 'ministerio') : null) || HISTORICO_CATEGORIAS.find(c => c.tipos.includes(item.tipo)) || HISTORICO_CATEGORIAS[0];
     const historicoEhNota = item => item && (item.tipo === 'nota' || historicoCategoriaDe(item).semSemana);
 
     // Guarda um texto livre (campo Formatar ou Áudio→texto) com o nome pedido. Devolve o item ou null.
@@ -25426,8 +25433,8 @@ function saveTemplatesToStorage() {
         resumo: Boolean(codigoResumoSalvo()),
         leitura: Boolean(codigoLeituraSalvo())
       };
-      const doDirigente = ['dirigente', 'dirigente-recap', 'ebcdir', 'tesouros', 'discurso', 'outros', 'campo'].includes(aiLastKind);
-      tem.refino = aiLastKind === 'publico' ? tem.publico : aiLastKind === 'ministerio' ? tem.ministerio : (doDirigente ? tem.dirigente : tem.pesquisa);
+      const doDirigente = ['dirigente', 'dirigente-recap', 'ebcdir', 'tesouros', 'outros', 'campo'].includes(aiLastKind);
+      tem.refino = aiLastKind === 'publico' ? tem.publico : aiLastKind === 'ministerio' || aiLastKind === 'discurso' ? tem.ministerio : (doDirigente ? tem.dirigente : tem.pesquisa);
       document.querySelectorAll('[data-codigo-ia]').forEach(botao => {
         const chave = tem[botao.dataset.codigoIa];
         botao.dataset.chave = chave ? 'sim' : 'nao';
@@ -25444,10 +25451,10 @@ function saveTemplatesToStorage() {
       const dirigente = Boolean(codigoDirigenteSalvo());
       const motivoDirigir = dirigente ? '' : 'dirigente';
       travarGrupo('grupoComentarios', pesquisa ? '' : 'pesquisa');
-      // Preparar para dirigir (6.15.78): abre com o de pesquisa ou o do dirigente; A Sentinela, o Estudo Bíblico e o discurso curto continuam só do dirigente.
+      // Preparar para dirigir (6.15.78): abre com o de pesquisa ou o do dirigente; A Sentinela e o Estudo Bíblico continuam só do dirigente.
       const motivoAbrirDirigir = pesquisa || dirigente ? '' : 'pesquisaOuDirigente';
       travarGrupo('grupoDirigir', motivoAbrirDirigir);
-      ['dirigenteBox', 'ebcDirBox', 'discursoBox'].forEach(id => {
+      ['dirigenteBox', 'ebcDirBox'].forEach(id => {
         const caixa = document.getElementById(id);
         caixa.classList.toggle('dirigir-bloqueado', !dirigente);
         const trava = caixa.querySelector(':scope > summary > .grupo-trava');
@@ -25508,7 +25515,7 @@ function saveTemplatesToStorage() {
     publicoBox.querySelector(':scope > summary').addEventListener('click', event => {
       if (publicoBox.classList.contains('s34-bloqueado')) event.preventDefault();
     });
-    ['dirigenteBox', 'ebcDirBox', 'discursoBox'].forEach(id => {
+    ['dirigenteBox', 'ebcDirBox'].forEach(id => {
       const caixa = document.getElementById(id);
       caixa.querySelector(':scope > summary').addEventListener('click', event => {
         if (caixa.classList.contains('dirigir-bloqueado')) event.preventDefault();

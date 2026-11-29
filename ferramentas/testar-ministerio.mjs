@@ -111,6 +111,13 @@ teste("acesso: abre com o código de pesquisa ou com o do dirigente; sem nenhum,
   }
   assert.equal(conferir({ tarefa: "ebc-dirigente", codigo: "pesquisa-de-teste" }), false, "o Estudo Bíblico do dirigente continua só dele");
   assert.equal(conferir({ tarefa: "estudo-perguntas", codigo: "pesquisa-de-teste" }), false);
+  for (const tarefa of ["discurso-ler", "discurso"]) { // o discurso curto também abre com o código de pesquisa (6.15.81)
+    for (const codigos of [{ codigo: "pesquisa-de-teste" }, { codigoDirigente: "dirigente-de-teste" }]) assert.equal(conferir({ tarefa, ...codigos }), true, tarefa);
+    for (const codigos of [{}, { codigo: "errado" }]) assert.equal(conferir({ tarefa, ...codigos }), false, tarefa);
+  }
+  assert.equal(conferir({ tarefa: "tesouros", codigo: "pesquisa-de-teste" }), false, "Tesouros continua só do dirigente");
+  const semDiscurso = await chamar({ tarefa: "discurso-ler", ...semana, codigo: "pesquisa-de-teste" });
+  assert.notEqual(semDiscurso.statusCode, 403, "o servidor não recusa o código de pesquisa na leitura do discurso");
   const r = await chamar({ tarefa: "ministerio-ler", ...semana, codigo: "pesquisa-de-teste" });
   assert.equal(r.statusCode, 200, JSON.stringify(r.corpo));
   assert.equal(r.corpo.partes.length, 5);
