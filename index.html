@@ -1280,9 +1280,10 @@
             <details class="subsection ebc-subsection" id="outrosBox">
               <summary>📝 Outros esboços (necessidades locais, eventos especiais)</summary>
               <div class="subsection-body">
-                <!-- 6.15.70: duas opções principais, que começam recolhidas: Esboços próprios (a revisão, 6.15.69) e Esboço da associação. -->
+                <!-- 6.15.71: três opções principais, que começam recolhidas: revisar um esboço próprio (6.15.69), preparar pelo esboço da associação e
+                     preparar do zero (tema ou ideia). As duas últimas usam o mesmo formulário (#outrosFormSecao): o app o leva para a que estiver aberta. -->
                 <details class="outros-opcao revisao-box" id="revisaoBox">
-                  <summary><span class="outros-opcao-nome">✍️ Esboços próprios<small>Revisar um esboço seu ou de outra pessoa</small></span></summary>
+                  <summary><span class="outros-opcao-nome">✍️ Revisar um esboço próprio<small>Avaliar um esboço já pronto, seu ou de outra pessoa</small></span></summary>
                   <section class="sent-option sent-option-site">
                   <div class="ai-study outros-form revisao-corpo">
                     <p class="hint ai-hint">Para um esboço que não se baseia em esboço da organização. Importe o arquivo ou cole o texto, escolha a revisão e peça à IA.</p>
@@ -1318,9 +1319,9 @@
                   </div>
                   </section>
                 </details>
-                <details class="outros-opcao" id="assocBox">
-                  <summary><span class="outros-opcao-nome">🏛️ Esboço da associação<small>Preparar pelo esboço da organização ou por tema e ideia</small></span></summary>
-                <section class="sent-option sent-option-site">
+                <details class="outros-opcao" id="assocBox" data-modo="assoc">
+                  <summary><span class="outros-opcao-nome">🏛️ Esboço da associação<small>Preparar a partir do esboço fornecido pela organização</small></span></summary>
+                <section class="sent-option sent-option-site" id="outrosFormSecao">
                   <div class="ai-study outros-form">
                     <p class="outros-passo"><span class="outros-passo-n" aria-hidden="true">1</span> Dados do discurso</p>
                     <p id="outrosPasso1Ajuda" class="hint outros-passo-ajuda"></p>
@@ -1337,15 +1338,17 @@
                         <button id="outrosBaseApagarBtn" class="secondary ai-study-load" type="button" hidden>🗑️ Apagar este esboço importado</button>
                       </div>
                     </details>
+                    <div id="outrosDados">
                     <label for="outrosTema">Tema do discurso <span id="outrosTemaObrig" class="opc">(obrigatório)</span></label>
                     <textarea id="outrosTema" class="outros-tema" rows="1" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Ex.: Como enfrentar a ansiedade"></textarea>
                     <label for="outrosIdeia">Ideia do discurso (o que você quer alcançar) <span id="outrosIdeiaObrig" class="opc">(obrigatório)</span></label>
                     <textarea id="outrosIdeia" rows="3" maxlength="1500" placeholder="Ex.: Mostrar que Jeová cuida de nós e que a oração traz paz."></textarea>
                     <label id="outrosMinutosRotulo" for="outrosMinutos">Tempo do discurso (minutos) <span class="opc">(obrigatório)</span></label>
                     <input id="outrosMinutos" class="outros-minutos" type="number" inputmode="numeric" min="3" max="60" value="30">
+                    </div>
                     <p class="outros-passo" id="outrosPasso2Titulo"><span class="outros-passo-n" aria-hidden="true">2</span> Material de apoio (opcional) <span class="outros-passo-cadeado" hidden>🔒 bloqueado</span></p>
                     <div id="outrosCorpo2" class="outros-passo-corpo" hidden>
-                    <p class="hint outros-passo-ajuda">Tudo aqui é opcional. Quanto mais material você informar, mais o esboço sai do que você trouxe. Se você não trouxer esboço da organização nem artigos da wol, o app pesquisa sozinho na wol.jw.org com o tema e a ideia e usa os melhores resultados.</p>
+                    <p id="outrosPasso2Ajuda" class="hint outros-passo-ajuda"></p>
                     <label for="outrosOcasiao">Ocasião <span class="opc">(opcional)</span></label>
                     <input id="outrosOcasiao" type="text" maxlength="120" autocomplete="off" placeholder="Ex.: visita do superintendente de circuito">
                     <label for="outrosTextos">Textos bíblicos que quer ler <span class="opc">(opcional)</span></label>
@@ -1372,14 +1375,18 @@
                     </div>
                     <p class="outros-passo" id="outrosPasso4Titulo"><span class="outros-passo-n" aria-hidden="true">4</span> Elaborar o esboço <span class="outros-passo-cadeado" hidden>🔒 bloqueado</span></p>
                     <div id="outrosPasso4" class="outros-passo-corpo" hidden>
-                    <p class="hint outros-passo-ajuda">A IA monta o esboço no campo de texto, abaixo, com a Bíblia e a matéria da wol.jw.org (a que você informou, a que o app pesquisar por você ou a das publicações que o esboço da organização cita). Se este tema já tem um esboço salvo, o botão 📂 que aparece depois do de elaborar o recarrega, sem gastar IA.</p>
+                    <p id="outrosPasso4Ajuda" class="hint outros-passo-ajuda"></p>
                     <button id="outrosEsbocoBtn" data-codigo-ia="dirigente" class="ai-study-btn" type="button">✨ IA - Elaborar o esboço do discurso</button>
                     </div>
                     <span id="outrosStatus" class="ok" role="status" aria-live="polite"></span>
-                    <button id="outrosLimparBtn" class="secondary ai-study-load outros-limpar" type="button">🧹 Limpar os campos deste card</button>
+                    <button id="outrosLimparBtn" class="secondary ai-study-load outros-limpar" type="button">🧹 Limpar os campos desta opção</button>
                   </div>
                 </section>
-                <div id="outrosOutputSlot"></div>
+                <div id="outrosOutputSlot" class="outros-slot"></div>
+                </details>
+                <details class="outros-opcao" id="zeroBox" data-modo="zero">
+                  <summary><span class="outros-opcao-nome">💡 Esboço novo, do zero<small>Preparar a partir de um tema ou de uma ideia</small></span></summary>
+                  <div id="zeroOutputSlot" class="outros-slot"></div>
                 </details>
               </div>
             </details>

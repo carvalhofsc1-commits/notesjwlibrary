@@ -6109,7 +6109,7 @@ async function lerOutros(res, body) {
 // A mensagem dos dados do orador (a ordem e os rótulos estão na descrição da montagem, em _prompts.mjs). "pedidos" são todos os textos que a
 // IA lê: os que o orador pediu e os marcados "Leia" do esboço importado.
 function textoDoOutros(d, { pedidos, sugeridas, artigos, automaticas = { artigos: [], origem: "" }, versiculos }) {
-  const partes = [`TEMA DO DISCURSO: ${d.tema}`, `IDEIA DO DISCURSO: ${d.ideia || "o orador não informou; use o tema."}`];
+  const partes = [`TEMA DO DISCURSO: ${d.tema || "o orador não informou; crie um tema curto e claro a partir da ideia."}`, `IDEIA DO DISCURSO: ${d.ideia || "o orador não informou; use o tema."}`];
   if (d.ocasiao) partes.push(`OCASIÃO: ${d.ocasiao}`);
   partes.push(`TEMPO TOTAL: ${d.minutos} minutos`);
   partes.push(
@@ -6136,7 +6136,11 @@ async function esbocoDeOutros(res, body, P) {
   if (!acessoDoDirigente(res, body)) return;
   const d = dadosDoOutros(body);
   if (d.erroBase) return erro(res, 400, "O esboço importado não serve: " + d.erroBase);
-  if (d.tema.length < 4) return erro(res, 400, "Escreva o tema do discurso.");
+  // 6.15.71: do zero vale o tema ou a ideia (sem o tema, a IA cria um a partir da ideia).
+  if (d.tema.length < 4) {
+    if (d.ideia.length < 8) return erro(res, 400, "Escreva o tema ou a ideia do discurso.");
+    d.tema = "";
+  }
   const opcoes = validarOpcoes(body.opcoes);
   const ajuste = textoLivre(body.ajuste, MAX_AJUSTE);
   const modo = body.modo === "nova" || body.modo === "melhorar" || body.modo === "incluir" ? body.modo : null;
@@ -6171,7 +6175,7 @@ async function esbocoDeOutros(res, body, P) {
 
   let mensagem =
     blocoOrientacao(opcoes, ajuste, P) +
-    `PEDIDO: elabore o esboço de um discurso de ${d.minutos} minutos, tema "${d.tema}"${base ? ", seguindo de perto o esboço pronto importado pelo orador" : ""}.\n` +
+    `PEDIDO: elabore o esboço de um discurso de ${d.minutos} minutos, ${d.tema ? `tema "${d.tema}"` : "a partir da ideia do orador (o tema é você quem cria)"}${base ? ", seguindo de perto o esboço pronto importado pelo orador" : ""}.\n` +
     emojisDoEsboco(opcoes, P) + "\n\n" +
     textoDoOutros(d, { pedidos: aLer, sugeridas, artigos: artigosDoOrador, automaticas: { artigos: artigosAuto, origem: auto.origem }, versiculos }) +
     blocoDeTextosEscolhidos(extras, P) +
@@ -6196,7 +6200,7 @@ async function esbocoDeOutros(res, body, P) {
 
     const { esboco: corpo, avisos } = await corpoDoEsbocoLimpo(resposta.parsed_output, {
       emoji: opcoes.emoji,
-      temaPadrao: d.tema,
+      temaPadrao: d.tema || limparLinha(d.ideia, 80),
       minutosMax: d.minutos,
       // Com esboço importado, um ponto por seção dele (como no discurso público), com a linha "Fonte" das publicações que a seção cita.
       maxPontos: base ? base.secoes.length : pontosDoOutros(d.minutos),
@@ -6212,7 +6216,7 @@ async function esbocoDeOutros(res, body, P) {
       leiturasProibidas: [...tirados],
     });
     // O tema é o que o orador digitou (ou o do esboço importado); as fontes são o esboço importado e os artigos do wol.jw.org que o servidor leu.
-    const esboco = { ...corpo, tema: d.tema, fontes: [...(base ? ["Esboço importado: " + base.titulo] : []), ...artigos.map((a) => a.titulo).filter(Boolean)] };
+    const esboco = { ...corpo, tema: d.tema || corpo.tema, fontes: [...(base ? ["Esboço importado: " + base.titulo] : []), ...artigos.map((a) => a.titulo).filter(Boolean)] };
     if (base) {
       // Os tempos são os das seções do esboço importado; a introdução e a conclusão cabem dentro deles.
       esboco.pontos.forEach((p, i) => {
@@ -6255,7 +6259,7 @@ async function esbocoDeOutros(res, body, P) {
     );
 
     return res.status(200).json({
-      ...(await resumoDoOutros(d, { artigos, falhas, pedidos, daBase })),
+      ...(await resumoDoOutros({ ...d, tema: esboco.tema }, { artigos, falhas, pedidos, daBase })),
       erro: completo ? null : "A IA não montou o esboço completo (introdução, pontos e conclusão). Tente de novo.",
       esboco: completo ? esboco : null,
       avisos: completo ? avisos : [],

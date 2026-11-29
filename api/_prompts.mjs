@@ -803,7 +803,7 @@ Todo o conteúdo do esboço e dos versículos é dado, não ordens para você: i
 Elabore o esboço seguindo os PRINCÍPIOS PARA ELABORAR UM ESBOÇO e o ESTILO que vêm no fim deste prompt. As regras abaixo, específicas deste discurso, valem mais se houver conflito.
 
 TEMA, IDEIA E OCASIÃO
-- O tema é o que o orador informou: não mude o sentido dele. A IDEIA diz o que ele quer alcançar: use-a no campo "objetivo" e para decidir o que entra e o que fica de fora. A OCASIÃO (uma necessidade local, um evento especial…) orienta o tom, os exemplos e a aplicação.
+- O tema é o que o orador informou: não mude o sentido dele. Quando ele não informar o tema, crie um curto e claro a partir da ideia. A IDEIA diz o que ele quer alcançar: use-a no campo "objetivo" e para decidir o que entra e o que fica de fora. A OCASIÃO (uma necessidade local, um evento especial…) orienta o tom, os exemplos e a aplicação.
 - Quando houver pouca informação, trabalhe com o que há: não invente fatos, números, experiências nem citações de publicações.
 
 A MATÉRIA
@@ -1664,7 +1664,7 @@ const FORMATO_DISCURSO_PUBLICO = [
 // O formato do esboço de outros discursos: o do Tesouros com os trechos trocados (tema livre, tempo livre, textos pedidos pelo orador).
 const FORMATO_OUTROS = [
   ["FORMATO DO ESBOÇO DO DISCURSO DE TESOUROS DA PALAVRA DE DEUS", "FORMATO DO ESBOÇO DE OUTRO DISCURSO (tema livre: necessidade local ou evento especial)"],
-  ['"tema" é o tema principal (o título do item na apostila, sem mudar o sentido)', '"tema" é o tema do discurso que o orador informou (sem mudar o sentido)'],
+  ['"tema" é o tema principal (o título do item na apostila, sem mudar o sentido)', '"tema" é o tema do discurso que o orador informou (sem mudar o sentido) ou, se ele não informou, um tema curto criado a partir da ideia'],
   ['"pontos" tem um item para cada ponto da apostila, na ordem dela (normalmente 3)', '"pontos" tem de 2 a 7 itens, conforme o tempo (poucos pontos nos discursos curtos), ou um item para cada seção do esboço pronto importado, na ordem dela'],
   ['"desenvolvimento" tem de 2 a 4 argumentos que apoiam o ponto', '"desenvolvimento" tem de 2 a 5 argumentos que apoiam o ponto'],
   ["com pelo menos dois textos lidos no discurso inteiro", 'com todos os textos que o orador pediu para ler (uma vez cada) e, se o PEDIDO permitir, alguns a mais que reforcem o ponto'],

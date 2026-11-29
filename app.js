@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.70'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.71'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -17821,7 +17821,7 @@ function saveTemplatesToStorage() {
     function avisarEsbocoPronto(cfg) {
       const boxId = Object.keys(ESBOCO_BOXES).find(id => ESBOCO_BOXES[id] === cfg.kind);
       const caixa = boxId ? document.getElementById(boxId) : null;
-      const opcao = cfg.kind === 'outros' ? document.getElementById('assocBox') : null; // 6.15.70: a opção do card em que o esboço aparece
+      const opcao = cfg.kind === 'outros' ? document.getElementById(OUTROS_MODOS[outrosModo].caixa) : null; // a opção do card em que o esboço aparece
       const naTela = !document.hidden && currentScreen() === 'reunioes' && reunioesVistaAtual() === 'discursos' && caixa && caixa.open && (!opcao || opcao.open);
       if (naTela) return;
       const antiga = document.getElementById('esbocoProntoBar');
@@ -19058,6 +19058,13 @@ function saveTemplatesToStorage() {
         falhaLer: 'Não consegui ler a matéria agora.',
         extraPayload: () => outrosCampos(),
         validar: () => outrosValidar(),
+        // Do zero e sem tema: o tema que a IA criou vai para o campo (vale na outra versão, no melhorar e para achar o esboço salvo).
+        depois: esboco => {
+          if (outrosCamposEl.tema.value.trim() || !esboco.tema) return;
+          outrosCamposEl.tema.value = String(esboco.tema).replace(/\s+/g, ' ').trim().slice(0, 200);
+          outrosSalvarRascunho();
+          outrosCrescerTodos();
+        },
         validarLer: () => (outrosTemMateria() ? '' : 'Informe algum material: textos bíblicos, matéria colada, artigos do wol.jw.org ou um esboço da organização.'),
         // O tempo, os artigos que o servidor leu (e os que não deu para ler), os textos que o orador pediu e os que não foram reconhecidos.
         // O resumo do esboço importado já aparece no card "Esboço pronto como base" — não repetir aqui.
@@ -19292,6 +19299,7 @@ function saveTemplatesToStorage() {
       aiLastKind = cfg.kind;
       aiStatusKind = cfg.kind;
       placeAiOutput(cfg.slot);
+      if (cfg.kind === 'outros') cfg.modoDoEsboco = outrosModo;
       const texto = (item.partes || []).map(p => p.texto).join('\n\n\n');
       aiRaw = [];
       aiSuggestions = [];
@@ -19635,6 +19643,8 @@ function saveTemplatesToStorage() {
       // "Incluir texto(s)" refaz o esboço do próprio card; se o campo de texto já mostra outra coisa, ele é limpo como num esboço novo.
       const incluir = mode === 'incluir';
       const esbocoNoCampo = aiLastKind === cfg.kind && aiResumo && aiSentinelaRaw.length && aiSentinelaRaw[0] === cfg.ultimoEsboco;
+      // 6.15.71: outra versão e melhorar valem para a preparação que fez o esboço do campo (associação ou do zero): volta para ela.
+      if (cfg.kind === 'outros' && mode && cfg.modoDoEsboco && cfg.modoDoEsboco !== outrosModo) outrosAbrirModo(cfg.modoDoEsboco);
       aiLastKind = cfg.kind;
       aiStatusKind = cfg.kind;
       placeAiOutput(cfg.slot);
@@ -19707,6 +19717,7 @@ function saveTemplatesToStorage() {
         else textosAtualizarLista(cfg, result.data.textosBiblicos);
 
         cfg.ultimoEsboco = esboco;
+        if (cfg.kind === 'outros') cfg.modoDoEsboco = outrosModo;
         aiSentinelaRaw = [esboco];
         const parts = esbocoPartes(esboco);
         // Discurso público: o cântico inicial escolhido vai logo abaixo do tema do esboço.
@@ -21194,6 +21205,11 @@ function saveTemplatesToStorage() {
       }
     } catch (e) { /* sem localStorage: nenhum esboço importado */ }
     const outrosBaseAtual = () => outrosBases.find(b => b.id === outrosBaseId) || null;
+    // 6.15.71: duas preparações no mesmo formulário: 'assoc' (pelo esboço da associação) e 'zero' (de um tema ou de uma ideia). Cada uma tem
+    // o seu rascunho e o seu campo de resultado.
+    const OUTROS_MODOS = { assoc: { caixa: 'assocBox', slot: 'outrosOutputSlot' }, zero: { caixa: 'zeroBox', slot: 'zeroOutputSlot' } };
+    let outrosModo = 'assoc';
+    const outrosRascunhos = {};
     let outrosIdeiaAuto = ''; // a ideia que o app pôs no campo a partir do objetivo do esboço da organização
     let outrosTemaAuto = ''; // o tema que o app pôs no campo a partir de um esboço importado (para não apagar o que o orador escreveu)
     const outrosCamposEl = {
@@ -21256,10 +21272,14 @@ function saveTemplatesToStorage() {
       };
     }
 
+    const outrosTemTema = () => outrosCamposEl.tema.value.trim().length >= 4;
+    const outrosTemIdeia = () => outrosCamposEl.ideia.value.trim().length >= 8;
     function outrosValidar() {
       const base = outrosBaseAtual();
-      if (outrosCamposEl.tema.value.trim().length < 4) return 'Escreva o tema do discurso.';
-      if (!base && outrosCamposEl.ideia.value.trim().length < 8) return 'Escreva a ideia do discurso (o que você quer alcançar).';
+      if (outrosModo === 'assoc') {
+        if (!base) return 'Importe ou escolha o esboço fornecido pela organização.';
+        if (!outrosTemTema()) return 'Escreva o tema do discurso.';
+      } else if (!outrosTemTema() && !outrosTemIdeia()) return 'Escreva o tema ou a ideia do discurso.';
       const minutos = Number(outrosCamposEl.minutos.value);
       if (!base && (!Number.isFinite(minutos) || minutos < 3 || minutos > 60)) return 'O tempo do discurso deve ficar entre 3 e 60 minutos.';
       if (outrosEnderecos().length > OUTROS_MAX_ARTIGOS) return 'Use no máximo ' + OUTROS_MAX_ARTIGOS + ' artigos do wol.jw.org.';
@@ -21267,13 +21287,16 @@ function saveTemplatesToStorage() {
     }
 
     outrosCamposEl.tema.addEventListener('input', () => esbocoSalvoAtualizar(ESBOCOS.outros));
-    // Passo 1 obrigatório (tema, ideia e tempo): sem ele, os passos 2 a 4 ficam bloqueados e recolhidos (só os títulos, com o cadeado).
+    // Passo 1 obrigatório: sem ele, os passos 2 a 4 ficam bloqueados e recolhidos (só os títulos, com o cadeado). Pelo esboço da associação:
+    // o esboço (o tema, a ideia e o tempo saem dele). Do zero: o tema ou a ideia, e o tempo.
     function outrosFaltaDoPasso1() {
       const falta = [];
-      if (outrosCamposEl.tema.value.trim().length < 4) falta.push('tema');
-      // Com o esboço da organização, a ideia (o objetivo) e o tempo saem dele; sem ele, os três são obrigatórios.
-      if (outrosBaseAtual()) return falta;
-      if (outrosCamposEl.ideia.value.trim().length < 8) falta.push('ideia');
+      if (outrosModo === 'assoc') {
+        if (!outrosBaseAtual()) return ['esboço da organização'];
+        if (!outrosTemTema()) falta.push('tema');
+        return falta;
+      }
+      if (!outrosTemTema() && !outrosTemIdeia()) falta.push('tema ou ideia');
       const minutos = Number(outrosCamposEl.minutos.value);
       if (!(Number.isFinite(minutos) && minutos >= 3 && minutos <= 60)) falta.push('tempo (3 a 60 minutos)');
       return falta;
@@ -21288,14 +21311,27 @@ function saveTemplatesToStorage() {
         titulo.querySelector('.outros-passo-cadeado').hidden = liberado;
       });
       const comBase = Boolean(outrosBaseAtual());
-      document.getElementById('outrosPasso1Ajuda').textContent = comBase
-        ? '✅ Esboço da organização em uso: o tema, a ideia e o tempo saem dele (você pode ajustar o tema e a ideia). Os passos 2 a 4 estão liberados.'
+      const assoc = outrosModo === 'assoc';
+      document.getElementById('outrosBaseBox').hidden = !assoc;
+      document.getElementById('outrosDados').hidden = assoc && !comBase; // pelo esboço da associação, os dados aparecem depois de escolhido
+      document.getElementById('outrosPasso1Ajuda').textContent = assoc
+        ? !comBase
+          ? 'Importe ou escolha o esboço fornecido pela organização: o tema, a ideia e o tempo saem dele.'
+          : liberado
+            ? '✅ Esboço da organização em uso: o tema, a ideia e o tempo saem dele (você pode ajustar o tema e a ideia). Os passos 2 a 4 estão liberados.'
+            : 'Falta: ' + falta.join(', ') + '.'
         : liberado
           ? '✅ Passo 1 completo. Os passos 2 a 4 estão liberados.'
-          : 'Anexe o esboço da organização (o tema, a ideia e o tempo saem dele) ou preencha o tema, a ideia e o tempo, que são obrigatórios. Falta: ' + falta.join(', ') + '.';
+          : 'Escreva o tema ou a ideia do discurso (pode preencher os dois) e o tempo. Falta: ' + falta.join(', ') + '.';
+      document.getElementById('outrosPasso2Ajuda').textContent = 'Tudo aqui é opcional. Quanto mais material você informar, mais o esboço sai do que você trouxe. ' + (assoc
+        ? 'Se o esboço da organização cita publicações, o app as consulta na wol.jw.org.'
+        : 'Sem artigos da wol, o app pesquisa sozinho na wol.jw.org com o tema e a ideia e usa os melhores resultados.');
+      document.getElementById('outrosPasso4Ajuda').textContent = 'A IA monta o esboço no campo de texto, abaixo, com a Bíblia e a matéria da wol.jw.org (a que você informou ou ' + (assoc
+        ? 'a das publicações que o esboço da organização cita'
+        : 'a que o app pesquisar por você') + '). Se este tema já tem um esboço salvo, o botão 📂 que aparece depois do de elaborar o recarrega, sem gastar IA.';
       if (liberado) requestAnimationFrame(outrosCrescerTodos); // o passo 2 (matéria) acabou de aparecer: mede de novo
-      document.getElementById('outrosTemaObrig').textContent = comBase ? '(vem do esboço da organização)' : '(obrigatório)';
-      document.getElementById('outrosIdeiaObrig').textContent = comBase ? '(vem do esboço da organização; opcional)' : '(obrigatório)';
+      document.getElementById('outrosTemaObrig').textContent = assoc ? '(vem do esboço da organização)' : '(o tema, a ideia ou os dois)';
+      document.getElementById('outrosIdeiaObrig').textContent = assoc ? '(vem do esboço da organização; opcional)' : '(o tema, a ideia ou os dois)';
     }
     // Diz, antes do botão, de onde ele tira os textos bíblicos: só do que a pessoa informou nesta tela (não do esboço que a IA já elaborou).
     function outrosFonteAtualizar() {
@@ -21307,14 +21343,14 @@ function saveTemplatesToStorage() {
       if (outrosBaseAtual()) itens.push('o esboço da organização');
       document.getElementById('outrosCarregarFonte').textContent = itens.length
         ? 'Vai procurar os textos bíblicos em: ' + itens.join(', ') + '. Você marca depois os que quer ler no discurso (não usa a IA).'
-        : 'Preencha Textos bíblicos, Matéria, Artigos ou escolha um esboço da organização; o botão lista os textos bíblicos encontrados nesse material, para você marcar os que quer ler (não usa a IA).';
+        : 'Preencha Textos bíblicos, Matéria ou Artigos; o botão lista os textos bíblicos encontrados nesse material, para você marcar os que quer ler (não usa a IA).';
     }
     function outrosAtualizarResumo() {
       outrosFonteAtualizar();
       outrosPassosAtualizar();
       const base = outrosBaseAtual();
       // O tema do esboço importado aparece só em "Tema do discurso" — o resumo do bloco não o repete.
-      document.getElementById('outrosBaseResumo').textContent = '📥 Utilizar um esboço fornecido pela organização como base (opcional)' +
+      document.getElementById('outrosBaseResumo').textContent = '📥 Esboço fornecido pela organização (obrigatório)' +
         (base ? ' · em uso' : outrosBases.length ? ' · ' + outrosBases.length + (outrosBases.length === 1 ? ' importado' : ' importados') + ', nenhum em uso' : '');
       esbocoSalvoAtualizar(ESBOCOS.outros); // com esboço importado como base, já pode haver uma versão preparada e salva
     }
@@ -21323,20 +21359,74 @@ function saveTemplatesToStorage() {
       const dados = {};
       Object.entries(outrosCamposEl).forEach(([nome, el]) => { dados[nome] = el.value; });
       dados.baseId = outrosBaseId;
-      safeSetItem(OUTROS_KEY, JSON.stringify(dados));
+      outrosRascunhos[outrosModo] = dados;
+      safeSetItem(OUTROS_KEY, JSON.stringify({ modo: outrosModo, ...outrosRascunhos }));
       outrosAtualizarResumo();
     }
+    // Os campos recebem o rascunho da preparação atual.
+    function outrosCarregarRascunho() {
+      const dados = outrosRascunhos[outrosModo] || {};
+      Object.entries(outrosCamposEl).forEach(([nome, el]) => { el.value = typeof dados[nome] === 'string' ? dados[nome] : ''; });
+      if (!outrosCamposEl.minutos.value) outrosCamposEl.minutos.value = '30';
+      const baseSalva = outrosModo === 'assoc' && typeof dados.baseId === 'string' ? (outrosBaseRemapa[dados.baseId] || dados.baseId) : '';
+      outrosBaseId = baseSalva && outrosBases.some(b => b.id === baseSalva) ? baseSalva : '';
+    }
+    // O formulário (um só) fica dentro da opção da preparação atual, acima do campo de resultado dela.
+    function outrosColocarForm() {
+      const modo = OUTROS_MODOS[outrosModo];
+      const slot = document.getElementById(modo.slot);
+      document.getElementById(modo.caixa).insertBefore(document.getElementById('outrosFormSecao'), slot);
+      ESBOCOS.outros.slot = slot;
+    }
+    function outrosTrocarModo(modo) {
+      if (modo === outrosModo) return;
+      outrosSalvarRascunho();
+      outrosModo = modo;
+      outrosCarregarRascunho();
+      outrosColocarForm();
+      outrosResultados.textContent = '';
+      outrosResultados.hidden = true;
+      outrosBaseDizer('', false);
+      document.getElementById('outrosStatus').textContent = '';
+      outrosZerarLeitura();
+      outrosBaseMostrar();
+      outrosSalvarRascunho();
+      requestAnimationFrame(outrosCrescerTodos);
+    }
+    // Abre a opção de uma preparação (uma de cada vez) e leva o formulário para ela.
+    function outrosAbrirModo(modo) {
+      Object.entries(OUTROS_MODOS).forEach(([nome, ids]) => { document.getElementById(ids.caixa).open = nome === modo; });
+      outrosTrocarModo(modo);
+    }
+    Object.entries(OUTROS_MODOS).forEach(([modo, ids]) => {
+      const caixa = document.getElementById(ids.caixa);
+      caixa.addEventListener('toggle', event => {
+        if (event.target !== caixa || !caixa.open) return;
+        if (modo !== outrosModo && aiBusy && aiStatusKind === 'outros') { // não troca no meio de um pedido desta preparação
+          caixa.open = false;
+          document.getElementById(OUTROS_MODOS[outrosModo].caixa).open = true;
+          return setAiStatus('⏳ Aguarde a IA terminar antes de trocar de opção.', true);
+        }
+        outrosAbrirModo(modo);
+      });
+    });
 
     try {
       const salvo = JSON.parse(localStorage.getItem(OUTROS_KEY) || 'null');
       if (salvo && typeof salvo === 'object') {
-        Object.entries(outrosCamposEl).forEach(([nome, el]) => { if (typeof salvo[nome] === 'string') el.value = salvo[nome]; });
-        if (!outrosCamposEl.minutos.value) outrosCamposEl.minutos.value = '30';
-        const baseSalva = typeof salvo.baseId === 'string' ? (outrosBaseRemapa[salvo.baseId] || salvo.baseId) : '';
-        if (baseSalva && outrosBases.some(b => b.id === baseSalva)) outrosBaseId = baseSalva;
+        if (salvo.assoc || salvo.zero) {
+          Object.keys(OUTROS_MODOS).forEach(modo => { if (salvo[modo]) outrosRascunhos[modo] = salvo[modo]; });
+          outrosModo = salvo.modo === 'zero' ? 'zero' : 'assoc';
+        } else { // rascunho de antes da 6.15.71 (um só): com esboço escolhido, é da associação; sem, é do zero
+          const baseAntiga = outrosBaseRemapa[salvo.baseId] || salvo.baseId;
+          outrosModo = baseAntiga && outrosBases.some(b => b.id === baseAntiga) ? 'assoc' : 'zero';
+          outrosRascunhos[outrosModo] = salvo;
+        }
       }
     } catch (e) { /* sem localStorage: os campos começam vazios */ }
-    document.getElementById('outrosBaseBox').open = Boolean(outrosBaseId);
+    outrosCarregarRascunho();
+    outrosColocarForm();
+    document.getElementById('outrosBaseBox').open = true;
     outrosAtualizarResumo();
     requestAnimationFrame(outrosMateriaCrescer);
 
@@ -21603,7 +21693,7 @@ function saveTemplatesToStorage() {
     outrosBaseMostrar();
 
     document.getElementById('outrosLimparBtn').addEventListener('click', async () => {
-      if (!(await askConfirm('Apagar tudo o que você escreveu neste card (tema, ideia, matéria, artigos e textos)? O esboço que já está no campo de texto não muda e os esboços importados continuam guardados neste aparelho.', 'Limpar os campos'))) return;
+      if (!(await askConfirm('Apagar tudo o que você escreveu nesta opção (tema, ideia, matéria, artigos e textos)? O esboço que já está no campo de texto não muda e os esboços importados continuam guardados neste aparelho.', 'Limpar os campos'))) return;
       Object.values(outrosCamposEl).forEach(el => { el.value = ''; });
       outrosCamposEl.minutos.value = '30';
       outrosResultados.textContent = '';
@@ -21811,17 +21901,17 @@ function saveTemplatesToStorage() {
       showScreen('reunioes');
       reunioesIr('discursos');
       document.getElementById('outrosBox').open = true;
-      document.getElementById('assocBox').open = false;
+      Object.values(OUTROS_MODOS).forEach(o => { document.getElementById(o.caixa).open = false; });
       revisaoBox.open = true;
       setTimeout(() => revisaoEl('revisaoResultado').scrollIntoView({ block: 'start', behavior: 'smooth' }), 200);
     }
 
     revisaoBox.addEventListener('toggle', revisaoBotoes); // as pesquisas salvas carregam depois: o botão Salvar se acerta ao abrir
-    // 6.15.70: as duas opções do card começam recolhidas: ao recolher o card, as duas se fecham.
+    // 6.15.70: as opções do card começam recolhidas: ao recolher o card, todas se fecham.
     document.getElementById('outrosBox').addEventListener('toggle', event => {
       if (event.target.id !== 'outrosBox' || event.target.open) return;
       revisaoBox.open = false;
-      document.getElementById('assocBox').open = false;
+      Object.values(OUTROS_MODOS).forEach(o => { document.getElementById(o.caixa).open = false; });
     });
     // O rascunho volta depois de o app terminar de montar (a formatação usa listas declaradas mais abaixo).
     setTimeout(() => {

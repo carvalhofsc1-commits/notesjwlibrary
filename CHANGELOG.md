@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.71
+
+- Outros esboços: agora são três opções principais: "✍️ Revisar um esboço próprio", "🏛️ Esboço da associação" (com o esboço fornecido pela organização, obrigatório) e "💡 Esboço novo, do zero" (a partir de um tema ou de uma ideia). Cada preparação guarda os seus campos em separado.
+- Do zero basta o tema ou a ideia, além do tempo: sem o tema, a IA cria um a partir da ideia e o app o escreve no campo.
+
 ## 6.15.70
 
 - Outros esboços: o card agora tem duas opções principais, que começam recolhidas: "✍️ Esboços próprios" (revisar um esboço seu ou de outra pessoa) e "🏛️ Esboço da associação" (preparar pelo esboço da organização ou por tema e ideia, com o campo de texto do resultado).
