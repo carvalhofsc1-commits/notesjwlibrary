@@ -7709,10 +7709,24 @@ async function textoDosParagrafosDoEstudo(res, body) {
       .flatMap((g) => g.paragrafos.map((p) => ({ numero: p.numero ?? null, texto: String(p.texto || "").trim() })))
       .filter((p) => p.texto);
     if (!paragrafos.length) return erro(res, 404, "Não encontrei o texto desse(s) parágrafo(s) no artigo.");
-    return res.status(200).json({ paragrafos });
+    return res.status(200).json({ paragrafos: await Promise.all(paragrafos.map(comTextosCitados)) });
   } catch (e) {
     console.error("Texto dos parágrafos do estudo: falhou", e?.name, e?.message);
     return erro(res, 502, "Não consegui ler o artigo no wol.jw.org agora.");
+  }
+}
+
+// 6.15.65: cada parágrafo leva a transcrição dos textos bíblicos que cita (a Bíblia do servidor, sem IA). Se a Bíblia falhar, o
+// parágrafo vai assim mesmo, marcado para o app tentar de novo na próxima abertura.
+async function comTextosCitados(paragrafo) {
+  if (!fontesConfiguradas()) return paragrafo;
+  try {
+    const citados = await referenciasNoTexto(paragrafo.texto, { max: 30 });
+    const achados = citados.length ? await buscarVersiculos(citados, 30, { numerado: true, maxVersiculos: 60, maxChars: 9000 }) : [];
+    return achados.length ? { ...paragrafo, versiculos: achados.map((v) => ({ referencia: v.referencia, texto: v.textoNumerado })) } : paragrafo;
+  } catch (e) {
+    console.error("Textos citados no parágrafo: falhou", e?.message);
+    return { ...paragrafo, versiculosErro: true };
   }
 }
 

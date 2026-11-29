@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.65
+
+- Preparar para comentar e para dirigir: ao abrir o texto do parágrafo, aparece logo abaixo dele a transcrição dos textos bíblicos citados no parágrafo (sem IA e sem custo).
+- A leitura das referências passou a reconhecer também os trechos que passam de um capítulo para outro e os livros de um capítulo só (Judas, 2 João, 3 João, Filêmon e Obadias).
+
 ## 6.15.64
 
 - Anotações: o botão "📖 JW Library" não aparecia nos livros de um capítulo só (Obadias, Filêmon, 2 João, 3 João e Judas); agora aparece. Os textos bíblicos inseridos sem o botão passam a mostrá-lo.

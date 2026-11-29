@@ -6696,6 +6696,22 @@
       font-weight: 800;
     }
 
+    /* 6.15.65: textos bíblicos citados, logo abaixo de cada parágrafo. */
+    .study-texto-corpo .study-texto-biblia {
+      margin: 0 0 12px;
+      padding: 2px 0 2px 10px;
+      border-left: 3px solid var(--accent);
+    }
+
+    .study-texto-corpo .study-texto-biblia:last-child {
+      margin-bottom: 0;
+    }
+
+    .study-texto-corpo .study-texto-biblia-titulo {
+      color: var(--accent);
+      font-weight: 800;
+    }
+
     /* Os botões do topo (Voltar, Programa e Trocar de evento) têm todos o mesmo tamanho; o texto pode ir para duas linhas. */
     .screen-anotacoes .anotacoes-topo,
     .screen-anotacoes .anotacoes-topo[data-prog],

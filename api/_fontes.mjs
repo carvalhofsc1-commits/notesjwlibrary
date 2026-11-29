@@ -463,21 +463,29 @@ export async function referenciasNoTexto(texto, { max = 60, livre = false } = {}
   const bruto = String(texto || "").slice(0, 20000);
   if (!bruto.trim() || !fontesConfiguradas()) return [];
   const indice = await carregarBiblia();
-  const padrao = /(?:((?:[1-3]\s?)?\p{L}\p{L}{0,18})\.?\s*)?(\d{1,3}):(\d{1,3}(?:\s*[-–]\s*\d{1,3})?(?:\s*,\s*\d{1,3}(?:\s*[-–]\s*\d{1,3})?)*)/gu;
+  // 6.15.65: também o trecho que passa de capítulo ("Atos 7:54–8:1") e os livros de um capítulo só ("Judas 3", "3 João 4").
+  const padrao = /(?:((?:[1-3]\s?)?\p{L}\p{L}{0,18})\.?\s*)?(\d{1,3}):(\d{1,3}\s*[-–—]\s*\d{1,3}:\d{1,3}|\d{1,3}(?:\s*[-–]\s*\d{1,3})?(?:\s*,\s*(?![1-3]\s\p{Lu})\d{1,3}(?:\s*[-–]\s*\d{1,3})?)*)/gu;
+  const deUmCapitulo = /(?<![\p{L}\d])((?:[1-3]\s?)?\p{Lu}\p{L}{1,18})\.?\s+(\d{1,3}(?:\s*[-–]\s*\d{1,3})?(?:\s*,\s*(?![1-3]\s\p{Lu})\d{1,3}(?:\s*[-–]\s*\d{1,3})?)*)(?![\d:])/gu;
+  const candidatos = [...bruto.matchAll(padrao)].map((m) => ({ index: m.index, tamanho: m[0].length, nome: m[1], resto: `${m[2]}:${m[3]}` }));
+  for (const m of bruto.matchAll(deUmCapitulo)) {
+    const doLivro = acharLivro(m[1], indice);
+    if (doLivro && indice.capitulos.get(doLivro) === 1) candidatos.push({ index: m.index, tamanho: m[0].length, nome: m[1], resto: m[2] });
+  }
+  candidatos.sort((a, b) => a.index - b.index);
   const achadas = [];
   const vistas = new Set();
   let livro = "";
   let fimAnterior = -1;
-  for (const m of bruto.matchAll(padrao)) {
+  for (const m of candidatos) {
     if (achadas.length >= max) break;
-    const nome = m[1] && (livre || /^[1-3]|^\p{Lu}/u.test(m[1])) ? m[1] : "";
+    const nome = m.nome && (livre || /^[1-3]|^\p{Lu}/u.test(m.nome)) ? m.nome : "";
     const continua = fimAnterior >= 0 && /^\s*;\s*$/.test(bruto.slice(fimAnterior, m.index));
     const doLivro = nome || (continua ? livro : "");
     if (!doLivro) continue;
-    const achado = lerReferencia(`${doLivro} ${m[2]}:${m[3]}`, indice);
+    const achado = lerReferencia(`${doLivro} ${m.resto}`, indice);
     if (!achado) continue;
     if (nome) livro = nome;
-    fimAnterior = m.index + m[0].length;
+    fimAnterior = m.index + m.tamanho;
     if (vistas.has(achado.referencia)) continue;
     vistas.add(achado.referencia);
     achadas.push(achado.referencia);

@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.64'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.65'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -17294,8 +17294,42 @@ function saveTemplatesToStorage() {
         paragrafos: item.rotulo
       }, 25000);
       const lista = result.ok && result.data && Array.isArray(result.data.paragrafos) ? result.data.paragrafos : null;
-      if (lista && lista.length) studyTextoCache.set(chave, lista);
+      if (lista && lista.length && !lista.some(p => p.versiculosErro)) studyTextoCache.set(chave, lista);
       return lista && lista.length ? lista : { erro: studyFailureMessage(result, 'Não consegui carregar o texto agora.') };
+    }
+    // 6.15.65: logo abaixo do parágrafo, a transcrição dos textos bíblicos que ele cita (vem do servidor junto com o parágrafo).
+    function studyTextosCitados(par) {
+      const lista = Array.isArray(par.versiculos) ? par.versiculos : [];
+      if (!lista.length && !par.versiculosErro) return null;
+      const caixa = document.createElement('div');
+      caixa.className = 'study-texto-biblia';
+      const titulo = document.createElement('p');
+      titulo.className = 'study-texto-biblia-titulo';
+      titulo.textContent = '📖 Textos bíblicos citados' + (par.numero != null && par.numero !== '' ? ' no parágrafo ' + par.numero : '');
+      caixa.appendChild(titulo);
+      if (par.versiculosErro) {
+        const aviso = document.createElement('p');
+        aviso.textContent = 'Não consegui buscar os textos bíblicos agora. Feche e abra de novo para tentar outra vez.';
+        caixa.appendChild(aviso);
+      }
+      lista.forEach(v => {
+        const p = document.createElement('p');
+        const ref = document.createElement('strong');
+        ref.textContent = v.referencia + ':';
+        const texto = String(v.texto || '').trim();
+        p.append(ref, /^[“"]/.test(texto) ? ' ' : ' “');
+        // [n] ou [cap:n] marcam o começo de cada versículo, do segundo em diante
+        texto.split(/\[(\d{1,3}(?::\d{1,3})?)\]\s*/).forEach((parte, i) => {
+          if (!(i % 2)) { p.append(parte); return; }
+          const n = document.createElement('span');
+          n.className = 'study-texto-num';
+          n.textContent = parte;
+          p.appendChild(n);
+        });
+        if (!/[”"][.,;:!?]?$/.test(texto)) p.append('”');
+        caixa.appendChild(p);
+      });
+      return caixa;
     }
     function studyTextoBloco(item, picker) {
       const bloco = document.createElement('div');
@@ -17329,8 +17363,10 @@ function saveTemplatesToStorage() {
           }
           p.appendChild(document.createTextNode(par.texto));
           corpo.appendChild(p);
+          const citados = studyTextosCitados(par);
+          if (citados) corpo.appendChild(citados);
         });
-        corpo.dataset.pronto = '1';
+        if (!lista.some(par => par.versiculosErro)) corpo.dataset.pronto = '1';
       });
       bloco.append(btn, corpo);
       return bloco;
