@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.72'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.73'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -15377,11 +15377,15 @@ function saveTemplatesToStorage() {
     document.getElementById('iaTestarBtn').addEventListener('click', async () => {
       const botao = document.getElementById('iaTestarBtn');
       const saida = document.getElementById('iaTesteResultado');
-      botao.disabled = true;
+      const liberar = botaoIaOcupado(botao, 'Testando…');
       saida.className = 'hint';
       saida.textContent = 'Testando… (pode levar alguns segundos)';
-      const r = await postConfig({ acao: 'ia-testar', codigo: codigoAdminAtual(), provedor: iaTexto().provedor, conta: iaContaGoogle(), modelo: iaModelo.value, esforco: iaEsforco.value });
-      botao.disabled = false;
+      let r;
+      try {
+        r = await postConfig({ acao: 'ia-testar', codigo: codigoAdminAtual(), provedor: iaTexto().provedor, conta: iaContaGoogle(), modelo: iaModelo.value, esforco: iaEsforco.value });
+      } finally {
+        liberar();
+      }
       if (!r.ok) { saida.className = 'warn'; saida.textContent = configErrorMessage(r, 'Não foi possível testar agora.'); return; }
       const linha = (nome, t) => !t ? '' : nome + ': ' + (t.ok ? 'funcionou (' + (t.ms / 1000).toFixed(1).replace('.', ',') + ' s)' : 'FALHOU' + (t.status ? ' (' + t.status + ')' : '') + ' — ' + (t.erro || 'erro desconhecido'));
       const d = r.data;
@@ -19704,7 +19708,7 @@ function saveTemplatesToStorage() {
       }
 
       aiBusy = true;
-      setAiLoading(true, importar ? document.getElementById('publicoImportarBtn') : mode === 'nova' ? aiAnotherBtn : mode === 'melhorar' ? aiImproveBtn : incluir ? cfg.textosUi.incluir : cfg.esbocoBtn);
+      setAiLoading(true, extra.botao || (importar ? document.getElementById('publicoImportarBtn') : mode === 'nova' ? aiAnotherBtn : mode === 'melhorar' ? aiImproveBtn : incluir ? cfg.textosUi.incluir : cfg.esbocoBtn));
       try {
         const result = await postStudy(payload, IA_ESPERA_MS);
         if (!result.ok) {
@@ -19981,7 +19985,7 @@ function saveTemplatesToStorage() {
       document.getElementById('campoAssunto').value = '';
       document.getElementById('campoAssuntos').querySelectorAll('.campo-assunto').forEach(b => b.setAttribute('aria-pressed', 'false'));
       campoEvitar = (atual && atual.tema) || '';
-      const pedido = requestEsboco(ESBOCOS.campo); // os campos (com "evitar") são lidos antes da primeira espera
+      const pedido = requestEsboco(ESBOCOS.campo, null, { botao: document.getElementById('campoRefazerBtn') }); // os campos (com "evitar") são lidos antes da primeira espera
       campoEvitar = '';
       return pedido;
     }
@@ -26185,12 +26189,12 @@ function saveTemplatesToStorage() {
         marca = document.createElement('span');
         marca.className = 'btn-ocupado';
         marca.setAttribute('aria-hidden', 'true');
-        marca.innerHTML = '<span class="transcricao-giro"></span><span class="btn-tempo"></span>';
+        marca.innerHTML = '<span class="ai-spinner"></span><span class="btn-tempo"></span>';
         alvo.prepend(marca);
         alvo.classList.add('processando');
       }
       const seg = Math.floor((Date.now() - trOcupadoDesde) / 1000);
-      marca.querySelector('.btn-tempo').textContent = Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0');
+      marca.querySelector('.btn-tempo').textContent = tempoMmSs(seg);
     }
     setInterval(trBotaoOcupadoAtualizar, 1000);
 
@@ -27774,7 +27778,7 @@ function saveTemplatesToStorage() {
       if (!codigoTextoSalvo()) return (trNomesInfo.textContent = 'Salve o código de texto em Ajustes → 🔐 Autorização de acessos.');
       if (!navigator.onLine) return (trNomesInfo.textContent = 'Sem conexão com a internet.');
       if (!(await trConsentimento())) return (trNomesInfo.textContent = 'Nada foi enviado.');
-      trNomesSugerirBtn.disabled = true;
+      const liberar = botaoIaOcupado(trNomesSugerirBtn, 'Procurando os nomes…');
       trNomesInfo.textContent = '⏳ A IA está procurando os nomes no texto…';
       try {
         const r = await trPost({ acao: 'nomes', codigoTexto: codigoTextoSalvo(), texto: trTexto.value, falantes, contexto: (trDadosTexto() + ' ' + trContexto.value).trim() }, undefined);
@@ -27788,7 +27792,7 @@ function saveTemplatesToStorage() {
         trNomesRender();
         trNomesInfo.textContent = preenchidos ? '✨ Sugeri ' + preenchidos + (preenchidos === 1 ? ' nome' : ' nomes') + ': confira, corrija se precisar e toque em “Aplicar os nomes”.' : (trNomesOuvidos.length ? 'Não achei com segurança quem é cada falante; os nomes ouvidos estão nas sugestões de cada campo.' : 'Não encontrei nomes no texto. Escreva os nomes à mão.');
       } finally {
-        trNomesSugerirBtn.disabled = false;
+        liberar();
       }
     });
 
@@ -29253,7 +29257,7 @@ function saveTemplatesToStorage() {
       acoes.className = 'fam-acoes';
       const ir = document.createElement('button');
       ir.type = 'button';
-      ir.className = 'fam-fino fam-principal fam-trocar-ir';
+      ir.className = 'fam-fino fam-principal fam-trocar-ir botao-ia';
       ir.textContent = '🔄 Trocar agora';
       const nota = familiaGerarBtn.getAttribute('data-ia-nota');
       if (nota) ir.setAttribute('data-ia-nota', nota);
@@ -29310,8 +29314,7 @@ function saveTemplatesToStorage() {
       if (!perfil.formacao && !perfil.membros.some(m => m.apelido || m.papel)) { familiaStatus('Descreva a família (a formação ou pelo menos um membro) para trocar o quadro.', 'erro'); return; }
       const payload = familiaPayloadDe(perfil);
       familiaTrocando = true;
-      botao.disabled = true;
-      botao.textContent = '⏳ Trocando…';
+      const liberar = botaoIaOcupado(botao, 'Trocando…');
       familiaStatus('Trocando o quadro ' + q.nome + '…');
       try {
         const r = await postStudy(Object.assign({}, payload, {
@@ -29360,7 +29363,7 @@ function saveTemplatesToStorage() {
         familiaStatus('O quadro ' + q.nome + ' não foi trocado. Confira a conexão e tente de novo.', 'erro');
       } finally {
         familiaTrocando = false;
-        if (botao.isConnected) { botao.disabled = false; botao.textContent = '🔄 Trocar agora'; }
+        liberar();
       }
     }
 
@@ -29484,7 +29487,7 @@ function saveTemplatesToStorage() {
         aviso.textContent = '';
       });
       const semIa = () => sel.value.startsWith('oracao');
-      const pintar = () => { rotulo.hidden = campo.hidden = semIa(); };
+      const pintar = () => { rotulo.hidden = campo.hidden = semIa(); ir.classList.toggle('botao-ia', !semIa()); };
       sel.addEventListener('change', pintar);
       pintar();
       painel.append(rotSel, sel, rotulo, campo, acoes, aviso);
@@ -29532,8 +29535,7 @@ function saveTemplatesToStorage() {
       if (!perfil.formacao && !perfil.membros.some(m => m.apelido || m.papel)) { avisar('Descreva a família (a formação ou pelo menos um membro) para adicionar o quadro.', 'erro'); return; }
       const payload = familiaPayloadDe(perfil);
       familiaTrocando = true;
-      botao.disabled = true;
-      botao.textContent = '⏳ Preparando…';
+      const liberar = botaoIaOcupado(botao, 'Preparando…');
       avisar('Preparando o quadro ' + q.nome + '…');
       try {
         const r = await postStudy(Object.assign({}, payload, {
@@ -29560,7 +29562,7 @@ function saveTemplatesToStorage() {
         avisar('O quadro ' + q.nome + ' não foi adicionado. Confira a conexão e tente de novo.', 'erro');
       } finally {
         familiaTrocando = false;
-        if (botao.isConnected) { botao.disabled = false; botao.textContent = '➕ Adicionar agora'; }
+        liberar();
       }
     }
 
@@ -32487,6 +32489,7 @@ function saveTemplatesToStorage() {
       if (!codigo) { participarStatus('Para apelar para a IA, informe o código de pesquisa em Ajustes → 🔐 Autorização de acessos.', 'erro'); return; }
       const cod = participar.cod;
       r.apelando = indice;
+      r.apelandoDesde = Date.now();
       participarJogoPintar(parteIdx, false);
       let rr = null;
       try {
@@ -32652,7 +32655,7 @@ function saveTemplatesToStorage() {
       caixa.hidden = true;
       const novo = document.createElement('button');
       novo.type = 'button';
-      novo.className = 'fam-fino fam-principal';
+      novo.className = 'fam-fino fam-principal botao-ia';
       const rotuloNovo = '✨ Jogar com novas perguntas';
       novo.textContent = rotuloNovo;
       novo.hidden = !participar.dirigente;
@@ -32875,9 +32878,14 @@ function saveTemplatesToStorage() {
             } else if (tipo === 'errada' && extra && podeApelar) { // ainda não apelou: o botão "Apelar para a IA" (só quem dirige)
               const bt = document.createElement('button');
               bt.type = 'button';
-              bt.className = 'secondary fam-fino fam-sessao-apelar';
-              bt.textContent = r.apelando === extra.idx ? '🤖 O juiz está analisando… ⚖️' : '🤖 Apelar para a IA';
+              bt.className = 'secondary fam-fino fam-sessao-apelar botao-ia';
+              bt.textContent = '🤖 Apelar para a IA';
               bt.disabled = r.apelando != null;
+              if (r.apelando === extra.idx) { // 6.15.73: o juiz trabalhando, com o giro e o relógio (o botão é redesenhado a cada atualização)
+                const pintar = () => iaPintarOcupado(bt, '⚖️ O juiz está analisando…', Math.floor((Date.now() - r.apelandoDesde) / 1000));
+                pintar();
+                const relogio = setInterval(() => { if (!bt.isConnected) clearInterval(relogio); else pintar(); }, 1000);
+              }
               bt.addEventListener('click', () => participarApelarIa(i, k, extra.idx));
               s.appendChild(bt);
             }
@@ -33351,7 +33359,7 @@ function saveTemplatesToStorage() {
       acoes.className = 'fam-acoes jogos-acoes';
       const ir = document.createElement('button');
       ir.type = 'button';
-      ir.className = 'fam-fino fam-principal jogos-ir';
+      ir.className = 'fam-fino fam-principal jogos-ir botao-ia';
       ir.textContent = '✨ Preparar o jogo';
       const nota = familiaGerarBtn.getAttribute('data-ia-nota');
       if (nota) ir.setAttribute('data-ia-nota', nota);
@@ -33377,21 +33385,31 @@ function saveTemplatesToStorage() {
       jogosVistaAplicar();
       requestAnimationFrame(() => botao.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
     }
-    // 6.14.25: botão da IA trabalhando: o ícone girando e o relógio correndo ("Preparando… ⏱️ 0:42"). Devolve a função que desfaz.
-    function botaoIaOcupado(botao, rotulo) {
-      const antes = botao.textContent;
-      const linha = document.createElement('span');
-      const giro = document.createElement('span');
-      giro.className = 'ai-spinner';
-      giro.setAttribute('aria-hidden', 'true');
-      const texto = document.createElement('span');
-      linha.append(giro, texto);
-      const inicio = Date.now();
-      const pintar = () => { const s = Math.floor((Date.now() - inicio) / 1000); texto.textContent = rotulo + ' ⏱️ ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-      botao.disabled = true;
+    // 6.15.73: o desenho único do botão da IA trabalhando (ícone girando, o que está fazendo e o relógio). Chamado de novo no mesmo botão,
+    // só troca o texto: o giro não recomeça a cada segundo. Com rotulo vazio (botão estreito), fica o giro e o relógio.
+    function iaPintarOcupado(botao, rotulo, segundos) {
+      let texto = botao.querySelector(':scope > .ia-ocupado > .ia-ocupado-texto');
+      if (!texto) {
+        const linha = document.createElement('span');
+        linha.className = 'ia-ocupado';
+        const giro = document.createElement('span');
+        giro.className = 'ai-spinner';
+        giro.setAttribute('aria-hidden', 'true');
+        texto = document.createElement('span');
+        texto.className = 'ia-ocupado-texto';
+        linha.append(giro, texto);
+        botao.replaceChildren(linha);
+      }
+      texto.textContent = (rotulo ? rotulo + ' ' : '') + tempoMmSs(segundos);
       botao.classList.add('is-loading');
       botao.setAttribute('aria-busy', 'true');
-      botao.replaceChildren(linha);
+      botao.disabled = true;
+    }
+    // 6.14.25: botão da IA trabalhando, com o relógio correndo ("Preparando… 00:42"). Devolve a função que desfaz.
+    function botaoIaOcupado(botao, rotulo, desde) {
+      const antes = [...botao.childNodes];
+      const inicio = desde || Date.now();
+      const pintar = () => iaPintarOcupado(botao, rotulo, Math.floor((Date.now() - inicio) / 1000));
       pintar();
       const relogio = setInterval(pintar, 1000);
       return () => {
@@ -33399,7 +33417,7 @@ function saveTemplatesToStorage() {
         botao.disabled = false;
         botao.classList.remove('is-loading');
         botao.removeAttribute('aria-busy');
-        botao.textContent = antes;
+        botao.replaceChildren(...antes);
       };
     }
     async function jogosPreparar(j, temaBruto, instrBruta, nivel, botao, avisoEl) {
@@ -33772,7 +33790,7 @@ function saveTemplatesToStorage() {
         if (id && estado === 'erro' && ger.pedido === familiaPedido) {
           const b = document.createElement('button');
           b.type = 'button';
-          b.className = 'secondary fam-prog-refazer';
+          b.className = 'secondary fam-prog-refazer botao-ia';
           b.textContent = '🔄 Refazer este quadro';
           b.disabled = Boolean(ger.refazendo);
           b.addEventListener('click', () => familiaRefazerQuadro(ger, id));
@@ -34070,11 +34088,20 @@ function saveTemplatesToStorage() {
       if (ger.refazendo || ger.pedido !== familiaPedido || familiaGeracao !== ger) return;
       ger.refazendo = true;
       const q = QUADROS_FAMILIA.find(x => x.id === id);
-      familiaStatus('Refazendo o quadro ' + (q ? q.nome : id) + '…');
+      // 6.15.73: o botão do quadro some da lista enquanto é refeito; o giro e o relógio ficam no botão principal.
+      familiaEtapa = 'Refazendo o quadro ' + (q ? q.nome : id) + '…';
+      familiaGerarBtn.disabled = true;
+      familiaRelogioLigar();
       try {
         await familiaGerarQuadros(ger, [id]);
       } finally {
         ger.refazendo = false;
+        if (ger.pedido === familiaPedido) {
+          familiaEtapa = '';
+          familiaRelogioDesligar();
+          familiaGerarBtn.disabled = false;
+          familiaGerarHabilitar();
+        }
       }
       if (ger.pedido !== familiaPedido) return;
       familiaProgressoPintar(ger);
@@ -34173,19 +34200,19 @@ function saveTemplatesToStorage() {
     // Relógio do preparo (6.11.12): "⏱️ 0:42" no botão e na mensagem de andamento, contando desde o toque em Preparar.
     let familiaRelogioInicio = 0;
     let familiaRelogioTimer = null;
-    let familiaBotaoRotulo = '';
+    let familiaBotaoAntes = null; // o conteúdo do botão Preparar, devolvido no fim
     function familiaRelogioTexto() {
       const s = Math.max(0, Math.floor((Date.now() - familiaRelogioInicio) / 1000));
       return '⏱️ ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     }
     function familiaRelogioPintar() {
       const tempo = familiaRelogioTexto();
-      familiaGerarBtn.textContent = '⏳ Preparando… ' + tempo;
+      iaPintarOcupado(familiaGerarBtn, 'Preparando…', Math.max(0, Math.floor((Date.now() - familiaRelogioInicio) / 1000)));
       familiaStatus((familiaEtapa || 'Preparando a programação…') + ' ' + tempo + ' (pode levar um minuto ou mais)');
     }
     function familiaRelogioLigar() {
       clearInterval(familiaRelogioTimer);
-      if (!familiaGerarBtn.dataset.rotulo) familiaGerarBtn.dataset.rotulo = familiaGerarBtn.textContent;
+      if (!familiaBotaoAntes) familiaBotaoAntes = [...familiaGerarBtn.childNodes];
       familiaRelogioInicio = Date.now();
       familiaRelogioPintar();
       familiaRelogioTimer = setInterval(familiaRelogioPintar, 1000);
@@ -34193,9 +34220,11 @@ function saveTemplatesToStorage() {
     function familiaRelogioDesligar() {
       clearInterval(familiaRelogioTimer);
       familiaRelogioTimer = null;
-      if (familiaGerarBtn.dataset.rotulo) {
-        familiaGerarBtn.textContent = familiaGerarBtn.dataset.rotulo;
-        delete familiaGerarBtn.dataset.rotulo;
+      if (familiaBotaoAntes) {
+        familiaGerarBtn.replaceChildren(...familiaBotaoAntes);
+        familiaBotaoAntes = null;
+        familiaGerarBtn.classList.remove('is-loading');
+        familiaGerarBtn.removeAttribute('aria-busy');
       }
     }
 
@@ -36939,6 +36968,7 @@ function saveTemplatesToStorage() {
       let gravacoesReuniao = [];
       const filaResumo = []; // pedidos de resumo esperando a vez
       let filaRodando = null; // o pedido em andamento
+      let filaBotao = null; // { botao, antes }: o botão que mostra o giro e o relógio do pedido em andamento (6.15.73)
       let filaUltimo = '';
       let filaUltimoEm = 0;
       const filaEl = document.getElementById('anotacoesFila');
@@ -37505,9 +37535,7 @@ function saveTemplatesToStorage() {
         if (original.length > 12000) return dizerResp('O texto está grande demais para formatar de uma vez (12.000 caracteres).', true);
         if (!codigoAcessoSalvo()) return dizerResp('Salve o código de pesquisa em Ajustes → 🔐 Autorização de acessos.', true);
         if (!navigator.onLine) return dizerResp('Sem conexão com a internet.', true);
-        respIaBtn.disabled = true;
-        const rotulo = respIaBtn.textContent;
-        respIaBtn.textContent = '✨ Formatando…';
+        const liberar = botaoIaOcupado(respIaBtn, 'Formatando…');
         dizerResp('A IA está formatando a resposta…');
         try {
           const r = await postStudy({ tarefa: 'anotacoes-formatar', codigo: codigoAcessoSalvo(), texto: ricoSemJwl(original) }, IA_ESPERA_MS);
@@ -37522,8 +37550,7 @@ function saveTemplatesToStorage() {
           respDesfazer.hidden = false;
           dizerResp('✅ Resposta formatada para o JW Library. Confira e, se não gostar, desfaça.');
         } finally {
-          respIaBtn.disabled = false;
-          respIaBtn.textContent = rotulo;
+          liberar();
         }
       });
       respDesfazer.addEventListener('click', () => {
@@ -37584,7 +37611,8 @@ function saveTemplatesToStorage() {
           perguntasLista.appendChild(li);
         });
         perguntasBtn.hidden = completo && !porIa;
-        perguntasBtn.disabled = atribuindoPerguntas;
+        if (atribuindoPerguntas) return; // trabalhando: o botão mostra o giro e o relógio (atribuirPerguntasIa)
+        perguntasBtn.disabled = false;
         perguntasBtn.textContent = porIa || completo ? '✨ Organizar de novo com a IA' : '✨ Organizar as perguntas com a IA';
       }
       // A IA organiza (só quando a ordem automática não bate, ou a pedido): o servidor confere os números que ela devolve.
@@ -37596,6 +37624,7 @@ function saveTemplatesToStorage() {
         atribuindoPerguntas = true;
         perguntasExtra = 'A IA está organizando as perguntas nos discursos…';
         pintarAvisoPerguntas();
+        const liberar = botaoIaOcupado(perguntasBtn, 'Organizando…');
         try {
           const lista = partes.map((p, i) => ({ i, tema: p.tema || '', textoTematico: p.textoTematico || '', secao: p.secao || '', horario: p.horario || '', info: ehInfo(p) && !ehSerie(p) }))
             .filter(x => x.horario && !x.info && !/^[•·]/.test(x.tema))
@@ -37615,6 +37644,7 @@ function saveTemplatesToStorage() {
           perguntasExtra = 'Não consegui organizar as perguntas agora.';
         } finally {
           atribuindoPerguntas = false;
+          liberar();
           pintarAvisoPerguntas();
         }
       }
@@ -38571,7 +38601,7 @@ function saveTemplatesToStorage() {
             };
             salvarRascunho();
             reuniaoPintar();
-            const enviado = await filaAdicionar(pedidoUmaGravacao(arquivo, duracaoS || null, alvo));
+            const enviado = await filaAdicionar(Object.assign(pedidoUmaGravacao(arquivo, duracaoS || null, alvo), { botao: importarBtn, botaoSempre: true }));
             if (!enviado) {
               r.partes = r.partes.filter(x => x !== p); // nada foi enviado: a parte vazia não fica
               salvarRascunho();
@@ -38584,6 +38614,7 @@ function saveTemplatesToStorage() {
           dizerImportar('Não foi possível processar o arquivo.');
         } finally {
           importarBtn.disabled = false;
+          try { filaPintar(); } catch (e) { /* tela ainda iniciando */ }
         }
       });
       // 6.15.41: o cartão com os dados do áudio escolhido. A transcrição só começa em "✅ Confirmar a importação"; "🗑️ Descartar" desiste.
@@ -38608,7 +38639,7 @@ function saveTemplatesToStorage() {
         }
         linhas.push('⏱️ Duração: ' + (duracaoS ? trDuracaoTexto(duracaoS) : 'não foi possível ler'));
         const criar = (tag, classe, conteudo) => { const el = document.createElement(tag); el.className = classe; el.textContent = conteudo; return el; };
-        const confirmar = criar('button', 'anot-importar-confirmar', '✅ Confirmar a importação');
+        const confirmar = criar('button', 'anot-importar-confirmar botao-ia', '✅ Confirmar a importação');
         const descartar = criar('button', 'secondary anot-importar-descartar', '🗑️ Descartar');
         confirmar.type = descartar.type = 'button';
         const longo = duracaoS && duracaoS / 60 > trLimites.gravacaoMin;
@@ -39544,9 +39575,7 @@ function saveTemplatesToStorage() {
         if (original.length > 12000) return dizer('O texto está grande demais para formatar de uma vez (12.000 caracteres). Formate por partes.', true);
         if (!codigoAcessoSalvo()) return dizer('Salve o código de pesquisa em Ajustes → 🔐 Autorização de acessos.', true);
         if (!navigator.onLine) return dizer('Sem conexão com a internet.', true);
-        iaBtn.disabled = true;
-        const rotulo = iaBtn.textContent;
-        iaBtn.textContent = '✨ Formatando…';
+        const liberar = botaoIaOcupado(iaBtn, ''); // botão estreito: o giro e o relógio
         dizer('A IA está formatando o texto…');
         try {
           const r = await postStudy({ tarefa: 'anotacoes-formatar', codigo: codigoAcessoSalvo(), texto: ricoSemJwl(original) }, IA_ESPERA_MS);
@@ -39561,8 +39590,7 @@ function saveTemplatesToStorage() {
           iaDesfazer.hidden = false;
           dizer('✅ Texto formatado para o JW Library. Confira e, se não gostar, desfaça.');
         } finally {
-          iaBtn.disabled = false;
-          iaBtn.textContent = rotulo;
+          liberar();
         }
       });
       iaDesfazer.addEventListener('click', () => {
@@ -39882,7 +39910,7 @@ function saveTemplatesToStorage() {
         alvo.titulo = String(alvo.titulo || 'Anotações').replace(' (áudio importado)', '');
         gravarStatus.textContent = '';
         await filaAdicionar({
-          alvo, tipo: 'melhorar',
+          alvo, tipo: 'melhorar', botao: document.getElementById('anotacoesMelhorarBtn'),
           async executar(job) {
             job.fase = 'Resumindo';
             const textos = [];
@@ -40375,7 +40403,9 @@ function saveTemplatesToStorage() {
         };
       }
       async function filaAdicionar(job) {
+        const onde = anotIdAtual(); // a anotação aberta no toque (antes de qualquer pergunta)
         if (!(await anotacoesPodeEnviar())) return false;
+        job.onde = onde;
         filaResumo.push(job);
         filaPintar();
         if (!filaRodando) filaRodar();
@@ -40451,24 +40481,31 @@ function saveTemplatesToStorage() {
             el.hidden = false;
           } else el.hidden = true;
         });
-        // Botão da anotação aberta: girando enquanto um pedido dela roda; "Na fila" se ainda espera.
+        // 6.15.73: o botão que fez o pedido (job.botao) mostra o giro e o relógio enquanto o pedido dele roda.
+        // Só na anotação em que o pedido foi feito (job.onde); o de importar parte gravada fica na lista das partes (botaoSempre).
+        const dono = job && job.botao && (job.botaoSempre || job.onde === anotIdAtual()) ? job.botao : null;
+        if (filaBotao && filaBotao.botao !== dono) {
+          const b = filaBotao.botao;
+          b.replaceChildren(...filaBotao.antes);
+          b.classList.remove('is-loading');
+          b.removeAttribute('aria-busy');
+          b.disabled = false;
+          filaBotao = null;
+        }
+        if (dono) {
+          if (!filaBotao) filaBotao = { botao: dono, antes: [...dono.childNodes] };
+          iaPintarOcupado(dono, job.rotulo ?? 'Resumindo…', Math.floor((Date.now() - job.inicio) / 1000));
+        }
+        // Botão da anotação aberta: girando enquanto um pedido dela roda (se o botão que pediu não está à vista); "Na fila" se ainda espera.
         const btn = gravResumirTodasBtn;
         if (!btn) return;
-        const rodandoAqui = job && alvoAberto(job.alvo);
+        const rodandoAqui = job && alvoAberto(job.alvo) && !(job.botao && job.botao.offsetParent);
         const esperandoAqui = filaResumo.some(j => alvoAberto(j.alvo));
         let bchave;
         if (rodandoAqui) {
           const seg = Math.floor((Date.now() - job.inicio) / 1000);
           bchave = 'r' + seg;
-          if (btn.dataset.estado !== bchave) {
-            const giro = document.createElement('span');
-            giro.className = 'ai-spinner';
-            giro.setAttribute('aria-hidden', 'true');
-            const t = document.createElement('span');
-            t.textContent = 'Resumindo… ' + tempoMmSs(seg);
-            btn.replaceChildren(giro, t);
-          }
-          btn.disabled = true;
+          iaPintarOcupado(btn, 'Resumindo…', seg);
         } else if (esperandoAqui) {
           bchave = 'f';
           if (btn.dataset.estado !== bchave) btn.textContent = '⏳ Na fila para resumir';
@@ -40478,6 +40515,7 @@ function saveTemplatesToStorage() {
           if (btn.dataset.estado !== bchave) btn.textContent = btn.dataset.rotulo || '✨ Resumir as gravações';
           btn.disabled = false;
         }
+        if (!rodandoAqui) { btn.classList.remove('is-loading'); btn.removeAttribute('aria-busy'); }
         btn.dataset.estado = bchave;
       }
       setInterval(filaPintar, 1000);
@@ -41022,13 +41060,14 @@ function saveTemplatesToStorage() {
             alvo.detalhe = detalhe;
             // 6.15.40: na parte da reunião, a mesma regra do "Importar parte gravada": a IA tenta achar o título e o orador (campos vazios).
             if (alvo.modo === 'reuniao' && !alvo.programa) alvo.identificar = true;
-            return filaAdicionar(pedidoUmaGravacao(arquivo, duracaoS || null, alvo));
+            return filaAdicionar(Object.assign(pedidoUmaGravacao(arquivo, duracaoS || null, alvo), { botao: carregarBtn }));
           });
         } catch (e) {
           gravarStatus.textContent = 'Não foi possível processar o arquivo.';
         } finally {
           carregando = false;
           carregarBtn.disabled = false;
+          filaPintar();
         }
       });
 
@@ -41109,7 +41148,7 @@ function saveTemplatesToStorage() {
         resumirTextoBtn.disabled = true;
         try {
           const entrou = await filaAdicionar({
-            alvo, tipo: 'texto',
+            alvo, tipo: 'texto', botao: resumirTextoBtn, rotulo: '', // botão estreito: o giro e o relógio
             async executar(job) {
               job.fase = 'Resumindo';
               return mensagemFinal(alvo, await anotacoesResumir(conteudo, false, alvo, true));
@@ -41118,6 +41157,7 @@ function saveTemplatesToStorage() {
           if (entrou) dizer('Resumo do texto pedido: ele entra no fim das anotações quando ficar pronto.');
         } finally {
           resumirTextoBtn.disabled = false;
+          filaPintar(); // pedido em andamento: o botão volta a mostrar o giro
         }
       });
 
@@ -41128,13 +41168,16 @@ function saveTemplatesToStorage() {
         if (!gp) return;
         gravResumoBtn.disabled = true;
         try {
-          const ok = await filaAdicionar(pedidoDaPronta(gp));
+          const pedido = pedidoDaPronta(gp);
+          if (!(gp.idApp || gp.salvo)) pedido.botao = gravResumoBtn; // o quadro fica aberto: o giro e o relógio no próprio botão
+          const ok = await filaAdicionar(pedido);
           if (ok && (gp.idApp || gp.salvo) && gravacaoPronta === gp) {
             gravacaoPronta = null;
             mostrarGravacao('ocioso');
           }
         } finally {
           gravResumoBtn.disabled = false;
+          filaPintar();
         }
       });
 
@@ -41215,10 +41258,7 @@ function saveTemplatesToStorage() {
       // Contador de tempo durante a pesquisa: "⏱️ 0:42" ao lado da mensagem (conta desde o toque em Pesquisar, nas duas etapas).
       let relogioInicio = 0;
       let relogioTimer = null;
-      const relogioTexto = () => {
-        const s = Math.max(0, Math.floor((Date.now() - relogioInicio) / 1000));
-        return '⏱️ ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-      };
+      const relogioTexto = () => tempoMmSs(Math.max(0, Math.floor((Date.now() - relogioInicio) / 1000)));
       // O que está sendo feito aparece sob o botão; o símbolo girando e o relógio ficam dentro do botão (botaoPintar).
       const andamento = texto => dizer(statusEl, texto);
       function relogioPintar() {
@@ -41269,7 +41309,7 @@ function saveTemplatesToStorage() {
         if (!sim) { botao.textContent = aba === 'video' ? '🎬 Transcrever e resumir o vídeo' : '🔎 Pesquisar'; return; }
         const novo = (classe, texto) => { const el = document.createElement('span'); el.className = classe; if (texto) el.textContent = texto; return el; };
         const linha = novo('pesq-ocupado');
-        const giro = novo('transcricao-giro');
+        const giro = novo('ai-spinner');
         giro.setAttribute('aria-hidden', 'true');
         const tempo = novo('pesq-tempo', relogioTexto());
         tempo.setAttribute('aria-hidden', 'true');
@@ -42006,7 +42046,7 @@ function saveTemplatesToStorage() {
         if (!codigoAcessoSalvo()) return dizer(status, 'Salve o código de pesquisa em Ajustes → 🔐 Autorização de acessos.', { aviso: true });
         const secao = $('pesquisaVideosSecao').value;
         const falas = Boolean(secao) && $('pesquisaVideosFalas').checked;
-        $('pesquisaVideosBtn').disabled = true;
+        const liberar = botaoIaOcupado($('pesquisaVideosBtn'), ''); // botão só de ícone: o giro e o relógio
         dizer(status, falas ? 'Lendo o que é falado nos vídeos de “' + secao + '”… (seções grandes podem levar até 1 minuto)' : 'Procurando vídeos no jw.org…', { girando: true });
         try {
           const r = await postStudy({ tarefa: 'pesquisa-videos', codigo: codigoAcessoSalvo(), assunto, secao, falas }, 120000);
@@ -42023,7 +42063,7 @@ function saveTemplatesToStorage() {
         } catch (e) {
           dizer(status, 'Sem conexão com o servidor. Confira a internet e tente de novo.', { aviso: true });
         } finally {
-          $('pesquisaVideosBtn').disabled = false;
+          liberar();
         }
       }
       $('pesquisaVideosBtn').addEventListener('click', sugerirVideos);

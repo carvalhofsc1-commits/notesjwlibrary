@@ -14525,7 +14525,7 @@ body.biblia-resumo-aberto { overflow: hidden; }
 /* O botão que está processando (Transcrever, Corrigir, Resumir): símbolo girando e o tempo decorrido, bem visíveis mesmo com o botão desabilitado. */
 button.processando:disabled { opacity: 1; cursor: progress; }
 .btn-ocupado { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; vertical-align: middle; font-weight: 800; font-variant-numeric: tabular-nums; }
-.btn-ocupado .transcricao-giro { width: 16px; height: 16px; border-width: 3px; border-color: color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; }
+.btn-ocupado .ai-spinner { margin-right: 0; flex: none; }
 
 /* A mensagem de andamento da transcrição fica dentro do quadro Transcrever; a do alto se esconde enquanto a cópia aparece. */
 #transcricaoInfo.info-no-passo { display: none; }
@@ -16477,7 +16477,7 @@ button.pesq-fino {
 /* Pesquisa em andamento: o símbolo girando e o relógio dentro do botão, que fica bem visível mesmo desabilitado. */
 #pesquisaBtn.is-loading:disabled { opacity: 1; cursor: progress; }
 #pesquisaBtn .pesq-ocupado { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
-#pesquisaBtn .pesq-ocupado .transcricao-giro { width: 16px; height: 16px; border-width: 3px; border-color: color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; }
+#pesquisaBtn .pesq-ocupado .ai-spinner { margin-right: 0; flex: none; }
 #pesquisaBtn .pesq-tempo { font-variant-numeric: tabular-nums; }
 .pesq-campo {
   resize: none;
@@ -17059,21 +17059,33 @@ button:is(#sv#sv, #anotacoesGravarBtn, #undoTopBtn, #undoBtn, .anot-grav-aviso, 
 }
 :is(#sv#sv#sv, .td-atalho-jwl, .anotacoes-jwl, .answer-jwl-btn, .study-imagem-jwl, .bp-jwl, #pesquisaRefJwl, #pesquisaRefEscolhidoJwl, .jwl-botao) * { color: inherit; }
 
-/* 6.10.56: três padrões de botão em todo o app.
-   IA (pede texto à IA: pesquisa, resumo, respostas, esboços, formatação, correção, sugestões): azul claro, letra azul-escuro, moldura azul.
+/* 6.10.56: três padrões de botão em todo o app. IA (ver a regra única logo abaixo).
    Gravação de áudio: vermelho claro. Limpar, descartar e apagar: vermelho claro. */
-:root { --ia-bg: #e6f0fd; --ia-tx: #1e3a8a; --ia-bd: #60a5fa; --rv-bg: #fdeaea; --rv-tx: #991b1b; --rv-bd: #f87171; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ia-bg: #1e3a5f; --ia-tx: #dbeafe; --ia-bd: #3b82f6; --rv-bg: #4a2228; --rv-tx: #fee2e2; --rv-bd: #ef4444; } }
-:root[data-theme="dark"] { --ia-bg: #1e3a5f; --ia-tx: #dbeafe; --ia-bd: #3b82f6; --rv-bg: #4a2228; --rv-tx: #fee2e2; --rv-bd: #ef4444; }
+:root { --ia-bg: #ddd6fe; --ia-bg-sobre: #cdc3fc; --ia-tx: #4c1d95; --ia-bd: #a78bfa; --rv-bg: #fdeaea; --rv-tx: #991b1b; --rv-bd: #f87171; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ia-bg: #3b2a5c; --ia-bg-sobre: #473370; --ia-tx: #ede9fe; --ia-bd: #8b5cf6; --rv-bg: #4a2228; --rv-tx: #fee2e2; --rv-bd: #ef4444; } }
+:root[data-theme="dark"] { --ia-bg: #3b2a5c; --ia-bg-sobre: #473370; --ia-tx: #ede9fe; --ia-bd: #8b5cf6; --rv-bg: #4a2228; --rv-tx: #fee2e2; --rv-bd: #ef4444; }
 
-:is(#sv#sv#sv, .ai-study-btn, .ai-main-btn, #tdGerarBtn, #tdIaOutrosBtn, #anotacoesIaBtn, #anotacoesRespIa, #anotacoesPerguntasIa, #anotacoesGravResumoBtn, #anotacoesResumirTextoBtn,
-  #anotacoesGravResumirTodasBtn, #aiSuggestBtn, #aiSentinelaBtn, #aiAnotherBtn, #aiImproveBtn, #publicoCanticoBtn, #outrosPesquisarBtn, #bibliaResumirBtn,
-  #transcricaoNomesSugerirBtn, #transcricaoCorrigirBtn, #transcricaoResumirBtn, #transcricaoIniciarBtn, #pesquisaBtn, #pesquisaEscolhaElaborarBtn),
-:is(#sv#sv#sv, .ai-study-btn, .ai-main-btn, #tdGerarBtn, #tdIaOutrosBtn, #anotacoesIaBtn, #anotacoesRespIa, #anotacoesPerguntasIa, #anotacoesGravResumoBtn, #anotacoesResumirTextoBtn,
-  #anotacoesGravResumirTodasBtn, #aiSuggestBtn, #aiSentinelaBtn, #aiAnotherBtn, #aiImproveBtn, #publicoCanticoBtn, #outrosPesquisarBtn, #bibliaResumirBtn,
-  #transcricaoNomesSugerirBtn, #transcricaoCorrigirBtn, #transcricaoResumirBtn, #transcricaoIniciarBtn, #pesquisaBtn, #pesquisaEscolhaElaborarBtn):hover:not(:disabled) {
-  background: var(--ia-bg); background-image: none; color: var(--ia-tx); border: 1px solid var(--ia-bd);
+/* 6.15.73: padrão único de TODO botão que aciona a IA: roxo claro, letra roxo-escuro e moldura roxa. Desligado, o mesmo roxo esmaecido;
+   trabalhando, o ícone girando e o relógio (sem esmaecer). Botão de IA novo: dar a classe "botao-ia" (e usar botaoIaOcupado no app.js).
+   O :not(#ia#ia#ia#ia) só aumenta a força da regra, para a cor de nenhuma tela passar na frente. */
+button:not(#ia#ia#ia#ia):is(.botao-ia, .ai-study-btn, .ai-main-btn, #tdGerarBtn, #tdIaOutrosBtn, #anotReuniaoImportar, #anotacoesResumirTextoBtn, #anotacoesIaBtn,
+  #anotacoesCarregarBtn, #anotacoesGravResumoBtn, #anotacoesGravResumirTodasBtn, #anotacoesMelhorarBtn, #anotacoesRespIa, #anotacoesPerguntasIa,
+  #aiAnotherBtn, #aiImproveBtn, #publicoImportarBtn, #publicoCanticoBtn, #campoSugerirBtn, #campoRefazerBtn, #iaTestarBtn, #bibliaResumirBtn,
+  #transcricaoIniciarBtn, #transcricaoNomesSugerirBtn, #transcricaoCorrigirBtn, #transcricaoResumirBtn, #pesquisaVideosBtn, #pesquisaBtn,
+  #pesquisaEscolhaElaborarBtn, #familiaGerarBtn) {
+  background: var(--ia-bg); background-image: none; color: var(--ia-tx); border: 1px solid var(--ia-bd); filter: none;
 }
+@media (hover: hover) {
+  button:not(#ia#ia#ia#ia):is(.botao-ia, .ai-study-btn, .ai-main-btn, #tdGerarBtn, #tdIaOutrosBtn, #anotReuniaoImportar, #anotacoesResumirTextoBtn, #anotacoesIaBtn,
+    #anotacoesCarregarBtn, #anotacoesGravResumoBtn, #anotacoesGravResumirTodasBtn, #anotacoesMelhorarBtn, #anotacoesRespIa, #anotacoesPerguntasIa,
+    #aiAnotherBtn, #aiImproveBtn, #publicoImportarBtn, #publicoCanticoBtn, #campoSugerirBtn, #campoRefazerBtn, #iaTestarBtn, #bibliaResumirBtn,
+    #transcricaoIniciarBtn, #transcricaoNomesSugerirBtn, #transcricaoCorrigirBtn, #transcricaoResumirBtn, #pesquisaVideosBtn, #pesquisaBtn,
+    #pesquisaEscolhaElaborarBtn, #familiaGerarBtn):hover:not(:disabled) { background: var(--ia-bg-sobre); }
+}
+button:not(#ia#ia#ia#ia):is(.is-loading, .processando):disabled { opacity: 1; cursor: progress; }
+/* O ícone girando e o relógio dentro do botão (iaPintarOcupado): numa linha só, quebrando se o botão for estreito. */
+.ia-ocupado { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; font-variant-numeric: tabular-nums; }
+.ia-ocupado > .ai-spinner { margin-right: 0; flex: none; }
 
 :is(#sv#sv#sv, #anotacoesGravarBtn, #anotacoesCarregarBtn, #anotacoesGravPausarBtn, #anotacoesGravPararBtn, #anotacoesGravConcluirBtn, #transcricaoGravarBtn,
   #transcricaoGravPausarBtn, #transcricaoGravPararBtn, .grav-parar, .anot-grav-aviso),
@@ -19096,9 +19108,7 @@ body:not(.fam-tela-grande) #participarSessao.fam-na-secao .fam-sessao-secao.na-t
 #familiaCard .fam-assunto-acoes > .limpar-btn { padding: 0; }
 #familiaCard .fam-assunto-acoes > #familiaCancelarBtn { grid-column: 1 / -1; }
 #familiaCard .fam-assunto-acoes > [hidden] { display: none; }
-#familiaCard #familiaGerarBtn#familiaGerarBtn { padding: 3px 4px; font-size: clamp(.74rem, 3.8vw, .92rem); line-height: 1.2; background: #7c3aed; background-image: none; border: 1px solid #6d28d9; color: #fff; }
-#familiaCard #familiaGerarBtn#familiaGerarBtn:hover:not(:disabled) { background: #6d28d9; }
-#familiaCard #familiaGerarBtn#familiaGerarBtn:disabled { background: #ddd6fe; border-color: #a78bfa; color: #4c1d95; opacity: 1; }
+#familiaCard #familiaGerarBtn#familiaGerarBtn { padding: 3px 4px; font-size: clamp(.74rem, 3.8vw, .92rem); line-height: 1.2; }
 #familiaCard #familiaGerarBtn[data-ia-nota]::after { margin-top: 0; font-size: .62rem; line-height: 1.15; }
 #familiaCard > [hidden] { display: none !important; }
 #familiaCard :is(#familiaPerfilBox, .fam-sub-box) > summary { row-gap: 0; }
@@ -19108,11 +19118,9 @@ body:not(.fam-tela-grande) #participarSessao.fam-na-secao .fam-sessao-secao.na-t
 #familiaCard > #familiaSalvasBox { background: #fef9c3; border: 1px solid #eab308; }
 #familiaCard > #familiaSalvasBox > summary { justify-content: center; text-align: center; }
 #familiaCard > #familiaSalvasBox .fam-salva { background: var(--card); }
-:root[data-theme="dark"] #familiaCard #familiaGerarBtn#familiaGerarBtn:disabled { background: #2e2950; border-color: #6d28d9; color: #ddd6fe; }
 :root[data-theme="dark"] #familiaCard #familiaParticiparBtn#familiaParticiparBtn { background: #1d2d4a; border-color: #3b82f6; }
 :root[data-theme="dark"] #familiaCard > #familiaSalvasBox { background: #332b10; border-color: #a16207; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) #familiaCard #familiaGerarBtn#familiaGerarBtn:disabled { background: #2e2950; border-color: #6d28d9; color: #ddd6fe; }
   :root:not([data-theme="light"]) #familiaCard #familiaParticiparBtn#familiaParticiparBtn { background: #1d2d4a; border-color: #3b82f6; }
   :root:not([data-theme="light"]) #familiaCard > #familiaSalvasBox { background: #332b10; border-color: #a16207; }
 }

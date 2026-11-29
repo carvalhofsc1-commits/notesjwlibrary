@@ -2,6 +2,12 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.73
+
+- Todos os botões que acionam a IA no mesmo padrão: roxo claro, com moldura e letra roxas (desligados ficam esmaecidos). Vale para comentários, Sentinela, joias, esboços, serviço de campo, anotações, áudio em texto, Bíblia, pesquisas, adoração em família, jogos e o teste de modelo do administrador.
+- Com a IA disparada, o botão mostra o ícone girando e o relógio (00:00), também nos que antes só trocavam o texto: Preparar a programação, Trocar, Adicionar e Refazer quadro, Apelar para a IA, Formatar com IA, Resumir, Organizar as perguntas, Sugerir nomes, busca de vídeos e Refazer com outro assunto.
+- Gravar o discurso continua vermelho (é gravação). Botões que só leem o wol.jw.org (sem IA) e os de ouvir em voz alta não mudaram; o "Pesquisar na biblioteca online" deixou a cor de IA.
+
 ## 6.15.72
 
 - Esboço da associação: cada esboço importado tem agora a sua lixeira 🗑️ ao lado, para apagar mesmo o que não está em uso (pede confirmação). Substitui o botão "Apagar este esboço importado", que só aparecia com um esboço escolhido. Apagado o que estava em uso, nenhum outro é escolhido sozinho.
