@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.76
+
+- Senha master em duas categorias, no mesmo card (Ajustes → Autorização de acessos): a que já existia passa a se chamar **senha master geral** (libera tudo) e há a nova **senha master estudo**, que libera as mesmas funções menos a preparação dos esboços do discurso público (S-34). Cada campo só aceita a senha do seu tipo.
+- Administração de usuários: o card "Senha master" de cada pessoa gera, copia, envia e expira as duas, separadamente. As senhas já geradas continuam valendo como gerais.
+
 ## 6.15.75
 
 - Reuniões: o botão "📝 ↓" do topo ficou um pouco mais largo e o ícone e a seta passam a caber dentro da moldura (no iPhone a seta saía para fora).

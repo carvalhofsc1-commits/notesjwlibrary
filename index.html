@@ -1626,16 +1626,33 @@
             <details class="acesso-grupo acesso-master" id="acessoGrupoMaster">
               <summary>⭐ Senha master</summary>
               <div class="acesso-grupo-corpo acesso-corpo">
-              <p class="hint">Se o administrador gerou uma senha master para você, informe aqui: ela libera, só neste aparelho, todas as funções que pedem código. Não dá acesso à administração do app.</p>
-              <div class="acesso-linha">
-                <input autocomplete="off" id="masterSenha" type="password" maxlength="100" placeholder="Senha master" aria-label="Senha master">
-                <button id="acessoVerMaster" class="secondary acesso-ver" type="button" aria-label="Mostrar a senha" aria-pressed="false"><svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <p class="hint">Se o administrador gerou uma senha master para você, informe no campo dela. Ela vale só neste aparelho e não dá acesso à administração do app.</p>
+              <div class="acesso-master-tipo">
+                <h4 class="acesso-master-nome">⭐ Senha master geral</h4>
+                <p class="hint">Libera todas as funções que pedem código.</p>
+                <div class="acesso-linha">
+                  <input autocomplete="off" id="masterSenha" type="password" maxlength="100" placeholder="Senha master geral" aria-label="Senha master geral">
+                  <button id="acessoVerMaster" class="secondary acesso-ver" type="button" aria-label="Mostrar a senha" aria-pressed="false"><svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                </div>
+                <div class="bk-row">
+                  <button id="acessoSalvarMaster" type="button">💾 Salvar</button>
+                  <button id="acessoApagarMaster" class="secondary" type="button">🗑️ Apagar</button>
+                </div>
+                <p id="acessoStatusMaster" class="hint acesso-status" role="status" aria-live="polite"></p>
               </div>
-              <div class="bk-row">
-                <button id="acessoSalvarMaster" type="button">💾 Salvar</button>
-                <button id="acessoApagarMaster" class="secondary" type="button">🗑️ Apagar</button>
+              <div class="acesso-master-tipo">
+                <h4 class="acesso-master-nome">⭐ Senha master estudo</h4>
+                <p class="hint">Libera as mesmas funções, menos a preparação dos esboços do discurso público (S-34).</p>
+                <div class="acesso-linha">
+                  <input autocomplete="off" id="masterEstudoSenha" type="password" maxlength="100" placeholder="Senha master estudo" aria-label="Senha master estudo">
+                  <button id="acessoVerMasterEstudo" class="secondary acesso-ver" type="button" aria-label="Mostrar a senha" aria-pressed="false"><svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                </div>
+                <div class="bk-row">
+                  <button id="acessoSalvarMasterEstudo" type="button">💾 Salvar</button>
+                  <button id="acessoApagarMasterEstudo" class="secondary" type="button">🗑️ Apagar</button>
+                </div>
+                <p id="acessoStatusMasterEstudo" class="hint acesso-status" role="status" aria-live="polite"></p>
               </div>
-              <p id="acessoStatusMaster" class="hint acesso-status" role="status" aria-live="polite"></p>
               </div>
             </details>
 

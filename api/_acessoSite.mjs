@@ -229,8 +229,14 @@ function gerarCodigoTexto(recurso) {
 // Senha master (6.14.72): uma só senha, de um usuário só, que vale no lugar de todos os códigos de recurso no aparelho dele.
 // Não é senha de administrador: não abre nada da administração do app. Nunca vai nas respostas ao aparelho, só na do administrador.
 // 6.15.15: "validoAte" (ISO) = a senha deixa de valer sozinha nessa data (a do código de demonstração); vazio = sem prazo.
-function masterDe(registro) {
-  const m = registro && registro.master;
+// 6.15.76: dois tipos, cada um no seu campo do registro: a geral ("master", a de sempre) vale por todos os códigos; a de estudo
+// ("masterEstudo") vale por todos menos os de RECURSOS_FORA_DO_ESTUDO (a preparação dos esboços do discurso público, S-34).
+const CAMPO_MASTER = { geral: "master", estudo: "masterEstudo" };
+const PREFIXO_MASTER = { geral: "MASTER", estudo: "ESTUDO" };
+const RECURSOS_FORA_DO_ESTUDO = new Set(["s34"]);
+const tipoDeMaster = (tipo) => (tipo === "estudo" ? "estudo" : "geral");
+function masterDe(registro, tipo = "geral") {
+  const m = registro && registro[CAMPO_MASTER[tipo]];
   if (!m || typeof m !== "object") return null;
   const codigo = String(m.codigo || "").trim();
   if (!codigo) return null;
@@ -238,14 +244,14 @@ function masterDe(registro) {
 }
 const masterVigente = (m) => Boolean(m && m.ativo && (!m.validoAte || Date.now() < Date.parse(m.validoAte)));
 
-function gerarMasterTexto() {
+function gerarMasterTexto(tipo = "geral") {
   const letras = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sem 0/O e 1/I/L, para ditar e digitar sem erro
   const bloco = () => Array.from({ length: 4 }, () => letras[randomInt(letras.length)]).join("");
-  return `NS-MASTER-${bloco()}-${bloco()}-${bloco()}`;
+  return `NS-${PREFIXO_MASTER[tipo]}-${bloco()}-${bloco()}-${bloco()}`;
 }
 
 // Cache curto dos códigos personalizados e das senhas master ativos: permite conferência síncrona nas APIs de IA.
-let cacheCodigos = { em: 0, mapa: new Map(), masters: new Map() }; // codigoLower -> { recurso, aparelhoId } · masters: codigoLower -> { aparelhoId, ate }
+let cacheCodigos = { em: 0, mapa: new Map(), masters: new Map() }; // codigoLower -> { recurso, aparelhoId } · masters: codigoLower -> { aparelhoId, ate, tipo }
 
 function montarCacheCodigos(dados) {
   const mapa = new Map();
@@ -256,8 +262,10 @@ function montarCacheCodigos(dados) {
       if (!c.ativo || !c.codigo) continue;
       mapa.set(c.codigo.trim().toLowerCase(), { recurso, aparelhoId });
     }
-    const master = masterDe(reg);
-    if (masterVigente(master)) masters.set(master.codigo.toLowerCase(), { aparelhoId, ate: master.validoAte ? Date.parse(master.validoAte) : 0 });
+    for (const tipo of Object.keys(CAMPO_MASTER)) {
+      const master = masterDe(reg, tipo);
+      if (masterVigente(master)) masters.set(master.codigo.toLowerCase(), { aparelhoId, ate: master.validoAte ? Date.parse(master.validoAte) : 0, tipo });
+    }
   }
   cacheCodigos = { em: Date.now(), mapa, masters };
 }
@@ -302,22 +310,24 @@ function codigoGlobalDoRecurso(recurso) {
   return "";
 }
 
-// Confere se a senha informada é a senha master ativa deste aparelho.
-export function senhaMasterValida(codigo, aparelhoId) {
+// Se a senha informada é uma senha master ativa deste aparelho, o tipo dela ("geral" ou "estudo"); senão, "".
+export function tipoDaSenhaMaster(codigo, aparelhoId) {
   const id = aparelhoIdLimpo(aparelhoId);
   const chave = String(codigo || "").trim().toLowerCase();
   const m = id && chave ? cacheCodigos.masters.get(chave) : null;
-  return Boolean(m && m.aparelhoId === id && (!m.ate || Date.now() < m.ate));
+  return m && m.aparelhoId === id && (!m.ate || Date.now() < m.ate) ? m.tipo : "";
 }
 
-// Aceita o código global do servidor, o personalizado deste aparelho ou a senha master dele.
+// Aceita o código global do servidor, o personalizado deste aparelho ou uma senha master dele (a de estudo não vale no S-34).
 export function recursoCodigoValido(recurso, codigo, aparelhoId) {
   // A senha de administrador libera todas as funções, sem depender do código de cada uma (6.10.94).
   if (process.env.CODIGO_ADMIN && textosIguais(codigo, process.env.CODIGO_ADMIN)) return true;
   const global = codigoGlobalDoRecurso(recurso);
   if (global && textosIguais(codigo, global)) return true;
   if (codigoPessoalSync(recurso, codigo, aparelhoId)) return true;
-  return RECURSO_IDS.has(recurso) && senhaMasterValida(codigo, aparelhoId);
+  if (!RECURSO_IDS.has(recurso)) return false;
+  const master = tipoDaSenhaMaster(codigo, aparelhoId);
+  return master === "geral" || (master === "estudo" && !RECURSOS_FORA_DO_ESTUDO.has(recurso));
 }
 
 async function lerBruto() {
@@ -795,6 +805,7 @@ export async function atualizarCadastroSite(corpo) {
       ...(anterior.creditoBoasVindas ? { creditoBoasVindas: anterior.creditoBoasVindas } : {}),
       codigos: codigosDe(anterior),
       ...(masterDe(anterior) ? { master: masterDe(anterior) } : {}), // 6.14.72: a senha master também fica
+      ...(masterDe(anterior, "estudo") ? { masterEstudo: masterDe(anterior, "estudo") } : {}), // 6.15.76: e a de estudo
       ...(anterior.demo ? { demo: anterior.demo } : {}), // 6.15.15: cadastro de demonstração
       // O extrato e os Pix creditados fazem parte do cadastro: atualizar os dados pessoais não pode apagá-los.
       ...(Array.isArray(anterior.extrato) ? { extrato: anterior.extrato, extratoInicial: anterior.extratoInicial, extratoDesde: anterior.extratoDesde } : {}),
@@ -846,6 +857,7 @@ export async function lerAcessoSiteAdmin() {
       },
       consumo,
       master: masterDe(a), // 6.14.72: só nesta resposta, a do administrador
+      masterEstudo: masterDe(a, "estudo"),
       demo: a.demo || null, // 6.15.15: entrou pelo código de demonstração
     };
   });
@@ -1071,29 +1083,31 @@ export async function expirarCodigoUsuario({ aparelhoId, recurso, codigoAdmin })
   });
 }
 
-// Gera (ou troca) a senha master de um usuário: a anterior deixa de valer na hora.
-export async function gerarMasterUsuario({ aparelhoId, codigoAdmin }) {
+// Gera (ou troca) a senha master (geral ou de estudo) de um usuário: a anterior do mesmo tipo deixa de valer na hora.
+export async function gerarMasterUsuario({ aparelhoId, codigoAdmin, tipo }) {
   if (!textosIguais(codigoAdmin, process.env.CODIGO_ADMIN)) return { erro: "Código de administrador incorreto." };
   const id = aparelhoIdLimpo(aparelhoId);
   if (!id) return { erro: "Aparelho inválido." };
   return comDados((dados) => {
     const reg = dados.aprovados[id];
     if (!reg) return { erro: "Este aparelho não está na lista de identificados." };
-    reg.master = { codigo: gerarMasterTexto(), ativo: true, criadoEm: agoraIso(), expiradoEm: "" };
-    return { ok: true, codigo: reg.master.codigo, aparelhoId: id };
+    const qual = tipoDeMaster(tipo);
+    reg[CAMPO_MASTER[qual]] = { codigo: gerarMasterTexto(qual), ativo: true, criadoEm: agoraIso(), expiradoEm: "" };
+    return { ok: true, codigo: reg[CAMPO_MASTER[qual]].codigo, tipo: qual, aparelhoId: id };
   });
 }
 
-export async function expirarMasterUsuario({ aparelhoId, codigoAdmin }) {
+export async function expirarMasterUsuario({ aparelhoId, codigoAdmin, tipo }) {
   if (!textosIguais(codigoAdmin, process.env.CODIGO_ADMIN)) return { erro: "Código de administrador incorreto." };
   const id = aparelhoIdLimpo(aparelhoId);
   if (!id) return { erro: "Aparelho inválido." };
   return comDados((dados) => {
     const reg = dados.aprovados[id];
     if (!reg) return { erro: "Este aparelho não está na lista de identificados." };
-    if (!masterDe(reg)) return { erro: "Este usuário ainda não tem senha master." };
-    reg.master = { ...masterDe(reg), ativo: false, expiradoEm: agoraIso() };
-    return { ok: true, aparelhoId: id };
+    const qual = tipoDeMaster(tipo);
+    if (!masterDe(reg, qual)) return { erro: `Este usuário ainda não tem senha master ${qual}.` };
+    reg[CAMPO_MASTER[qual]] = { ...masterDe(reg, qual), ativo: false, expiradoEm: agoraIso() };
+    return { ok: true, tipo: qual, aparelhoId: id };
   });
 }
 

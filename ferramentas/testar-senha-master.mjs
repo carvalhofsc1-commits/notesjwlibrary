@@ -112,6 +112,58 @@ try {
   assert.equal((await pedir({ acao: "master-conferir", codigo: nova, aparelhoId: ID })).codigo, 403);
   passo("expirada, deixa de valer");
 
+  // 6.15.76: a senha master estudo vale por tudo menos o S-34.
+  await pedir({ acao: "acesso-site-gerar-master", codigo: admin, aparelhoId: ID });
+  const geral = (await doAdmin()).master.codigo;
+  r = await pedir({ acao: "acesso-site-gerar-master", codigo: admin, aparelhoId: ID, tipo: "estudo" });
+  assert.equal(r.codigo, 200, JSON.stringify(r.corpo));
+  const estudo = (await doAdmin()).masterEstudo.codigo;
+  assert.match(estudo, /^NS-ESTUDO-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.equal((await doAdmin()).master.codigo, geral);
+  assert.equal((await doAdmin(OUTRO)).masterEstudo, null); passo("gerar a de estudo não mexe na geral");
+  await acesso.prepararCodigosPessoais();
+  for (const rec of recursos) assert.equal(acesso.recursoCodigoValido(rec, estudo, ID), rec !== "s34", rec);
+  for (const rec of recursos) assert.ok(!acesso.recursoCodigoValido(rec, estudo, OUTRO), rec);
+  for (const rec of recursos) assert.ok(acesso.recursoCodigoValido(rec, geral, ID), rec);
+  passo("a de estudo vale por todos os códigos menos o S-34, só no aparelho; a geral continua valendo por todos");
+
+  process.env.CODIGO_S34 = "s34-de-teste";
+  for (const [tarefa, nivel] of Object.entries(NIVEIS)) {
+    if (nivel === "publico") continue;
+    const res = resposta();
+    const passou = exigirAcesso(res, { tarefa, aparelhoId: ID, codigo: estudo, codigoDirigente: estudo, codigoS34: estudo, codigoResumo: estudo });
+    assert.equal(passou, nivel !== "s34", tarefa + " " + JSON.stringify(res.corpo));
+    if (nivel === "s34") assert.match(res.corpo.erro, /^Código do S-34 inválido/);
+  }
+  assert.ok(exigirAcesso(resposta(), { tarefa: "publico", aparelhoId: ID, codigoDirigente: estudo, codigoS34: "s34-de-teste" }));
+  passo("com a de estudo, o S-34 só passa informando o código do S-34");
+
+  for (const acao of ["codigo-conferir", "dirigente-conferir", "leitura-conferir", "texto-conferir", "resumo-conferir"]) {
+    assert.equal((await pedir({ acao, codigo: estudo, aparelhoId: ID })).codigo, 200, acao);
+  }
+  assert.equal((await pedir({ acao: "s34-conferir", codigo: estudo, aparelhoId: ID })).codigo, 403);
+  assert.equal((await pedir({ acao: "master-conferir", tipo: "estudo", codigo: estudo, aparelhoId: ID })).codigo, 200);
+  assert.equal((await pedir({ acao: "master-conferir", tipo: "geral", codigo: geral, aparelhoId: ID })).codigo, 200);
+  r = await pedir({ acao: "master-conferir", tipo: "geral", codigo: estudo, aparelhoId: ID });
+  assert.equal(r.codigo, 403);
+  assert.match(r.corpo.erro, /campo Senha master estudo/);
+  r = await pedir({ acao: "master-conferir", tipo: "estudo", codigo: geral, aparelhoId: ID });
+  assert.equal(r.codigo, 403);
+  assert.match(r.corpo.erro, /campo Senha master geral/);
+  assert.equal((await pedir({ acao: "admin-entrar", codigo: estudo, aparelhoId: ID })).codigo, 403);
+  passo("cada campo aceita só a sua senha; a de estudo não é senha de administrador");
+
+  const depois = await acesso.atualizarCadastroSite(dados);
+  assert.ok(depois.ok && !JSON.stringify([depois, await acesso.estadoAcessoSite({ aparelhoId: ID })]).includes(estudo));
+  assert.equal((await doAdmin()).masterEstudo.codigo, estudo);
+  assert.equal((await doAdmin()).master.codigo, geral); passo("atualizar o cadastro guarda as duas, sem mandá-las ao aparelho");
+
+  assert.equal((await pedir({ acao: "acesso-site-expirar-master", codigo: admin, aparelhoId: ID, tipo: "estudo" })).codigo, 200);
+  await acesso.prepararCodigosPessoais();
+  assert.ok(!acesso.recursoCodigoValido("pesquisa", estudo, ID) && acesso.recursoCodigoValido("pesquisa", geral, ID));
+  assert.equal((await doAdmin()).masterEstudo.ativo, false);
+  assert.equal((await doAdmin()).master.ativo, true); passo("expirar a de estudo não mexe na geral");
+
   console.log(`\n${ok} testes passaram.`);
 } finally {
   await rm(process.env.DADOS_DIR, { recursive: true, force: true });

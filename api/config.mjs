@@ -25,7 +25,7 @@ import {
   expirarCodigoUsuario,
   expirarMasterUsuario,
   gerarMasterUsuario,
-  senhaMasterValida,
+  tipoDaSenhaMaster,
   extratoDoUsuario,
   recibosDoUsuario,
   definirCreditoEmergencia,
@@ -381,11 +381,14 @@ export default async function handler(req, res) {
     if (acao === "dirigente-conferir") {
       return conferirRecurso("dirigente", "O código do dirigente ainda não está configurado no servidor.", "Código do dirigente incorreto.");
     }
-    // 6.14.72: a senha master do usuário (vale só no aparelho para o qual o administrador a gerou).
+    // 6.14.72: a senha master do usuário (vale só no aparelho para o qual o administrador a gerou). 6.15.76: geral ou de estudo, cada
+    // uma no seu campo ("tipo"; sem ele, a geral).
     if (acao === "master-conferir") {
-      if (senhaMasterValida(corpo.codigo, corpo.aparelhoId)) return res.status(200).json({ ok: true });
+      const pedido = corpo.tipo === "estudo" ? "estudo" : "geral";
+      const achado = tipoDaSenhaMaster(corpo.codigo, corpo.aparelhoId);
+      if (achado === pedido) return res.status(200).json({ ok: true });
       registrarErro(ip);
-      return erro(res, 403, "Senha master incorreta.");
+      return erro(res, 403, achado ? `Esta é a senha master ${achado}: informe-a no campo Senha master ${achado}.` : `Senha master ${pedido} incorreta.`);
     }
 
     // Daqui em diante, só o administrador.
@@ -678,7 +681,7 @@ export default async function handler(req, res) {
         return erro(res, 503, "O armazenamento privado (Blob) ainda não está configurado no servidor para o controle de acesso.");
       }
       const gerando = acao === "acesso-site-gerar-master";
-      const r = await (gerando ? gerarMasterUsuario : expirarMasterUsuario)({ aparelhoId: corpo.aparelhoId, codigoAdmin: corpo.codigo });
+      const r = await (gerando ? gerarMasterUsuario : expirarMasterUsuario)({ aparelhoId: corpo.aparelhoId, codigoAdmin: corpo.codigo, tipo: corpo.tipo });
       if (!r || r.erro) return erro(res, 400, (r && r.erro) || (gerando ? "Não foi possível gerar a senha master agora." : "Não foi possível expirar a senha master agora."));
       return res.status(200).json({ ok: true, acesso: await lerAcessoSiteAdmin() });
     }

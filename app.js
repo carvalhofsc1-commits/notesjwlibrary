@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.75'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.76'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -10117,7 +10117,7 @@
         });
       }
 
-      const codigos = [['jwLibraryNoteAplicarStudyCodeV1', 'código de pesquisa'], ['jwLibraryNoteAplicarDirigenteCodeV1', 'código do dirigente'], ['jwLibraryNoteAplicarMasterSenhaV1', 'senha master'], ['jwLibraryNoteAplicarAdminSenhaV1', 'senha de administrador']].filter(([chave]) => bruto(chave));
+      const codigos = [['jwLibraryNoteAplicarStudyCodeV1', 'código de pesquisa'], ['jwLibraryNoteAplicarDirigenteCodeV1', 'código do dirigente'], ['jwLibraryNoteAplicarMasterSenhaV1', 'senha master geral'], ['jwLibraryNoteAplicarMasterEstudoSenhaV1', 'senha master estudo'],['jwLibraryNoteAplicarAdminSenhaV1', 'senha de administrador']].filter(([chave]) => bruto(chave));
       adicionar('🔑', 'Códigos e senha', codigos.map(([chave]) => chave), codigos.length, ['salvo', 'salvos'], codigos.map(([, nome]) => nome).join(' · '), []);
 
       // Todo o resto (tema, opções da IA, voz, quadros marcados, concordância, texto antes de atualizar…).
@@ -13823,21 +13823,31 @@ function saveTemplatesToStorage() {
           // Um card recolhível por seção do usuário (6.14.73)
           const secao = (id, titulo, corpo) => '<details class="acesso-site-sec acesso-site-' + id + '" data-sec="' + id + '"' + (secoesAbertas.has(idCompleto + '|' + id) ? ' open' : '') + '>' +
             '<summary>' + titulo + '</summary><div class="acesso-site-sec-corpo">' + corpo + '</div></details>';
-          // 6.14.72: a senha master deste usuário, num card próprio e de outra cor
-          const master = a.master && a.master.ativo && a.master.codigo ? a.master.codigo : '';
+          // 6.14.72: as senhas master deste usuário, num card próprio e de outra cor (6.15.76: a geral e a de estudo, cada uma no seu bloco)
+          const blocoMaster = (tipo, dadosDaSenha, explicacao) => {
+            const master = dadosDaSenha && dadosDaSenha.ativo && dadosDaSenha.codigo ? dadosDaSenha.codigo : '';
+            const nomeSenha = 'senha master ' + tipo;
+            const doUsuario = ' data-tipo="' + tipo + '" data-aparelho="' + acessoSiteEscapar(idCompleto) + '"';
+            return '<div class="acesso-site-master-tipo">' +
+              '<h5 class="acesso-site-master-nome">Senha master ' + tipo + '</h5>' +
+              '<p class="hint">' + explicacao + '</p>' +
+              (master
+                ? '<code class="acesso-site-master-valor">' + acessoSiteEscapar(master) + '</code>' +
+                  '<div class="acesso-site-master-botoes">' +
+                  '<button type="button" class="secondary acesso-site-copiar-codigo" data-codigo="' + acessoSiteEscapar(master) + '" title="Copiar a ' + nomeSenha + '" aria-label="Copiar a ' + nomeSenha + '">📋</button>' +
+                  (foneZap.length >= 10
+                    ? '<a class="acesso-site-zap-codigo" target="_blank" rel="noopener" title="Enviar a ' + nomeSenha + ' pelo WhatsApp" aria-label="Enviar a ' + nomeSenha + ' pelo WhatsApp" href="https://wa.me/55' + foneZap + '?text=' +
+                      encodeURIComponent('NoteStyle: sua ' + nomeSenha + ' é ' + master + '\n\nInforme em Menu → Ajustes → 🔐 Autorização de acessos, no campo Senha master ' + tipo + '. Ela vale só no seu aparelho.') + '">📲</a>'
+                    : '') +
+                  '<button type="button" class="secondary acesso-site-expirar-master"' + doUsuario + '>Expirar</button>' +
+                  '</div>'
+                : '<div class="acesso-site-master-botoes"><button type="button" class="acesso-site-gerar-master"' + doUsuario + '>⭐ Gerar senha master ' + tipo + '</button></div>') +
+              '</div>';
+          };
           const masterHtml = secao('master', '⭐ Senha master',
-            '<p class="hint">Libera, só no aparelho desta pessoa, todas as funções que pedem código. Não dá acesso à administração do app.</p>' +
-            (master
-              ? '<code class="acesso-site-master-valor">' + acessoSiteEscapar(master) + '</code>' +
-                '<div class="acesso-site-master-botoes">' +
-                '<button type="button" class="secondary acesso-site-copiar-codigo" data-codigo="' + acessoSiteEscapar(master) + '" title="Copiar a senha master" aria-label="Copiar a senha master">📋</button>' +
-                (foneZap.length >= 10
-                  ? '<a class="acesso-site-zap-codigo" target="_blank" rel="noopener" title="Enviar a senha master pelo WhatsApp" aria-label="Enviar a senha master pelo WhatsApp" href="https://wa.me/55' + foneZap + '?text=' +
-                    encodeURIComponent('NoteStyle: sua senha master é ' + master + '\n\nInforme em Menu → Ajustes → 🔐 Autorização de acessos, no campo Senha master. Ela vale só no seu aparelho.') + '">📲</a>'
-                  : '') +
-                '<button type="button" class="secondary acesso-site-expirar-master" data-aparelho="' + acessoSiteEscapar(idCompleto) + '">Expirar</button>' +
-                '</div>'
-              : '<div class="acesso-site-master-botoes"><button type="button" class="acesso-site-gerar-master" data-aparelho="' + acessoSiteEscapar(idCompleto) + '">⭐ Gerar senha master</button></div>'));
+            '<p class="hint">Valem só no aparelho desta pessoa. Nenhuma dá acesso à administração do app.</p>' +
+            blocoMaster('geral', a.master, 'Libera todas as funções que pedem código.') +
+            blocoMaster('estudo', a.masterEstudo, 'Libera as mesmas funções, menos a preparação dos esboços do discurso público (S-34).'));
           return '<details class="acesso-site-item" data-aparelho="' + acessoSiteEscapar(idCompleto) + '" data-busca="' + acessoSiteEscapar(busca) + '" data-nome="' + acessoSiteEscapar(nome) + '" data-saldo="' + creditos + '">' +
           '<summary class="acesso-site-resumo">' + resumoHtml + '</summary>' +
           '<div class="acesso-site-detalhe">' +
@@ -14150,14 +14160,15 @@ function saveTemplatesToStorage() {
       const master = e.target.closest('button.acesso-site-gerar-master, button.acesso-site-expirar-master');
       if (master && master.dataset.aparelho) {
         const gerando = master.classList.contains('acesso-site-gerar-master');
-        if (!gerando && !(await askConfirm('Expirar a senha master deste usuário? As funções liberadas por ela voltam a pedir código.', 'Expirar senha master'))) return;
-        acessoSiteStatus.textContent = gerando ? 'Gerando a senha master…' : 'Expirando…';
-        const r = await postConfig({ acao: gerando ? 'acesso-site-gerar-master' : 'acesso-site-expirar-master', codigo, aparelhoId: master.dataset.aparelho });
+        const tipo = master.dataset.tipo === 'estudo' ? 'estudo' : 'geral';
+        if (!gerando && !(await askConfirm('Expirar a senha master ' + tipo + ' deste usuário? As funções liberadas por ela voltam a pedir código.', 'Expirar senha master ' + tipo))) return;
+        acessoSiteStatus.textContent = gerando ? 'Gerando a senha master ' + tipo + '…' : 'Expirando…';
+        const r = await postConfig({ acao: gerando ? 'acesso-site-gerar-master' : 'acesso-site-expirar-master', codigo, aparelhoId: master.dataset.aparelho, tipo });
         if (!r.ok) {
           acessoSiteStatus.textContent = (r.data && r.data.erro) || configErrorMessage(r, gerando ? 'Não foi possível gerar a senha master.' : 'Não foi possível expirar a senha master.');
           return;
         }
-        acessoSiteRenderAdmin(r.data.acesso, gerando ? 'Senha master gerada. ' : 'Senha master expirada. ', { manterAbertos: [master.dataset.aparelho] });
+        acessoSiteRenderAdmin(r.data.acesso, 'Senha master ' + tipo + (gerando ? ' gerada. ' : ' expirada. '), { manterAbertos: [master.dataset.aparelho] });
         return;
       }
       const gerar = e.target.closest('button.acesso-site-gerar-codigo');
@@ -14190,7 +14201,7 @@ function saveTemplatesToStorage() {
       const saldoDoCartao = cartao ? Number(cartao.dataset.saldo) || 0 : 0;
       const temCodigo = Boolean(cartao && cartao.querySelector('.acesso-site-codigo-valor'));
       const temMaster = Boolean(cartao && cartao.querySelector('.acesso-site-master-valor'));
-      const perdas = [saldoDoCartao > 0 ? 'o saldo de ' + acessoSiteReais(saldoDoCartao) : '', temCodigo ? 'os códigos personalizados' : '', temMaster ? 'a senha master' : ''].filter(Boolean).join(' e ');
+      const perdas = [saldoDoCartao > 0 ? 'o saldo de ' + acessoSiteReais(saldoDoCartao) : '', temCodigo ? 'os códigos personalizados' : '', temMaster ? 'as senhas master' : ''].filter(Boolean).join(' e ');
       if (!(await askConfirm('Revogar a identificação de ' + ((cartao && cartao.dataset.nome) || 'este aparelho') + '? Na próxima abertura ele precisará se cadastrar de novo.' + (perdas ? '\n\nVocê também vai apagar ' + perdas + ' deste usuário.' : ''), 'Revogar identificação'))) return;
       const r = await postConfig({ acao: 'acesso-site-revogar', codigo, aparelhoId: btn.dataset.aparelho });
       if (!r.ok) {
@@ -14687,7 +14698,8 @@ function saveTemplatesToStorage() {
       botao.disabled = false;
       if (!r.ok) { saida.className = 'warn'; saida.textContent = configErrorMessage(r, 'Não foi possível excluir agora. Tente de novo.'); return; }
       try {
-        localStorage.removeItem('jwLibraryNoteAplicarMasterSenhaV1'); // a senha master deste aparelho deixou de existir
+        localStorage.removeItem('jwLibraryNoteAplicarMasterSenhaV1'); // as senhas master deste aparelho deixaram de existir
+        localStorage.removeItem('jwLibraryNoteAplicarMasterEstudoSenhaV1');
       } catch (e) { /* ignore */ }
       acessoConfirmadoGravar(null); // o aparelho deixa de constar como aprovado: ao abrir, volta a tela de cadastro
       saida.textContent = '✅ Cadastro excluído do servidor. O app vai voltar à tela de cadastro.';
@@ -24816,10 +24828,15 @@ function saveTemplatesToStorage() {
       try { return (localStorage.getItem(chave) || '').trim(); } catch (e) { return ''; }
     }
     function senhaAdminSalva() { return acessoGravado('jwLibraryNoteAplicarAdminSenhaV1'); }
-    function senhaMasterSalva() { return acessoGravado('jwLibraryNoteAplicarMasterSenhaV1'); }
-    // O código usado por cada função: a senha master (6.14.72: vale por todos os códigos), o do campo dela ou, sem eles, a senha de
-    // administrador, que libera todas as funções (6.10.94). O servidor aceita as duas senhas no lugar de qualquer código.
-    function acessoOuAdmin(chave) { return senhaMasterSalva() || acessoGravado(chave) || senhaAdminSalva(); } // função (não const): é chamada antes desta linha na abertura do app
+    function senhaMasterSalva() { return acessoGravado('jwLibraryNoteAplicarMasterSenhaV1'); } // a senha master geral
+    function senhaMasterEstudoSalva() { return acessoGravado('jwLibraryNoteAplicarMasterEstudoSenhaV1'); }
+    // O código usado por cada função: a senha master geral (6.14.72: vale por todos os códigos), a de estudo (6.15.76: por todos menos
+    // o do S-34), o do campo dela ou, sem eles, a senha de administrador, que libera todas as funções (6.10.94). O servidor aceita essas
+    // senhas no lugar dos códigos. Função (não const): é chamada antes desta linha na abertura do app.
+    function acessoOuAdmin(chave) {
+      const estudo = chave === 'jwLibraryNoteAplicarS34CodeV1' ? '' : senhaMasterEstudoSalva();
+      return senhaMasterSalva() || estudo || acessoGravado(chave) || senhaAdminSalva();
+    }
     function codigoAcessoSalvo() { return acessoOuAdmin('jwLibraryNoteAplicarStudyCodeV1'); }
     function codigoTextoSalvo() { return acessoOuAdmin('jwLibraryNoteAplicarTextoCodeV1'); }
     function codigoResumoSalvo() { return acessoOuAdmin('jwLibraryNoteAplicarResumoCodeV1'); }
@@ -24840,8 +24857,13 @@ function saveTemplatesToStorage() {
     const acessos = {
       master: {
         campo: document.getElementById('masterSenha'), chave: 'jwLibraryNoteAplicarMasterSenhaV1', acao: 'master-conferir', salvo: senhaMasterSalva,
-        status: document.getElementById('acessoStatusMaster'), ver: document.getElementById('acessoVerMaster'), nome: 'A senha master',
-        salvar: 'acessoSalvarMaster', apagar: 'acessoApagarMaster'
+        status: document.getElementById('acessoStatusMaster'), ver: document.getElementById('acessoVerMaster'), nome: 'A senha master geral',
+        salvar: 'acessoSalvarMaster', apagar: 'acessoApagarMaster', extra: { tipo: 'geral' }
+      },
+      masterEstudo: {
+        campo: document.getElementById('masterEstudoSenha'), chave: 'jwLibraryNoteAplicarMasterEstudoSenhaV1', acao: 'master-conferir', salvo: senhaMasterEstudoSalva,
+        status: document.getElementById('acessoStatusMasterEstudo'), ver: document.getElementById('acessoVerMasterEstudo'), nome: 'A senha master estudo',
+        salvar: 'acessoSalvarMasterEstudo', apagar: 'acessoApagarMasterEstudo', extra: { tipo: 'estudo' }
       },
       codigo: {
         campo: aiStudyCode, chave: 'jwLibraryNoteAplicarStudyCodeV1', acao: 'codigo-conferir', salvo: codigoAcessoSalvo,
@@ -24885,19 +24907,22 @@ function saveTemplatesToStorage() {
       acessos[tipo].status.classList.toggle('acesso-aviso', Boolean(aviso));
     }
 
+    // Os campos das senhas (administrador e as duas master); os outros são os dos códigos.
+    const CAMPOS_DE_SENHA = ['senha', 'master', 'masterEstudo'];
     // O campo mostra só o código digitado nele (nunca as senhas master ou de administrador); sem código, uma delas salva já libera a função.
     function acessoSituacao(tipo) {
       const a = acessos[tipo];
       const gravado = acessoGravado(a.chave);
       a.campo.value = gravado;
-      const peloMaster = !gravado && tipo !== 'senha' && tipo !== 'master' && Boolean(senhaMasterSalva());
-      const peloAdmin = !gravado && tipo !== 'senha' && tipo !== 'master' && Boolean(senhaAdminSalva());
-      acessoStatus(tipo, gravado ? '✅ Salvo neste aparelho.' : peloMaster ? '⭐ Liberado pela senha master.' : peloAdmin ? '🛡️ Liberado pela senha de administrador.' : 'Ainda não informado.', !gravado && !peloMaster && !peloAdmin);
+      const livre = !gravado && !CAMPOS_DE_SENHA.includes(tipo);
+      const master = !livre ? '' : senhaMasterSalva() ? 'geral' : tipo !== 's34' && senhaMasterEstudoSalva() ? 'estudo' : '';
+      const peloAdmin = livre && Boolean(senhaAdminSalva());
+      acessoStatus(tipo, gravado ? '✅ Salvo neste aparelho.' : master ? '⭐ Liberado pela senha master ' + master + '.' : peloAdmin ? '🛡️ Liberado pela senha de administrador.' : 'Ainda não informado.', !gravado && !master && !peloAdmin);
     }
-    // A senha master vale por todos os códigos: salva, apagada ou recusada, cada campo se atualiza e o app trata como se cada código tivesse mudado.
+    // As senhas master valem por vários códigos: salvas, apagadas ou recusadas, cada campo se atualiza e o app trata como se cada código tivesse mudado.
     function acessoMasterMudou() {
       Object.keys(acessos).forEach(tipo => {
-        if (tipo === 'master' || tipo === 'senha') return;
+        if (CAMPOS_DE_SENHA.includes(tipo)) return;
         acessoSituacao(tipo);
         document.dispatchEvent(new CustomEvent('acesso-salvo', { detail: tipo }));
       });
@@ -24912,7 +24937,7 @@ function saveTemplatesToStorage() {
       }
       acessoStatus(tipo, 'Conferindo no servidor…', false);
       // aparelhoId: códigos personalizados só valem no aparelho para o qual o administrador os gerou.
-      const r = await postConfig({ acao: a.acao, codigo: valor, aparelhoId: aparelhoId() });
+      const r = await postConfig({ acao: a.acao, codigo: valor, aparelhoId: aparelhoId(), ...a.extra });
       // Recusado pelo servidor: não salva. Sem servidor (sem internet ou fora do site publicado): salva avisando.
       if (r.status === 403 || r.status === 429) return acessoStatus(tipo, configErrorMessage(r, 'Não foi aceito.') + ' Nada foi salvo.', true);
       safeSetItem(a.chave, valor);
@@ -24958,7 +24983,7 @@ function saveTemplatesToStorage() {
       Object.keys(acessos).forEach(tipo => { if (tipo !== 'senha') acessoSituacao(tipo); }); // "Liberado pela senha de administrador" aparece ou some
     });
     ajustesAdminAtualizar();
-    document.addEventListener('acesso-salvo', event => { if (event.detail === 'master') acessoMasterMudou(); });
+    document.addEventListener('acesso-salvo', event => { if (event.detail === 'master' || event.detail === 'masterEstudo') acessoMasterMudou(); });
 
     // Botões "🔐 Abrir Autorização de acessos" dos avisos (voz).
     document.querySelectorAll('[data-ir-acessos]').forEach(botao => botao.addEventListener('click', () => abrirAcessos(botao.dataset.irAcessos)));
@@ -25151,7 +25176,7 @@ function saveTemplatesToStorage() {
     }
 
     function dirigenteInvalido() {
-      if (senhaMasterSalva()) { masterVerificar(true); return; } // o que foi enviado era a senha master: é ela que se confere
+      if (senhaMasterSalva() || senhaMasterEstudoSalva()) { masterVerificar(true); return; } // o que foi enviado era uma senha master: é ela que se confere
       try { localStorage.removeItem('jwLibraryNoteAplicarDirigenteCodeV1'); } catch (e) { /* sem localStorage */ }
       acessoSituacao('dirigente');
       acessoStatus('dirigente', 'O código do dirigente que estava salvo não vale mais. Informe o novo código.', true);
@@ -25231,19 +25256,23 @@ function saveTemplatesToStorage() {
     }
     s34CodigoVerificar(true);
 
-    // A senha master também pode deixar de valer (o administrador a expirou ou gerou outra): mesma conferência, só apaga se o servidor recusar (403).
+    // As senhas master também podem deixar de valer (o administrador as expirou ou gerou outras): mesma conferência, só apaga se o servidor recusar (403).
     let masterConferidaEm = 0;
     async function masterVerificar(forcar) {
-      const senha = senhaMasterSalva();
-      if (!senha || !navigator.onLine) return;
+      if (!(senhaMasterSalva() || senhaMasterEstudoSalva()) || !navigator.onLine) return;
       if (!forcar && Date.now() - masterConferidaEm < 10 * 60 * 1000) return;
       masterConferidaEm = Date.now();
-      const r = await postConfig({ acao: 'master-conferir', codigo: senha, aparelhoId: aparelhoId() });
-      if (r.status !== 403 || senhaMasterSalva() !== senha) return;
-      try { localStorage.removeItem('jwLibraryNoteAplicarMasterSenhaV1'); } catch (e) { /* sem localStorage */ }
-      acessoSituacao('master');
-      acessoStatus('master', 'A senha master que estava salva não vale mais. Peça uma nova ao administrador.', true);
-      document.dispatchEvent(new CustomEvent('acesso-salvo', { detail: 'master' }));
+      for (const campo of ['master', 'masterEstudo']) {
+        const a = acessos[campo];
+        const senha = acessoGravado(a.chave);
+        if (!senha) continue;
+        const r = await postConfig({ acao: a.acao, codigo: senha, aparelhoId: aparelhoId(), ...a.extra });
+        if (r.status !== 403 || acessoGravado(a.chave) !== senha) continue;
+        try { localStorage.removeItem(a.chave); } catch (e) { /* sem localStorage */ }
+        acessoSituacao(campo);
+        acessoStatus(campo, a.nome + ' que estava salva não vale mais. Peça uma nova ao administrador.', true);
+        document.dispatchEvent(new CustomEvent('acesso-salvo', { detail: campo }));
+      }
     }
     masterVerificar(true);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { masterVerificar(false); dirigenteVerificar(false); leituraCodigoVerificar(false); resumoCodigoVerificar(false); textoCodigoVerificar(false); s34CodigoVerificar(false); } });
