@@ -19481,7 +19481,9 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 :root[data-theme="dark"] :is(#appMenu .app-menu-lista button[data-menu-ir="ajustes"], .atalhos-grid .atalho[data-atalho="ajustes"]:is(#sv#sv, *), header.app-topbar .pendentes-topo) { background: #3f1d22; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(#appMenu .app-menu-lista button[data-menu-ir="ajustes"], .atalhos-grid .atalho[data-atalho="ajustes"]:is(#sv#sv, *), header.app-topbar .pendentes-topo) { background: #3f1d22; } }
 
-/* 6.15.66: moldura externa mais forte no card "Estudo de A Sentinela", em Preparar para comentar e para dirigir.
-   6.15.67: só com o card aberto; fechado, a moldura fina de sempre. */
-#sentinelaBox#sentinelaBox[open] { border: 3px solid #7c3aed; }
-#dirigenteBox#dirigenteBox[open] { border: 3px solid #2563eb; }
+/* 6.15.68: todos os cards de Preparar para comentar (roxo) e para dirigir (azul): fechado, moldura fina; aberto, moldura forte
+   (começou no "Estudo de A Sentinela" na 6.15.66/67). */
+#grupoComentarios#grupoComentarios details.subsection { border: 1px solid #a855f7; }
+#grupoComentarios#grupoComentarios details.subsection[open] { border: 3px solid #7c3aed; }
+#grupoDirigir#grupoDirigir details.subsection { border: 1px solid #60a5fa; }
+#grupoDirigir#grupoDirigir details.subsection[open] { border: 3px solid #2563eb; }

@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.68
+
+- Reuniões: todos os cards de Preparar para comentar (moldura roxa) e de Preparar para dirigir (moldura azul) seguem o mesmo padrão: moldura fina com o card fechado e forte com o card aberto.
+
 ## 6.15.67
 
 - Reuniões: o card "Estudo de A Sentinela" fechado volta a ter a moldura fina; a moldura mais forte aparece só com o card aberto.
