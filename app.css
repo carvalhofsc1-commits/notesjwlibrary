@@ -18561,12 +18561,14 @@ body:not([data-reunioes="hub"]) .reunioes-topo { gap: 6px; }
 .reunioes-topo .reunioes-pagina-icone { font-size: 1.4rem; }
 .reunioes-topo .reunioes-pagina-titulo { gap: 4px; }
 /* grade de 3 colunas iguais nas pontas: o título fica exatamente no centro da página */
-body:not([data-reunioes="hub"]) .reunioes-topo { display: grid; grid-template-columns: 2.3rem minmax(0, 1fr) 2.3rem; align-items: center; column-gap: 6px; }
-.reunioes-topo::before, .reunioes-topo:has(> #reunioesCampoBtn:not([hidden]))::before { content: ""; width: 2.3rem; flex: none; }
+body:not([data-reunioes="hub"]) .reunioes-topo { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; align-items: center; column-gap: 6px; }
+.reunioes-topo::before, .reunioes-topo:has(> #reunioesCampoBtn:not([hidden]))::before { content: ""; width: 2.75rem; flex: none; }
 .reunioes-topo .reunioes-pagina-titulo { width: auto; justify-self: stretch; }
-.reunioes-topo #reunioesCampoBtn { width: 2.3rem; justify-self: end; }
+.reunioes-topo #reunioesCampoBtn { width: 2.75rem; justify-self: end; }
 /* 6.13.73: o botão "📝 ↓" (40 px) não aumenta a altura da barra de Reuniões: a linha fica a 7 px do título, como nas Anotações */
 .reunioes-topo #reunioesCampoBtn { align-self: center; margin-top: -9px; margin-bottom: -9px; }
+/* 6.15.75: o ícone e a seta cabem dentro do botão (no iPhone o emoji é mais largo e a seta saía para fora da moldura) */
+.reunioes-topo #reunioesCampoBtn { display: inline-flex; align-items: center; justify-content: center; gap: 1px; padding: 0; font-size: .95rem; line-height: 1; overflow: hidden; }
 body:not([data-reunioes="hub"]) .reunioes-topo { padding-bottom: 11px; }
 
 /* 6.13.74: Assistente de pesquisas, Assistente de leitura em voz e Áudio em texto: a linha azul separa o título (mesmas medidas do padrão: 8 px, 3 px, 10 px) */

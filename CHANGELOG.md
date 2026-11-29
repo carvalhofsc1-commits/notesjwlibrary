@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.75
+
+- Reuniões: o botão "📝 ↓" do topo ficou um pouco mais largo e o ícone e a seta passam a caber dentro da moldura (no iPhone a seta saía para fora).
+
 ## 6.15.74
 
 - Perguntas adicionais com a interrogação vermelha (❓) no lugar da branca (❔), nas perguntas do dirigente de A Sentinela e do Estudo Bíblico. As pesquisas salvas antes também abrem com a vermelha.
