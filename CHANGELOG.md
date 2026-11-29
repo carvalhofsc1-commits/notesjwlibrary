@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.61
+
+- Anotações: depois do texto bíblico inserido, o link "Ler no JW" deu lugar ao botão roxo "📖 JW Library", que abre o texto no aplicativo. As anotações antigas passam a mostrar o botão no lugar do link. Copiar, Word, leitura em voz e IA não levam o link nem o botão; apagar ao lado do botão remove só o botão.
+- Copiar a resposta da pergunta de recapitulação não leva mais as marcas de negrito (**).
+
 ## 6.15.60
 
 - Barra de baixo: o botão Reuniões perdeu o destaque permanente (contorno e cor roxa) e ficou igual aos outros; continua marcado em azul só quando a tela Reuniões está aberta.

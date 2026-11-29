@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.60'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.61'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -8583,6 +8583,32 @@
     // O texto das anotações é guardado com letras comuns (com acentos e cedilha) e marcas: **negrito**, __itálico__ e ==grifo==. O campo mostra
     // a formatação de verdade (sem as marcas); no Word, no Copiar e nos outros apps ela sai como negrito, itálico e grifo reais.
     const RICO_MARCAS = { '**': 'b', '__': 'i', '==': 'h' };
+    // 6.15.61: o atalho do JW Library depois de um texto bíblico é guardado como [[jwl:BBCCCVVV]] (ou BBCCCVVV-BBCCCVVV). O campo mostra um botão
+    // roxo; o que sai do campo (copiar, Word, voz, IA) não leva nada. A linha antiga "🔗 Ler no JW: https://…" vira o mesmo botão.
+    const RICO_JWL = /\[\[jwl:\d{8}(?:-\d{8})?\]\]/gi;
+    const RICO_JWL_INICIO = /^\[\[jwl:(\d{8}(?:-\d{8})?)\]\]/i;
+    const ricoJwlMarca = codigo => '[[jwl:' + codigo + ']]';
+    const ricoJwlMarcar = t => String(t || '').replace(/(?:🔗[ \t]*)?Ler no JW:[ \t]*https:\/\/www\.jw\.org\/finder\?\S*?bible=(\d{8}(?:-\d{8})?)\S*/g, (tudo, codigo) => ricoJwlMarca(codigo));
+    const ricoSemJwl = t => ricoJwlMarcar(t).replace(/\n?[ \t]*\[\[jwl:\d{8}(?:-\d{8})?\]\][ \t]*(?=\n|$)/gi, '').replace(RICO_JWL, '');
+    // A formatação com IA não recebe os atalhos: cada um volta abaixo da linha do mesmo texto bíblico (sem achar a linha, vai para o fim).
+    function ricoJwlRepor(antes, depois) {
+      const limpa = l => ricoPlano(l).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9:]+/g, ' ').trim();
+      const originais = ricoJwlMarcar(antes).split('\n');
+      const linhas = String(depois || '').split('\n');
+      const colocar = new Map();
+      const sobram = [];
+      originais.forEach((linha, i) => {
+        const marcas = linha.match(RICO_JWL);
+        if (!marcas) return;
+        let j = i;
+        while (j >= 0 && !limpa(originais[j])) j--;
+        const chave = j >= 0 ? limpa(originais[j].split(/[“"]/)[0]).replace(/[ :]+$/, '') : ''; // a referência, antes das aspas
+        const procura = chave && new RegExp('(^| )' + chave + '(?!\\d)');
+        const alvo = procura ? linhas.findIndex((x, n) => !colocar.has(n) && procura.test(limpa(x))) : -1;
+        if (alvo < 0) sobram.push(...marcas); else colocar.set(alvo, marcas);
+      });
+      return linhas.flatMap((l, n) => [l, ...(colocar.get(n) || [])]).concat(sobram).join('\n');
+    }
     // Marcas → lista de letras com o estilo de cada uma. A marca sem par na mesma linha fica como texto.
     function ricoLetras(marcado) {
       const saida = [];
@@ -8624,11 +8650,11 @@
         return ricoMarcado(docxSuavizar(docxLetras(linha)).map(x => ({ c: x.c.normalize('NFC'), b: x.f.includes('b'), i: x.f.includes('i'), h: x.f.includes('h') })));
       }).join('\n');
     }
-    const ricoPlano = texto => ricoLetras(ricoDeUnicode(texto)).map(l => l.c).join('');
+    const ricoPlano = texto => ricoLetras(ricoDeUnicode(ricoSemJwl(texto))).map(l => l.c).join('');
     function ricoHtml(marcado) {
       const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const linhas = [[]];
-      ricoLetras(ricoDeUnicode(marcado)).forEach(l => { if (l.c === '\n') linhas.push([]); else linhas[linhas.length - 1].push(l); });
+      ricoLetras(ricoDeUnicode(ricoSemJwl(marcado))).forEach(l => { if (l.c === '\n') linhas.push([]); else linhas[linhas.length - 1].push(l); });
       return linhas.map(letras => {
         let html = '';
         for (let k = 0; k < letras.length;) {
@@ -8693,6 +8719,11 @@
             return;
           }
           if (no.nodeType !== 1) return;
+          if (no.dataset.jwl) { // o botão do JW Library volta a ser a marca dele
+            if (quebrar) novaLinha();
+            for (const c of ricoJwlMarca(no.dataset.jwl)) letras.push({ c, b: false, i: false, h: false });
+            return;
+          }
           if (no.tagName === 'BR') {
             if (no.dataset.fim !== undefined) return;
             const pai = no.parentNode;
@@ -8717,12 +8748,26 @@
         andar(area, { b: false, i: false, h: false });
         return { letras, sel: achados[0] === null ? null : [Math.min(achados[0], achados[1] ?? achados[0]), Math.max(achados[0], achados[1] ?? achados[0])] };
       };
+      // A marca do botão do JW Library que começa na letra k (ou null).
+      const marcaEm = (letras, k) => letras[k] && letras[k].c === '[' ? RICO_JWL_INICIO.exec(letras.slice(k, k + 25).map(l => l.c).join('')) : null;
       const desenhar = letras => {
         const nos = [];
         for (let k = 0; k < letras.length;) {
+          const marca = marcaEm(letras, k);
+          if (marca) { // 6.15.61: o rótulo do botão vem do CSS (não é texto da anotação)
+            const botao = document.createElement('span');
+            botao.className = 'jwl-botao rico-jwl';
+            botao.contentEditable = 'false';
+            botao.dataset.jwl = marca[1];
+            botao.setAttribute('role', 'button');
+            botao.setAttribute('aria-label', 'Abrir o texto bíblico no JW Library');
+            nos.push(botao);
+            k += marca[0].length;
+            continue;
+          }
           const a = letras[k];
           let j = k, trecho = '';
-          while (j < letras.length && letras[j].b === a.b && letras[j].i === a.i && letras[j].h === a.h) trecho += letras[j++].c;
+          while (j < letras.length && letras[j].b === a.b && letras[j].i === a.i && letras[j].h === a.h && !marcaEm(letras, j)) trecho += letras[j++].c;
           let no = document.createTextNode(trecho);
           [[a.h, 'mark'], [a.i, 'i'], [a.b, 'b']].forEach(([liga, tag]) => { if (liga) { const el = document.createElement(tag); el.appendChild(no); no = el; } });
           nos.push(no);
@@ -8733,9 +8778,15 @@
       };
       const selecionar = (ini, fim) => {
         const achar = alvo => {
-          const w = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
+          const w = document.createTreeWalker(area, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: x => x.nodeType === 3 || x.dataset.jwl ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
           let n = 0, no;
           while ((no = w.nextNode())) {
+            if (no.nodeType === 1) { // o botão do JW Library conta como as letras da marca dele
+              const tam = ricoJwlMarca(no.dataset.jwl).length;
+              if (alvo >= n && alvo < n + tam) { const k = [...no.parentNode.childNodes].indexOf(no); return [no.parentNode, alvo === n ? k : k + 1]; }
+              n += tam;
+              continue;
+            }
             let pos = 0;
             for (const c of no.data) { if (n === alvo) return [no, pos]; pos += c.length; n++; }
             if (n === alvo && !no.data.endsWith('\n')) return [no, pos];
@@ -8767,7 +8818,7 @@
         configurable: true,
         get() { return original.get.call(this); },
         set(v) {
-          const marcado = ricoDeUnicode(String(v ?? '').replace(/\r\n?/g, '\n'));
+          const marcado = ricoJwlMarcar(ricoDeUnicode(String(v ?? '').replace(/\r\n?/g, '\n')));
           if (marcado === original.get.call(this) && area.childNodes.length) return;
           original.set.call(this, marcado);
           selecao = null;
@@ -8795,11 +8846,24 @@
           if (s.rangeCount) { const el = s.anchorNode.nodeType === 3 ? s.anchorNode.parentElement : s.anchorNode; if (el !== area && el.getBoundingClientRect().bottom > area.getBoundingClientRect().bottom) el.scrollIntoView({ block: 'nearest' }); }
         } else if (/^format(Bold|Italic)$/.test(e.inputType)) { e.preventDefault(); alternar(e.inputType === 'formatBold' ? 'b' : 'i'); }
         else if (/^format/.test(e.inputType)) e.preventDefault();
+        else if (/^delete.*(Backward|Forward)$/.test(e.inputType)) { // apagar ao lado do botão do JW Library apaga o botão inteiro
+          const a = atual();
+          if (a.ini !== a.fim) return;
+          let k = a.ini;
+          if (e.inputType.endsWith('Backward')) for (k = a.ini - 8; k >= 0 && k >= a.ini - 25; k--) { const m = marcaEm(a.letras, k); if (m && k + m[0].length === a.ini) break; }
+          const marca = k >= 0 && marcaEm(a.letras, k);
+          if (!marca || (e.inputType.endsWith('Backward') && k + marca[0].length !== a.ini)) return;
+          e.preventDefault();
+          a.letras.splice(k, marca[0].length);
+          aplicar(a.letras, k, k);
+        }
       });
       area.addEventListener('paste', e => {
         const dados = e.clipboardData;
         if (!dados) return;
         e.preventDefault();
+        const proprio = dados.getData('application/x-notestyle'); // copiado deste campo: volta com as marcas e os botões
+        if (proprio) return trocar(ricoLetras(proprio));
         const html = dados.getData('text/html');
         let marcado = dados.getData('text/plain').replace(/\r\n?/g, '\n');
         if (html) {
@@ -8826,7 +8890,20 @@
             marcado = ricoMarcado(letras);
           }
         }
-        trocar(ricoLetras(ricoDeUnicode(marcado)));
+        trocar(ricoLetras(ricoJwlMarcar(ricoDeUnicode(marcado))));
+      });
+      // 6.15.61: o botão roxo abre o texto no app JW Library (sem mexer no cursor nem abrir o teclado).
+      area.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('.rico-jwl')) e.preventDefault(); });
+      area.addEventListener('click', e => {
+        const botao = e.target.closest && e.target.closest('.rico-jwl');
+        if (!botao) return;
+        e.preventDefault();
+        area.blur();
+        const link = document.createElement('a'); // um link de verdade: o aviso de "não consegui abrir o JW Library" vale para ele também
+        link.href = 'jwlibrary:///finder?bible=' + botao.dataset.jwl + '&wtlocale=T';
+        document.body.append(link);
+        link.click();
+        link.remove();
       });
       area.addEventListener('copy', e => copiarSelecao(e, false));
       area.addEventListener('cut', e => copiarSelecao(e, true));
@@ -8837,6 +8914,7 @@
         const marcado = ricoMarcado(a.letras.slice(a.ini, a.fim));
         e.clipboardData.setData('text/html', ricoHtml(marcado));
         e.clipboardData.setData('text/plain', ricoPlano(marcado));
+        e.clipboardData.setData('application/x-notestyle', marcado);
         if (recortar) trocar([]);
       }
       // Botões: negrito, itálico e grifo no trecho selecionado (tira, se todo ele já tiver).
@@ -8879,7 +8957,7 @@
             const comeco = pos, final = pos + linha.length;
             pos = final + 1;
             let nova = linha;
-            if (final >= a.ini && comeco <= a.fim && linha.some(l => l.c.trim())) {
+            if (final >= a.ini && comeco <= a.fim && linha.some(l => l.c.trim()) && linha.map(l => l.c).join('').replace(RICO_JWL, '').trim()) {
               const textoLinha = linha.map(l => l.c).join('');
               const recuo = textoLinha.match(/^\s*/)[0];
               const conteudo = stripListPrefix(textoLinha.slice(recuo.length));
@@ -22577,7 +22655,7 @@ function saveTemplatesToStorage() {
 
     // As linhas do campo como o Word as recebe: no máximo 2 linhas em branco seguidas e nenhuma no começo nem no fim.
     function docxLinhas(texto) {
-      return String(texto || '').replace(/\r\n?/g, '\n').replace(/\n{4,}/g, '\n\n\n').replace(/^\n+|\n+$/g, '').split('\n');
+      return ricoSemJwl(String(texto || '').replace(/\r\n?/g, '\n')).replace(/\n{4,}/g, '\n\n\n').replace(/^\n+|\n+$/g, '').split('\n');
     }
 
     // O corpo do documento: uma linha do campo por parágrafo.
@@ -34111,9 +34189,9 @@ function saveTemplatesToStorage() {
       // O link vai exatamente ao versículo citado. (No celular o JW Library mostra a primeira linha dele um pouco acima; o app não controla isso. Apontar para o versículo anterior foi testado e descartado.)
       return n && capitulo && verso ? 'jwlibrary:///finder?bible=' + String(n).padStart(2, '0') + String(capitulo).padStart(3, '0') + String(verso).padStart(3, '0') + '&wtlocale=T' : '';
     }
-    // 6.15.36: a referência ("João 3:16-18") no endereço do jw.org que abre o versículo (ou o trecho) na Bíblia de estudo — no celular com o
-    // JW Library instalado, o próprio sistema costuma abrir no app. Vai na linha "🔗 Ler no JW" das anotações; '' se não achar.
-    function bibliaLinkJwOrgRef(texto) {
+    // 6.15.61: a referência ("João 3:16-18") no código do JW Library (BBCCCVVV ou BBCCCVVV-BBCCCVVV), para o botão roxo depois do texto bíblico
+    // nas anotações; '' se não achar.
+    function bibliaCodigoJwRef(texto) {
       const refs = vozReferencias();
       refs.regex.lastIndex = 0;
       const m = refs.regex.exec(String(texto || ''));
@@ -34126,7 +34204,7 @@ function saveTemplatesToStorage() {
       if (!n || !capitulo || !nums.length) return '';
       const cod = v => String(n).padStart(2, '0') + String(capitulo).padStart(3, '0') + String(v).padStart(3, '0');
       const ult = Math.max(...nums);
-      return 'https://www.jw.org/finder?wtlocale=T&pub=nwtsty&bible=' + cod(nums[0]) + (ult > nums[0] ? '-' + cod(ult) : '');
+      return cod(nums[0]) + (ult > nums[0] ? '-' + cod(ult) : '');
     }
     // Um documento do wol (".../wol/d/r5/lp-t/2026560") no app JW Library, com o endereço que o próprio app gera ao compartilhar (docid e, se houver, o parágrafo).
     function jwlLinkPorId(docid, par) {
@@ -36950,7 +37028,7 @@ function saveTemplatesToStorage() {
       function textoDaResposta() {
         const q = ativa ? perguntaDaParte(parteAtual) : null;
         const r = respostaEl.value.trim();
-        return q && r ? '❓ ' + estiloComAcentos('Pergunta de recapitulação', 'bold') + '\n' + q.texto + '\n\n' + r : '';
+        return q && r ? ricoPlano('❓ ' + estiloComAcentos('Pergunta de recapitulação', 'bold') + '\n' + q.texto + '\n\n' + r) : '';
       }
       document.getElementById('anotacoesRespCopiar').addEventListener('click', async () => {
         const t = textoDaResposta();
@@ -36995,10 +37073,11 @@ function saveTemplatesToStorage() {
         respIaBtn.textContent = '✨ Formatando…';
         dizerResp('A IA está formatando a resposta…');
         try {
-          const r = await postStudy({ tarefa: 'anotacoes-formatar', codigo: codigoAcessoSalvo(), texto: original }, IA_ESPERA_MS);
-          const novo = r.ok && r.data && typeof r.data.texto === 'string' ? r.data.texto : '';
-          if (!novo.trim()) return dizerResp(r.ok ? 'A IA não devolveu o texto. Tente de novo.' : studyFailureMessage(r, 'Não foi possível formatar agora.'), true);
+          const r = await postStudy({ tarefa: 'anotacoes-formatar', codigo: codigoAcessoSalvo(), texto: ricoSemJwl(original) }, IA_ESPERA_MS);
+          const formatado = r.ok && r.data && typeof r.data.texto === 'string' ? r.data.texto : '';
+          if (!formatado.trim()) return dizerResp(r.ok ? 'A IA não devolveu o texto. Tente de novo.' : studyFailureMessage(r, 'Não foi possível formatar agora.'), true);
           if (respostaEl.value !== original) return dizerResp('O texto mudou enquanto a IA formatava; nada foi trocado. Tente de novo.', true);
+          const novo = ricoJwlRepor(original, formatado);
           respostaAntesDaIa = original;
           respostaEl.value = novo;
           if (ativa && perguntaDaParte(parteAtual)) partes[donaDaPergunta(parteAtual)].resposta = novo;
@@ -38673,9 +38752,9 @@ function saveTemplatesToStorage() {
         const bloco = lista
           .filter(v => (v.texto || '').trim())
           .map(v => {
-            // 6.15.36: logo abaixo do versículo, o link para ler no jw.org / JW Library.
-            const link = bibliaLinkJwOrgRef(v.referencia || referencia);
-            return estiloComAcentos(v.referencia || referencia, 'bold') + ': “' + comNumeros(v) + '”' + (link ? '\n🔗 Ler no JW: ' + link : '');
+            // 6.15.61: logo abaixo do versículo, o botão que abre o texto no JW Library.
+            const codigo = bibliaCodigoJwRef(v.referencia || referencia);
+            return estiloComAcentos(v.referencia || referencia, 'bold') + ': “' + comNumeros(v) + '”' + (codigo ? '\n' + ricoJwlMarca(codigo) : '');
           })
           .join('\n');
         if (!bloco) { dizerBiblia('Não encontrei o texto de “' + referencia + '”.', true); return null; }
@@ -39031,10 +39110,11 @@ function saveTemplatesToStorage() {
         iaBtn.textContent = '✨ Formatando…';
         dizer('A IA está formatando o texto…');
         try {
-          const r = await postStudy({ tarefa: 'anotacoes-formatar', codigo: codigoAcessoSalvo(), texto: original }, IA_ESPERA_MS);
-          const novo = r.ok && r.data && typeof r.data.texto === 'string' ? r.data.texto : '';
-          if (!novo.trim()) return dizer(r.ok ? 'A IA não devolveu o texto. Tente de novo.' : studyFailureMessage(r, 'Não foi possível formatar agora.'), true);
+          const r = await postStudy({ tarefa: 'anotacoes-formatar', codigo: codigoAcessoSalvo(), texto: ricoSemJwl(original) }, IA_ESPERA_MS);
+          const formatado = r.ok && r.data && typeof r.data.texto === 'string' ? r.data.texto : '';
+          if (!formatado.trim()) return dizer(r.ok ? 'A IA não devolveu o texto. Tente de novo.' : studyFailureMessage(r, 'Não foi possível formatar agora.'), true);
           if (texto.value !== original) return dizer('O texto mudou enquanto a IA formatava; nada foi trocado. Tente de novo.', true);
+          const novo = ricoJwlRepor(original, formatado);
           textoAntesDaIa = original;
           texto.value = novo;
           guardarNota();
@@ -39129,7 +39209,7 @@ function saveTemplatesToStorage() {
       }
       // O discurso inteiro (anotações e, na assembleia, a pergunta de recapitulação com a resposta): para Salvar e Word.
       function textoDoDiscurso() {
-        return (textoDaAnotacao() + (comPrograma() && ativa ? revisaoTexto(parteAtual) : '')).trim();
+        return ricoSemJwl(textoDaAnotacao() + (comPrograma() && ativa ? revisaoTexto(parteAtual) : '')).trim();
       }
       function tituloDaAnotacao(limite) {
         const d = dadosDaParte();
@@ -40584,7 +40664,7 @@ function saveTemplatesToStorage() {
       // Vai pela mesma fila e pelo mesmo pedido do resumo das gravações.
       const resumirTextoBtn = document.getElementById('anotacoesResumirTextoBtn');
       resumirTextoBtn.addEventListener('click', async () => {
-        const conteudo = texto.value.trim();
+        const conteudo = ricoSemJwl(texto.value).trim();
         if (!conteudo) return dizer('Não há texto no campo para resumir.', true);
         const alvo = alvoAtual();
         resumirTextoBtn.disabled = true;

@@ -19422,6 +19422,9 @@ div.anotacoes-texto.rico, div.rico { display: block; width: 100%; height: auto; 
 div.rico:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 div.rico:empty::before { content: attr(data-vazio); color: var(--muted); pointer-events: none; }
 div.rico b { font-weight: 800; }
+/* 6.15.61: o atalho roxo do JW Library depois de um texto bíblico (as cores vêm de .jwl-botao; o rótulo não faz parte do texto) */
+div.rico .rico-jwl { display: inline-block; margin: 3px 0; padding: 3px 16px; border-radius: 10px; font-size: .85rem; font-weight: 700; line-height: 1.5; white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; }
+div.rico .rico-jwl::after { content: '📖 JW Library'; }
 div.rico mark, .anotacoes-biblia-previa-texto mark { background: #fde68a; color: #111827; padding: 0; }
 .visor-folha.doc .doc-h { background: #fde68a; color: #111827; }
 .anotacoes-fmt button mark { background: #fde68a; color: #111827; border-radius: 3px; padding: 0 3px; }
