@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.59
+
+- Correção: o aviso mostrava um usuário aguardando e a lista "Cadastros pendentes", já aberta, continuava com os dados antigos. A lista agora é lida de novo ao ser aberta, ao tocar no aviso e sempre que a quantidade do aviso for diferente da que ela mostra.
+
 ## 6.15.58
 
 - Administrador: aviso de usuários aguardando liberação, com a quantidade, no canto direito da barra do alto e no lado direito do item Ajustes (menu lateral e Início); tocar no aviso da barra abre a lista de cadastros pendentes. O app confere ao abrir, ao voltar para ele, ao abrir o menu, ao trocar de tela e a cada 2 minutos.

@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.58'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.59'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -13592,6 +13592,40 @@ function saveTemplatesToStorage() {
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    // 6.15.59: a lista de pendentes se redesenha sozinha, sem mexer nos cards dos usuários.
+    let acessoSitePendentesNaLista = null; // quantos a lista mostra (null: ainda não foi carregada)
+    let acessoSitePendentesLendo = false;
+    function acessoSitePintarPendentes(pendentes) {
+      acessoSitePendentesNaLista = pendentes.length;
+      pendentesPintar(pendentes.length); // o aviso acompanha a lista na hora
+      document.getElementById('acessoSitePedidosQtd').textContent = pendentes.length ? '(' + pendentes.length + ')' : '';
+      acessoSitePedidos.innerHTML = pendentes.length
+        ? pendentes.map(p =>
+          '<div class="acesso-site-item" data-pedido-id="' + acessoSiteEscapar(p.id) + '">' +
+          '<strong>' + acessoSiteEscapar(p.nome + ' ' + p.sobrenome) + '</strong> · ' + acessoSiteEscapar(p.idade) + ' anos' +
+          '<span class="hint">' + acessoSiteEscapar(p.cidadeEstado || [p.cidade, p.estado].filter(Boolean).join(', ')) + (p.congregacao ? ' · ' + acessoSiteEscapar(p.congregacao) : '') +
+          (p.telefone ? '<br>Telefone: ' + acessoSiteEscapar(p.telefone) : '') +
+          (p.comoConheceu ? '<br>Como conheceu: ' + acessoSiteEscapar(p.comoConheceu) : '') +
+          '<br>Aparelho ' + acessoSiteEscapar(p.aparelhoId) + '… · ' + estatisticasQuando(p.criadoEm) + '</span>' +
+          '<div class="button-row">' +
+          '<button type="button" class="acesso-site-aprovar" data-id="' + acessoSiteEscapar(p.id) + '">✅ Aprovar</button>' +
+          '<button type="button" class="secondary acesso-site-recusar" data-id="' + acessoSiteEscapar(p.id) + '">✖️ Recusar</button>' +
+          '</div></div>'
+        ).join('')
+        : '<p class="hint">Nenhum cadastro pendente.</p>';
+    }
+    async function acessoSiteAtualizarPendentes() {
+      const codigo = codigoAdminAtual();
+      if (!codigo || acessoSitePendentesLendo) return;
+      acessoSitePendentesLendo = true;
+      const r = await postConfig({ acao: 'acesso-site-ler', codigo });
+      acessoSitePendentesLendo = false;
+      const acesso = r.ok && r.data.acesso;
+      if (!acesso || !acesso.configurado) return;
+      if (acesso.atualizadoEm) acessoSiteStatus.textContent = 'Atualizado em ' + estatisticasQuando(acesso.atualizadoEm) + '.';
+      acessoSitePintarPendentes(Array.isArray(acesso.pendentes) ? acesso.pendentes : []);
+    }
+
     function acessoSiteRenderAdmin(acesso, aviso, opts) {
       if (!acesso || !acesso.configurado) {
         acessoSiteStatus.textContent = 'O controle de acesso ainda não está configurado no servidor (falta o Blob privado).';
@@ -13608,21 +13642,7 @@ function saveTemplatesToStorage() {
       if (Number.isFinite(emergencia) && document.activeElement !== emergenciaCampo) emergenciaCampo.value = emergencia.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       acessoSiteDemoPintar(acesso.demo); // 6.15.15
       const pendentes = Array.isArray(acesso.pendentes) ? acesso.pendentes : [];
-      pendentesPintar(pendentes.length); // 6.15.58: aprovou ou recusou, o aviso acompanha na hora
-      acessoSitePedidos.innerHTML = pendentes.length
-        ? pendentes.map(p =>
-          '<div class="acesso-site-item" data-pedido-id="' + acessoSiteEscapar(p.id) + '">' +
-          '<strong>' + acessoSiteEscapar(p.nome + ' ' + p.sobrenome) + '</strong> · ' + acessoSiteEscapar(p.idade) + ' anos' +
-          '<span class="hint">' + acessoSiteEscapar(p.cidadeEstado || [p.cidade, p.estado].filter(Boolean).join(', ')) + (p.congregacao ? ' · ' + acessoSiteEscapar(p.congregacao) : '') +
-          (p.telefone ? '<br>Telefone: ' + acessoSiteEscapar(p.telefone) : '') +
-          (p.comoConheceu ? '<br>Como conheceu: ' + acessoSiteEscapar(p.comoConheceu) : '') +
-          '<br>Aparelho ' + acessoSiteEscapar(p.aparelhoId) + '… · ' + estatisticasQuando(p.criadoEm) + '</span>' +
-          '<div class="button-row">' +
-          '<button type="button" class="acesso-site-aprovar" data-id="' + acessoSiteEscapar(p.id) + '">✅ Aprovar</button>' +
-          '<button type="button" class="secondary acesso-site-recusar" data-id="' + acessoSiteEscapar(p.id) + '">✖️ Recusar</button>' +
-          '</div></div>'
-        ).join('')
-        : '<p class="hint">Nenhum cadastro pendente.</p>';
+      acessoSitePintarPendentes(pendentes);
       // 6.14.73: dentro do usuário, cada seção é um card recolhível; as abertas continuam abertas depois do redesenho.
       const secoesAbertas = new Set(Array.from(acessoSiteAprovados.querySelectorAll('details.acesso-site-sec[open]'), s => s.closest('details.acesso-site-item').dataset.aparelho + '|' + s.dataset.sec));
       const recursosLista = Array.isArray(acesso.recursosCodigo) && acesso.recursosCodigo.length ? acesso.recursosCodigo : acessoSiteRecursosCodigo;
@@ -13754,7 +13774,6 @@ function saveTemplatesToStorage() {
       const caixaUsuarios = acessoSiteAprovados.closest('details');
       if (caixaUsuarios && opts && opts.manterAbertos) caixaUsuarios.open = true;
       // Quantidades nos títulos, o total de saldo e a busca (a partir de 6 usuários).
-      document.getElementById('acessoSitePedidosQtd').textContent = pendentes.length ? '(' + pendentes.length + ')' : '';
       document.getElementById('acessoSiteAprovadosQtd').textContent = aprovados.length ? '(' + aprovados.length + ')' : '';
       const totais = document.getElementById('acessoSiteTotais');
       const comuns = aprovados.filter(a => a.nivel !== 'admin');
@@ -13948,12 +13967,17 @@ function saveTemplatesToStorage() {
       pendentesVistoEm = Date.now();
       const r = await postConfig({ acao: 'acesso-site-pendentes', codigo });
       if (r.status === 403 || r.status === 429) { pendentesBloqueado = true; return pendentesPintar(0); }
-      if (r.ok) pendentesPintar(r.data.pendentes);
+      if (!r.ok) return;
+      pendentesPintar(r.data.pendentes);
+      if (acessoSitePendentesNaLista !== null && Number(r.data.pendentes) !== acessoSitePendentesNaLista) acessoSiteAtualizarPendentes();
     }
+    // Abrir a lista (ou tocar no aviso) lê os pedidos de novo.
+    acessoSitePedidos.closest('details').addEventListener('toggle', event => { if (event.target.open) acessoSiteAtualizarPendentes(); });
     document.getElementById('pendentesTopoBtn').addEventListener('click', () => {
       const caixa = acessoSitePedidos.closest('details');
       showScreen('ajustes', { keepScroll: true }); // já nos Ajustes, sai da tela de um usuário ou da vista só do Consumo
       openWithAncestors(caixa);
+      acessoSiteAtualizarPendentes();
       setTimeout(() => caixa.scrollIntoView({ block: 'start', behavior: 'instant' }), 150);
     });
     ['menuAbrirBtn', 'navMenuBtn'].forEach(id => document.getElementById(id).addEventListener('click', () => pendentesVerificar(10000)));
