@@ -16000,6 +16000,11 @@ body.leitura-lendo .screen-leitura .leitura-acoes .leitura-ler[data-ia-nota]::af
   display: none;
 }
 
+/* 6.15.72: o esboço ocupa a linha e a lixeira dele fica ao lado, com largura fixa. */
+.outros-base-linha { display: flex; align-items: stretch; gap: 6px; min-width: 0; }
+.outros-base-linha > .outros-base-item { flex: 1 1 auto; min-width: 0; }
+#outrosBaseLista .outros-base-apagar { flex: 0 0 44px; width: 44px; min-width: 0; height: auto; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 1.1rem; }
+
 .outros-base-item {
   display: flex;
   align-items: flex-start;
@@ -17037,7 +17042,7 @@ button:is(#sv#sv, #anotacoesGravarBtn, #undoTopBtn, #undoBtn, .anot-grav-aviso, 
 :is(#sv#sv, .historico-cat, .publico-presidente-texto, .transcricao-area, .biblia-resumo-caixa) { background: var(--card); background-image: none; }
 /* Texto legível nos dois temas para os botões que tinham fundo amarelo ou laranja próprio. */
 :is(#sv#sv, .screen-reunioes button.secondary:not(.ai-study-load), .ai-week-today) { color: var(--text); border: 1px solid var(--sv-cinza-bd); }
-:is(#sv#sv, #tesourosCarregarBtn, #discursoCarregarBtn, #outrosBaseImportarBtn, #outrosBaseApagarBtn, #outrosPesquisarBtn, #outrosCarregarBtn, #outrosLimparBtn, #campoSugerirBtn, #campoRefazerBtn, .screen-reunioes .ai-study-load:not([id])) { color: var(--sv-lar-tx); border: 1px solid var(--sv-lar-bd); }
+:is(#sv#sv, #tesourosCarregarBtn, #discursoCarregarBtn, #outrosBaseImportarBtn, #outrosPesquisarBtn, #outrosCarregarBtn, #outrosLimparBtn, #campoSugerirBtn, #campoRefazerBtn, .screen-reunioes .ai-study-load:not([id])) { color: var(--sv-lar-tx); border: 1px solid var(--sv-lar-bd); }
 
 /* 6.10.54: o olho só de linhas em todos os botões de ver/mostrar (sem o emoji realista) */
 .icone-olho { vertical-align: -3px; flex: 0 0 auto; }
@@ -17078,12 +17083,12 @@ button:is(#sv#sv, #anotacoesGravarBtn, #undoTopBtn, #undoBtn, .anot-grav-aviso, 
   #clearTopBtn, #clearBtn, .ia-extra-limpar, #publicoLimparBtn, #outrosLimparBtn, #clearCustomSymbolsBtn, #leituraLimparBtn, #leituraBuscaLimpar,
   #transcricaoArquivoLimparBtn, #transcricaoGravDescartarBtn, #transcricaoTipoLimparBtn, #transcricaoDadosLimparBtn, #transcricaoDocsLimparBtn,
   #pesquisaRefLimparBtn, #pesquisaLimparBtn, .anotacoes-lixeira, .limpar-btn, .danger, .bk-danger, .historico-apagar, .tr-lista-descartar,
-  [id^="acessoApagar"], #historicoLimparBtn, #gravacoesApagarTodasBtn, #memoriaApagarTudoBtn, #outrosBaseApagarBtn),
+  [id^="acessoApagar"], #historicoLimparBtn, #gravacoesApagarTodasBtn, #memoriaApagarTudoBtn, .outros-base-apagar),
 :is(#sv#sv#sv, #tdIaLimparBtn, #anotacoesBibliaLimpar, #anotacoesLimparBtn, #anotacoesGravDescartarBtn, #anotacoesGravDescartar2Btn, #anotacoesRespLimpar,
   #clearTopBtn, #clearBtn, .ia-extra-limpar, #publicoLimparBtn, #outrosLimparBtn, #clearCustomSymbolsBtn, #leituraLimparBtn, #leituraBuscaLimpar,
   #transcricaoArquivoLimparBtn, #transcricaoGravDescartarBtn, #transcricaoTipoLimparBtn, #transcricaoDadosLimparBtn, #transcricaoDocsLimparBtn,
   #pesquisaRefLimparBtn, #pesquisaLimparBtn, .anotacoes-lixeira, .limpar-btn, .danger, .bk-danger, .historico-apagar, .tr-lista-descartar,
-  [id^="acessoApagar"], #historicoLimparBtn, #gravacoesApagarTodasBtn, #memoriaApagarTudoBtn, #outrosBaseApagarBtn):hover:not(:disabled) {
+  [id^="acessoApagar"], #historicoLimparBtn, #gravacoesApagarTodasBtn, #memoriaApagarTudoBtn, .outros-base-apagar):hover:not(:disabled) {
   background: var(--rv-bg); background-image: none; color: var(--rv-tx); border: 1px solid var(--rv-bd);
 }
 

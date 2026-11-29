@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.71'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.72'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -21576,7 +21576,18 @@ function saveTemplatesToStorage() {
           texto.appendChild(meta);
         }
         rotulo.append(radio, texto);
-        outrosBaseLista.appendChild(rotulo);
+        // 6.15.72: cada esboço importado tem a sua lixeira, esteja ele em uso ou não.
+        const linha = document.createElement('div');
+        linha.className = 'outros-base-linha';
+        const apagar = document.createElement('button');
+        apagar.type = 'button';
+        apagar.className = 'secondary outros-base-apagar';
+        apagar.textContent = '🗑️';
+        apagar.title = 'Apagar este esboço importado';
+        apagar.setAttribute('aria-label', 'Apagar o esboço importado "' + o.titulo + '"');
+        apagar.addEventListener('click', () => outrosBaseApagar(o.id));
+        linha.append(rotulo, apagar);
+        outrosBaseLista.appendChild(linha);
       });
       const info = document.getElementById('outrosBaseInfo');
       info.textContent = '';
@@ -21590,7 +21601,6 @@ function saveTemplatesToStorage() {
         linhas.forEach((linha, i) => { if (i) info.appendChild(document.createElement('br')); info.append(linha); });
       }
       document.getElementById('outrosBaseVerBtn').hidden = !atual; // "Ver o esboço original" só com um esboço importado escolhido
-      document.getElementById('outrosBaseApagarBtn').hidden = !atual;
       outrosCamposEl.minutos.disabled = Boolean(atual);
       const rotuloTempo = document.getElementById('outrosMinutosRotulo');
       rotuloTempo.textContent = atual ? 'Tempo do discurso (definido pelo esboço da organização)' : 'Tempo do discurso (minutos) ';
@@ -21681,15 +21691,18 @@ function saveTemplatesToStorage() {
       visorAbrir('Esboço importado', document.getElementById('outrosBaseVerBtn'));
       visorMostrar({ ...atual.esboco, arquivo: atual.esboco.arquivo || atual.arquivo || '' });
     });
-    document.getElementById('outrosBaseApagarBtn').addEventListener('click', async () => {
-      const atual = outrosBaseAtual();
-      if (!atual) return;
-      if (!(await askConfirm('Apagar o esboço importado "' + atual.titulo + '" deste aparelho? Não dá para desfazer (é só importar o arquivo de novo).', 'Apagar esboço importado'))) return;
-      outrosBases = outrosBases.filter(b => b.id !== atual.id);
+    async function outrosBaseApagar(id) {
+      const base = outrosBases.find(b => b.id === id);
+      if (!base) return;
+      if (aiBusy && aiStatusKind === 'outros') return outrosBaseDizer('⏳ Aguarde a IA terminar antes de apagar um esboço.', true);
+      if (!(await askConfirm('Apagar o esboço importado "' + outrosTituloLimpo(base) + '" deste aparelho? Não dá para desfazer (é só importar o arquivo de novo).', 'Apagar esboço importado', { ok: '🗑️ Apagar', cancel: 'Cancelar' }))) return;
+      const emUso = id === outrosBaseId;
+      outrosBases = outrosBases.filter(b => b.id !== id);
       outrosBaseGuardar();
-      outrosBaseEscolher(outrosBases.length ? outrosBases[0].id : ''); // apagado, passa a valer o próximo importado (se houver)
+      // Apagado o que estava em uso, nenhum fica escolhido (o tema, a ideia e o tempo que vieram dele saem junto).
+      if (emUso) outrosBaseEscolher(''); else outrosBaseMostrar();
       outrosBaseDizer('Esboço importado apagado deste aparelho.', false);
-    });
+    }
     outrosBaseMostrar();
 
     document.getElementById('outrosLimparBtn').addEventListener('click', async () => {

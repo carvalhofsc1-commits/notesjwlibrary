@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.72
+
+- Esboço da associação: cada esboço importado tem agora a sua lixeira 🗑️ ao lado, para apagar mesmo o que não está em uso (pede confirmação). Substitui o botão "Apagar este esboço importado", que só aparecia com um esboço escolhido. Apagado o que estava em uso, nenhum outro é escolhido sozinho.
+
 ## 6.15.71
 
 - Outros esboços: agora são três opções principais: "✍️ Revisar um esboço próprio", "🏛️ Esboço da associação" (com o esboço fornecido pela organização, obrigatório) e "💡 Esboço novo, do zero" (a partir de um tema ou de uma ideia). Cada preparação guarda os seus campos em separado.
