@@ -3983,7 +3983,7 @@
     const IA_NOTA_BOTOES = {
       familiaGerarBtn: 'familia', aiSuggestBtn: 'geral', aiSentinelaBtn: 'geral', aiStudyBtn: 'geral', aiStudyQuestionsBtn: 'esbocos', tdGerarBtn: 'esbocos',
       joiasResponderBtn: 'geral', bibliaResumirBtn: 'esbocos', ebcResponderBtn: 'geral', consideracaoResponderBtn: 'geral', nvcResponderBtn: 'geral', ebcDirPerguntasBtn: 'esbocos',
-      tesourosEsbocoBtn: 'esbocos', discursoEsbocoBtn: 'esbocos', publicoEsbocoBtn: 'esbocos', outrosEsbocoBtn: 'esbocos', campoEsbocoBtn: 'esbocos',
+      tesourosEsbocoBtn: 'esbocos', discursoEsbocoBtn: 'esbocos', publicoEsbocoBtn: 'esbocos', outrosEsbocoBtn: 'esbocos', campoEsbocoBtn: 'esbocos', revisaoBtn: 'esbocos',
       transcricaoCorrigirBtn: 'geral', transcricaoResumirBtn: 'geral',
       transcricaoIniciarBtn: '=Reconhecimento de voz: Google Chirp 3' // texto fixo (a transcrição é do Google, não da IA de texto); o botão Ler é preenchido por vozInfoMostrar
     };
@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.68'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.69'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -9834,7 +9834,7 @@
     const REPORT_EMAIL = 'carvalhofsc1@gmail.com'; // o mesmo contato da página Sobre
     const MSG_SEM_CONSENTIMENTO = 'Para usar a IA e a leitura em voz alta é preciso concordar com o envio do texto. Toque no botão de novo quando quiser concordar.';
     // As tarefas do servidor que usam a IA (as outras só leem o wol.jw.org ou a Bíblia e não precisam da concordância).
-    const IA_TAREFAS = new Set(['pesquisa-coletar', 'pesquisa', 'pesquisa-video', 'pesquisa-videos', 'adoracao-familia', 'anotacoes-formatar','estudo', 'estudo-lista', 'estudo-perguntas', 'texto-diario-comentarios', 'ebc', 'consideracao', 'nvc', 'nvc-transcricao', 'ebc-dirigente', 'tesouros', 'publico', 'publico-importar', 'publico-canticos', 'outros', 'campo', 'campo-assuntos', 'discurso', 'joias', 'leitura-biblia', 'sentinela']);
+    const IA_TAREFAS = new Set(['pesquisa-coletar', 'pesquisa', 'pesquisa-video', 'pesquisa-videos', 'adoracao-familia', 'anotacoes-formatar','estudo', 'estudo-lista', 'estudo-perguntas', 'texto-diario-comentarios', 'ebc', 'consideracao', 'nvc', 'nvc-transcricao', 'ebc-dirigente', 'tesouros', 'publico', 'publico-importar', 'publico-canticos', 'outros', 'outros-revisar', 'campo', 'campo-assuntos', 'discurso', 'joias', 'leitura-biblia', 'sentinela']);
     let consentimentoIaSessao = false; // vale só até fechar o app quando o aparelho não deixa gravar a escolha
     let consentimentoIaEmCurso = null;
 
@@ -15970,6 +15970,7 @@ function saveTemplatesToStorage() {
         document.getElementById('tesourosCarregarBtn'), document.getElementById('tesourosEsbocoBtn'),
         document.getElementById('discursoCarregarBtn'), document.getElementById('discursoEsbocoBtn'), document.getElementById('publicoEsbocoBtn'), document.getElementById('publicoImportarBtn'), document.getElementById('publicoCanticoBtn'),
         document.getElementById('outrosCarregarBtn'), document.getElementById('outrosEsbocoBtn'), document.getElementById('outrosPesquisarBtn'),
+        document.getElementById('revisaoBtn'), document.getElementById('revisaoImportarBtn'),
         document.getElementById('campoEsbocoBtn'), document.getElementById('campoSugerirBtn'), document.getElementById('campoRefazerBtn'), document.getElementById('campoCapaBtn'),
         document.getElementById('joiasCarregarBtn'), document.getElementById('joiasResponderBtn'), document.getElementById('apostilaImgCarregarBtn'),
         document.getElementById('bibliaResumirBtn'),
@@ -17741,7 +17742,7 @@ function saveTemplatesToStorage() {
     // Pedidos demorados (esboços e Preparar para dirigir): vão com um id aleatório; o servidor guarda a resposta por algumas horas. Se a conexão
     // cair no meio (no iPhone, ao sair do app ou bloquear a tela), o app busca o resultado com esse id assim que volta (api/_pedidos.mjs).
     // No iPhone a conexão é cortada por volta de 60 s: toda tarefa que passa disso precisa estar aqui (e na lista do servidor que guarda o resultado).
-    const TAREFAS_LONGAS = new Set(['pesquisa', 'pesquisa-video', 'adoracao-familia', 'tesouros', 'discurso', 'publico', 'publico-importar', 'outros', 'campo', 'estudo-perguntas', 'ebc-dirigente', 'estudo-recap', 'leitura-biblia', 'texto-diario-comentarios']);
+    const TAREFAS_LONGAS = new Set(['pesquisa', 'pesquisa-video', 'adoracao-familia', 'tesouros', 'discurso', 'publico', 'publico-importar', 'outros', 'outros-revisar', 'campo', 'estudo-perguntas', 'ebc-dirigente', 'estudo-recap', 'leitura-biblia', 'texto-diario-comentarios']);
     const novoPedidoId = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
     const esperar = ms => new Promise(ok => setTimeout(ok, ms));
     // O resultado fica guardado no servidor por até 6 horas: com o app fora da tela (tela bloqueada, outro app) a busca ESPERA a pessoa voltar,
@@ -20360,7 +20361,41 @@ function saveTemplatesToStorage() {
     // O arquivo é lido aqui mesmo. Do Word saem também as marcas que costumam indicar os textos que o orador vai ler: **negrito**,
     // [grifo] (realce), [sublinhado] e [cor] (letra colorida), além dos recuos e dos itens de lista; do PDF, o negrito e os títulos.
     // A IA (api: publico-importar) passa o esboço para o formato do app sem reescrever e marca as leituras; o esboço fica ligado ao tema.
-    async function esbocoTextoDoDocx(buffer) {
+    // 6.15.69: a numeração automática das listas do Word (word/numbering.xml), para a revisão de um esboço próprio manter "1.", "a)"…
+    async function esbocoNumeracaoDoDocx(zip, W) {
+      const parte = zip.file('word/numbering.xml');
+      if (!parte) return () => '';
+      const xml = new DOMParser().parseFromString((await parte.async('string')).replace(/^﻿/, ''), 'application/xml');
+      const val = el => (el ? el.getAttributeNS(W, 'val') || el.getAttribute('w:val') || '' : '');
+      const um = (no, nome) => no.getElementsByTagNameNS(W, nome)[0] || null;
+      const id = (el, nome) => el.getAttributeNS(W, nome) || el.getAttribute('w:' + nome) || '';
+      const modelos = new Map();
+      for (const a of xml.getElementsByTagNameNS(W, 'abstractNum')) {
+        const niveis = new Map();
+        for (const l of a.getElementsByTagNameNS(W, 'lvl')) niveis.set(id(l, 'ilvl'), { formato: val(um(l, 'numFmt')), inicio: Number(val(um(l, 'start'))) || 1 });
+        modelos.set(id(a, 'abstractNumId'), niveis);
+      }
+      const listas = new Map();
+      for (const n of xml.getElementsByTagNameNS(W, 'num')) listas.set(id(n, 'numId'), val(um(n, 'abstractNumId')));
+      const contas = new Map();
+      const romano = n => [[40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']].reduce(([s, r], [v, t]) => { while (r >= v) { s += t; r -= v; } return [s, r]; }, ['', n])[0];
+      return (numId, nivel) => {
+        const niveis = modelos.get(listas.get(numId));
+        const l = niveis && niveis.get(String(nivel));
+        if (!l) return '';
+        const conta = contas.get(numId) || [];
+        conta[nivel] = conta[nivel] === undefined ? l.inicio : conta[nivel] + 1;
+        conta.length = nivel + 1;
+        contas.set(numId, conta);
+        const n = conta[nivel];
+        const letra = String.fromCharCode(97 + ((n - 1) % 26));
+        const formas = { decimal: n + '. ', lowerLetter: letra + ') ', upperLetter: letra.toUpperCase() + '. ', lowerRoman: romano(n) + ') ', upperRoman: romano(n).toUpperCase() + '. ' };
+        return formas[l.formato] || '';
+      };
+    }
+
+    // rico (6.15.69, revisão de esboço próprio): as marcas do app (**negrito**, __itálico__, ==grifo==), as linhas em branco e a numeração.
+    async function esbocoTextoDoDocx(buffer, rico) {
       await loadScriptOnce(BACKUP_LIBS.jszip).catch(() => { throw new Error('Sem conexão para carregar o leitor de Word. Confira a internet e tente de novo.'); });
       let zip;
       try { zip = await window.JSZip.loadAsync(buffer); } catch (e) { throw new Error('Não consegui abrir este arquivo: ele não parece um documento do Word (.docx).'); }
@@ -20372,6 +20407,7 @@ function saveTemplatesToStorage() {
       const filho = (no, nome) => (no ? [...no.childNodes].find(n => n.nodeType === 1 && n.localName === nome) : null) || null;
       const valor = (el, nome = 'val') => (el ? el.getAttributeNS(W, nome) || el.getAttribute('w:' + nome) || '' : '');
       const ligado = el => Boolean(el) && !['0', 'false', 'none'].includes(valor(el));
+      const numeracao = rico ? await esbocoNumeracaoDoDocx(zip, W) : null;
       const linhas = [];
       for (const p of doc.getElementsByTagNameNS(W, 'p')) {
         const pPr = filho(p, 'pPr');
@@ -20395,9 +20431,10 @@ function saveTemplatesToStorage() {
               const fundo = valor(sombra, 'fill').toLowerCase();
               const fmt = {
                 b: ligado(filho(rPr, 'b')),
-                u: ligado(filho(rPr, 'u')),
+                i: Boolean(rico) && ligado(filho(rPr, 'i')),
+                u: !rico && ligado(filho(rPr, 'u')),
                 g: (Boolean(realce) && valor(realce) !== 'none') || (Boolean(fundo) && !['auto', 'ffffff', '000000'].includes(fundo)),
-                c: Boolean(cor) && !['auto', '000000', '000'].includes(cor),
+                c: !rico && Boolean(cor) && !['auto', '000000', '000'].includes(cor),
               };
               let texto = '';
               for (const parte of el.childNodes) {
@@ -20408,7 +20445,7 @@ function saveTemplatesToStorage() {
               }
               if (!texto) continue;
               const ultimo = pedacos[pedacos.length - 1];
-              if (ultimo && ultimo.b === fmt.b && ultimo.u === fmt.u && ultimo.g === fmt.g && ultimo.c === fmt.c) ultimo.texto += texto;
+              if (ultimo && ultimo.b === fmt.b && ultimo.i === fmt.i && ultimo.u === fmt.u && ultimo.g === fmt.g && ultimo.c === fmt.c) ultimo.texto += texto;
               else pedacos.push({ ...fmt, texto });
             } else if (!['pPr', 'rPr', 'del', 'p'].includes(el.localName)) percorrer(el);
           }
@@ -20419,19 +20456,24 @@ function saveTemplatesToStorage() {
           const [, antes, meio, depois] = pd.texto.match(/^(\s*)([\s\S]*?)(\s*)$/);
           let t = meio;
           if (pd.b) t = '**' + t + '**';
+          if (pd.i) t = '__' + t + '__';
           if (pd.c) t = '[cor]' + t + '[/cor]';
           if (pd.u) t = '[sublinhado]' + t + '[/sublinhado]';
-          if (pd.g) t = '[grifo]' + t + '[/grifo]';
+          if (pd.g) t = rico ? '==' + t + '==' : '[grifo]' + t + '[/grifo]';
           return antes + t + depois;
         }).join('').replace(/\s+/g, ' ').trim();
-        if (corpo) linhas.push('  '.repeat(nivel) + (numPr ? '• ' : '') + corpo);
+        if (rico) {
+          const marcador = numPr && corpo ? numeracao(valor(filho(numPr, 'numId')), nivel) || '• ' : '';
+          linhas.push(corpo ? '    '.repeat(nivel) + marcador + ricoMarcado(ricoLetras(corpo)) : '');
+        } else if (corpo) linhas.push('  '.repeat(nivel) + (numPr ? '• ' : '') + corpo);
       }
       // As imagens do documento (word/media), para as gravuras do esboço (os formatos de desenho do Word, como .emf e .wmf, ficam de fora).
       const imagens = [];
       for (const arquivo of zip.file(/^word\/media\/.+\.(png|jpe?g|gif|bmp|webp)$/i)) {
         try { imagens.push(await arquivo.async('blob')); } catch (e) { /* imagem ilegível */ }
       }
-      return { texto: linhas.join('\n'), imagens };
+      const juntas = linhas.join('\n');
+      return { texto: rico ? juntas.replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '') : juntas, imagens };
     }
 
     // As imagens de um PDF (as gravuras que o orador pôs no esboço): o pdf.js entrega cada uma com os pixels ou como bitmap; viram JPEG.
@@ -21572,6 +21614,221 @@ function saveTemplatesToStorage() {
       aiStatusKind = 'outros';
       setAiStatus('', false);
     });
+
+    // ---------- Revisar um esboço próprio (6.15.69) ----------
+    // Um esboço feito pelo orador (ou por outra pessoa), sem base num esboço da organização: importado (Word ou PDF) ou colado, vai à IA para
+    // uma de três revisões (gramatical, com pequenas melhorias ou profunda). Os dois quadros mostram a formatação de verdade (sem letras
+    // Unicode); o resultado fica salvo em Pesquisas salvas → Esboços. O que está nos campos é guardado neste aparelho.
+    const REVISAO_KEY = 'jwLibraryNoteAplicarRevisaoV1';
+    const revisaoEl = id => document.getElementById(id);
+    const revisaoBox = revisaoEl('revisaoBox');
+    const revisaoTexto = revisaoEl('revisaoTexto');
+    const revisaoSaida = revisaoEl('revisaoSaida');
+    const revisaoInstrucoes = revisaoEl('revisaoInstrucoes');
+    const revisaoArquivo = revisaoEl('revisaoArquivo');
+    editorRico(revisaoTexto);
+    editorRico(revisaoSaida);
+    const REVISAO_NOMES = { gramatical: 'revisão gramatical', melhorias: 'com pequenas melhorias', profunda: 'revisão profunda' };
+    // O que se sabe do resultado mostrado: o arquivo de origem, o nível, as mudanças e a pesquisa salva dele.
+    let revisaoDados = { arquivo: '', nivel: '', mudancas: [], resumo: '', id: '' };
+    const revisaoNivel = () => (document.querySelector('input[name="revisaoNivel"]:checked') || {}).value || 'gramatical';
+    function revisaoDizer(texto, erro) {
+      const el = revisaoEl('revisaoStatus');
+      el.textContent = texto;
+      el.classList.toggle('erro', Boolean(erro));
+    }
+    function revisaoGuardar() {
+      safeSetItem(REVISAO_KEY, JSON.stringify({ ...revisaoDados, texto: revisaoTexto.value, saida: revisaoSaida.value, nivelEscolhido: revisaoNivel(), instrucoes: revisaoInstrucoes.value }));
+    }
+    const revisaoSalva = () => historicoLer().find(i => i.id === revisaoDados.id);
+    function revisaoBotoes() {
+      revisaoEl('revisaoInstrucoesAviso').hidden = revisaoNivel() !== 'gramatical';
+      const item = revisaoDados.id ? revisaoSalva() : null;
+      const guardado = item ? item.textoEditado || (item.partes && item.partes[0] ? item.partes[0].texto : '') : '';
+      revisaoEl('revisaoSalvarBtn').disabled = !revisaoSaida.value.trim() || (Boolean(item) && guardado === revisaoSaida.value);
+    }
+    function revisaoMostrarResultado() {
+      const tem = Boolean(revisaoSaida.value.trim());
+      revisaoEl('revisaoResultado').hidden = !tem;
+      if (tem) {
+        revisaoEl('revisaoTitulo').textContent = '✅ Esboço revisado' + (REVISAO_NOMES[revisaoDados.nivel] ? ' · ' + REVISAO_NOMES[revisaoDados.nivel] : '');
+        const mudancas = revisaoDados.mudancas || [];
+        revisaoEl('revisaoMudancasResumo').textContent = '📋 O que mudou (' + mudancas.length + ')';
+        const lista = revisaoEl('revisaoMudancas');
+        lista.textContent = '';
+        const linha = (classe, texto) => { const p = document.createElement('p'); p.className = classe; p.textContent = texto; return p; };
+        if (revisaoDados.resumo) lista.appendChild(linha('revisao-resumo', revisaoDados.resumo));
+        mudancas.forEach(m => {
+          const item = document.createElement('div');
+          item.className = 'revisao-mudanca';
+          if (m.antes) item.appendChild(linha('revisao-antes', 'Antes: ' + m.antes));
+          if (m.depois) item.appendChild(linha('revisao-depois', (m.antes ? 'Depois: ' : 'Linha nova: ') + m.depois));
+          if (m.motivo) item.appendChild(linha('revisao-motivo', m.motivo));
+          lista.appendChild(item);
+        });
+        if (!mudancas.length && !revisaoDados.resumo) lista.appendChild(linha('revisao-resumo', 'Nada precisou mudar.'));
+      }
+      revisaoBotoes();
+    }
+    function revisaoSemResultado() {
+      revisaoSaida.value = '';
+      revisaoDados = { arquivo: revisaoDados.arquivo, nivel: '', mudancas: [], resumo: '', id: '' };
+      revisaoMostrarResultado();
+    }
+    // O nome do esboço: o do arquivo importado ou a primeira linha do texto.
+    function revisaoNome() {
+      const primeira = ricoPlano(revisaoTexto.value || revisaoSaida.value).split('\n').map(l => l.trim()).find(Boolean) || '';
+      const nome = (revisaoDados.arquivo || '').replace(/\.(docx|pdf)$/i, '') || primeira;
+      return nome.replace(/\s+/g, ' ').trim().slice(0, 80) || 'Esboço';
+    }
+
+    revisaoEl('revisaoImportarBtn').addEventListener('click', () => revisaoArquivo.click());
+    revisaoArquivo.addEventListener('change', async event => {
+      const arquivo = event.target.files && event.target.files[0];
+      event.target.value = ''; // permite escolher o mesmo arquivo de novo
+      if (!arquivo) return;
+      const pdf = /\.pdf$/i.test(arquivo.name) || arquivo.type === 'application/pdf';
+      if (!pdf && !/\.docx$/i.test(arquivo.name)) return revisaoDizer('Escolha um arquivo do Word (.docx) ou PDF.', true);
+      if (revisaoTexto.value.trim() && !(await askConfirm('Trocar o texto que está em "Esboço a revisar" pelo do arquivo "' + arquivo.name + '"?', 'Importar esboço', { ok: '📥 Trocar', cancel: 'Cancelar' }))) return;
+      revisaoDizer('Lendo o arquivo ' + arquivo.name + '…', false);
+      let texto = '';
+      try {
+        const buffer = await arquivo.arrayBuffer();
+        texto = pdf
+          ? (await leituraLerPdf(buffer)).paragrafos.map(p => p.replace(/^#\s+(.*)$/, (tudo, t) => '**' + t.replace(/\*\*/g, '') + '**')).join('\n')
+          : (await esbocoTextoDoDocx(buffer, true)).texto;
+      } catch (e) {
+        return revisaoDizer((e && e.message) || 'Não consegui ler o arquivo.', true);
+      }
+      if (texto.replace(/\s/g, '').length < 60) return revisaoDizer('O arquivo tem pouco texto (ou é uma imagem escaneada, que o app não lê). Confira o arquivo.', true);
+      revisaoTexto.value = texto;
+      revisaoDados.arquivo = arquivo.name;
+      revisaoSemResultado();
+      revisaoGuardar();
+      revisaoDizer('✅ "' + arquivo.name + '" importado. Confira o texto, escolha a revisão e toque em ✨.' + (pdf ? ' Em PDF a disposição das linhas pode mudar; o Word (.docx) preserva melhor.' : ''), false);
+    });
+
+    async function revisaoPedir() {
+      if (aiBusy) return revisaoDizer('⏳ Aguarde: a IA ainda está trabalhando no pedido anterior.', false);
+      const acesso = dirigenteAccessError();
+      if (acesso) return revisaoDizer(acesso, true);
+      const texto = ricoSemJwl(revisaoTexto.value).trim();
+      if (texto.length < 80) return revisaoDizer('Importe ou cole o esboço antes de pedir a revisão.', true);
+      if (texto.length > 30000) return revisaoDizer('O esboço é grande demais para revisar de uma vez (limite de 30.000 caracteres). Revise por partes.', true);
+      const nivel = revisaoNivel();
+      aiStatusKind = 'outros';
+      aiBusy = true;
+      setAiLoading(true, revisaoEl('revisaoBtn'));
+      revisaoDizer('A IA está revisando o esboço…', false);
+      try {
+        const result = await postStudy({ tarefa: 'outros-revisar', codigoDirigente: codigoDirigenteSalvo(), texto, nivel, instrucoes: revisaoInstrucoes.value.trim() }, IA_ESPERA_MS);
+        if (!result.ok) {
+          if (await dirigenteRecusado(result)) return revisaoDizer('', false);
+          return revisaoDizer(studyFailureMessage(result, 'Não consegui revisar o esboço agora.'), true);
+        }
+        const dados = result.data;
+        if (!dados.texto) return revisaoDizer(dados.erro || 'A IA não devolveu a revisão. Tente de novo.', true);
+        revisaoSaida.value = dados.texto;
+        revisaoDados = { arquivo: revisaoDados.arquivo, nivel, mudancas: Array.isArray(dados.mudancas) ? dados.mudancas : [], resumo: dados.resumo || '', id: '' };
+        const item = historicoSalvar({ tipo: 'esboco', titulo: '📝 Esboço revisado (' + REVISAO_NOMES[nivel] + ') - ' + revisaoNome(), partes: [{ paragrafos: 'Esboço', texto: revisaoSaida.value }], revisao: { nivel, mudancas: revisaoDados.mudancas, resumo: revisaoDados.resumo, arquivo: revisaoDados.arquivo }, ligar: false });
+        if (item) revisaoDados.id = item.id;
+        revisaoMostrarResultado();
+        revisaoGuardar();
+        const rodape = dados.rodapeIa && dados.rodapeIa.modelo ? ' (' + dados.rodapeIa.modelo + ', ' + tempoMmSs(Math.max(0, Number(dados.rodapeIa.segundos) || 0)) + ')' : '';
+        revisaoDizer('✅ Revisão pronta, logo abaixo' + rodape + (item ? ' e salva em Pesquisas salvas → Esboços.' : '.') + (Array.isArray(dados.avisos) && dados.avisos.length ? ' ⚠️ ' + dados.avisos.join(' ') : ''), false);
+        revisaoEl('revisaoResultado').scrollIntoView({ block: 'start', behavior: 'smooth' });
+      } catch (e) {
+        revisaoDizer(e && e.name === 'AbortError' ? 'A IA demorou demais. Tente de novo.' : 'Falha de conexão ao consultar a IA.', true);
+      } finally {
+        aiBusy = false;
+        setAiLoading(false);
+      }
+    }
+    revisaoEl('revisaoBtn').addEventListener('click', revisaoPedir);
+
+    revisaoEl('revisaoSalvarBtn').addEventListener('click', () => {
+      if (!revisaoSaida.value.trim()) return;
+      const lista = historicoLer();
+      const item = lista.find(i => i.id === revisaoDados.id);
+      if (item) {
+        if (item.partes && item.partes[0] && item.partes[0].texto === revisaoSaida.value) { delete item.textoEditado; delete item.editadoEm; }
+        else { item.textoEditado = revisaoSaida.value; item.editadoEm = new Date().toISOString(); }
+        historicoGravar(lista);
+        historicoRender();
+      } else { // a pesquisa salva foi apagada: guarda de novo
+        const novo = historicoSalvar({ tipo: 'esboco', titulo: '📝 Esboço revisado - ' + revisaoNome(), partes: [{ paragrafos: 'Esboço', texto: revisaoSaida.value }], revisao: { nivel: revisaoDados.nivel, mudancas: revisaoDados.mudancas, resumo: revisaoDados.resumo, arquivo: revisaoDados.arquivo }, ligar: false });
+        if (novo) revisaoDados.id = novo.id;
+      }
+      revisaoGuardar();
+      revisaoBotoes();
+      revisaoDizer('✅ Alterações salvas em Pesquisas salvas → Esboços.', false);
+    });
+    revisaoEl('revisaoCopiarBtn').addEventListener('click', async () => {
+      try { await ricoCopiar(revisaoSaida.value); revisaoDizer('✅ Esboço copiado.', false); }
+      catch (e) { revisaoDizer('Não consegui copiar. Selecione o texto e copie.', true); }
+    });
+    revisaoEl('revisaoWordBtn').addEventListener('click', async () => {
+      const botao = revisaoEl('revisaoWordBtn');
+      botao.disabled = true;
+      try {
+        await loadScriptOnce(BACKUP_LIBS.jszip);
+        const nome = 'Esboço - ' + (revisaoNome().replace(DOCX_EMOJI, ' ').replace(/[\\/:*?"<>|“”‘’]/g, '').replace(/\s+/g, ' ').trim() || 'revisado') + '.docx';
+        const blob = await docxGerar(revisaoSaida.value, nome.replace(/\.docx$/, ''), null, 1, revisaoNome());
+        const celular = /android|iphone|ipad|ipod/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [new File([blob], nome, { type: blob.type })] });
+        revisaoDizer(await docxEntregar(blob, nome, celular), false);
+      } catch (e) {
+        console.warn('Word da revisão', e);
+        revisaoDizer('Não consegui gerar o Word. Confira a internet e tente de novo.', true);
+      } finally {
+        botao.disabled = false;
+      }
+    });
+    revisaoEl('revisaoLimparBtn').addEventListener('click', async () => {
+      if ((revisaoTexto.value.trim() || revisaoInstrucoes.value.trim()) && !(await askConfirm('Apagar o texto, as instruções e o resultado deste bloco? As revisões já salvas continuam em Pesquisas salvas.', 'Limpar a revisão'))) return;
+      revisaoTexto.value = '';
+      revisaoInstrucoes.value = '';
+      revisaoDados.arquivo = '';
+      document.querySelector('input[name="revisaoNivel"][value="gramatical"]').checked = true;
+      revisaoSemResultado();
+      revisaoGuardar();
+      revisaoDizer('', false);
+    });
+    revisaoTexto.addEventListener('input', revisaoGuardar);
+    revisaoInstrucoes.addEventListener('input', revisaoGuardar);
+    revisaoSaida.addEventListener('input', () => { revisaoBotoes(); revisaoGuardar(); });
+    document.querySelectorAll('input[name="revisaoNivel"]').forEach(r => r.addEventListener('change', () => { revisaoBotoes(); revisaoGuardar(); }));
+
+    // Abrir uma revisão salva (Pesquisas salvas → Esboços): volta a este bloco, não ao campo de texto principal.
+    function revisaoAbrirSalva(item) {
+      const r = item.revisao || {};
+      revisaoDados = { arquivo: r.arquivo || '', nivel: r.nivel || '', mudancas: Array.isArray(r.mudancas) ? r.mudancas : [], resumo: r.resumo || '', id: item.id };
+      revisaoSaida.value = item.textoEditado || (item.partes && item.partes[0] ? item.partes[0].texto : '');
+      revisaoMostrarResultado();
+      revisaoGuardar();
+      revisaoDizer('', false);
+      showScreen('reunioes');
+      reunioesIr('discursos');
+      document.getElementById('outrosBox').open = true;
+      revisaoBox.open = true;
+      setTimeout(() => revisaoEl('revisaoResultado').scrollIntoView({ block: 'start', behavior: 'smooth' }), 200);
+    }
+
+    revisaoBox.addEventListener('toggle', revisaoBotoes); // as pesquisas salvas carregam depois: o botão Salvar se acerta ao abrir
+    // O rascunho volta depois de o app terminar de montar (a formatação usa listas declaradas mais abaixo).
+    setTimeout(() => {
+      try {
+        const salvo = JSON.parse(localStorage.getItem(REVISAO_KEY) || 'null');
+        if (salvo) {
+          revisaoTexto.value = salvo.texto || '';
+          revisaoInstrucoes.value = salvo.instrucoes || '';
+          const marcado = document.querySelector('input[name="revisaoNivel"][value="' + (REVISAO_NOMES[salvo.nivelEscolhido] ? salvo.nivelEscolhido : 'gramatical') + '"]');
+          if (marcado) marcado.checked = true;
+          revisaoDados = { arquivo: salvo.arquivo || '', nivel: salvo.nivel || '', mudancas: Array.isArray(salvo.mudancas) ? salvo.mudancas : [], resumo: salvo.resumo || '', id: salvo.id || '' };
+          revisaoSaida.value = salvo.saida || '';
+        }
+      } catch (e) { /* sem localStorage: campos vazios */ }
+      revisaoMostrarResultado();
+    }, 0);
 
     // ---------- Joias espirituais ----------
     // O servidor lê a leitura da Bíblia da semana (no alto da apostila Vida e Ministério), os versículos de cada capítulo
@@ -23076,7 +23333,7 @@ function saveTemplatesToStorage() {
       return resultado;
     }
 
-    function historicoSalvar({ tipo, titulo, ano, numSemana, partes, esbocoJson, esbocoNumero, esbocoTitulo, importado, arquivo, refino, sub, ligar, anotId, anotModo, anotEvento, anotOrdem, gravacoes, familiaOpcoes, familiaAssunto }) {
+    function historicoSalvar({ tipo, titulo, ano, numSemana, partes, esbocoJson, esbocoNumero, esbocoTitulo, importado, arquivo, refino, sub, ligar, anotId, anotModo, anotEvento, anotOrdem, gravacoes, familiaOpcoes, familiaAssunto, revisao }) {
       const semSemana = tipo === 'nota' || tipo === 'familia';
       const item = {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -23100,6 +23357,7 @@ function saveTemplatesToStorage() {
       // Discurso público importado de um arquivo do orador (o Melhorar faz a revisão que mantém o esboço dele).
       if (importado) item.importado = true;
       if (arquivo) item.arquivo = String(arquivo).slice(0, 200);
+      if (revisao) item.revisao = revisao; // 6.15.69: revisão de um esboço próprio (abre no bloco dela, com a formatação)
       // Anotações (reunião, assembleia, congresso): cada parte de cada evento tem um identificador fixo; salvar de novo atualiza a mesma entrada.
       if (anotId) {
         item.anotId = anotId;
@@ -23493,6 +23751,11 @@ function saveTemplatesToStorage() {
           showScreen('familia');
           requestAnimationFrame(() => familiaResultadoEl.scrollIntoView({ block: 'start', behavior: 'smooth' }));
         }
+        return true;
+      }
+      // 6.15.69: a revisão de um esboço próprio abre no bloco dela (o texto leva as marcas da formatação).
+      if (item.revisao) {
+        if (!silencioso) revisaoAbrirSalva(item);
         return true;
       }
       if (aiBusy) return false;

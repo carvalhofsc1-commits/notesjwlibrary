@@ -2,6 +2,12 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.69
+
+- Outros esboços: novo bloco "📝 Revisar um esboço próprio (seu ou de outra pessoa)", para um esboço que não se baseia em esboço da organização. Importa Word (.docx) ou PDF, ou aceita o texto colado, com negrito, itálico, grifo e numeração.
+- Três revisões: gramatical (nada mais muda), com pequenas melhorias (apresentação, coerência, concordância e raciocínio) e profunda (mantém as linhas gerais e melhora argumentos, lógica, ilustrações e aplicações), com um campo de instruções adicionais para a IA.
+- O resultado vem com a lista do que mudou, pode ser editado, copiado e exportado para Word, e fica salvo em Pesquisas salvas → Esboços. As instruções da IA aparecem na tela de prompts (categoria Esboços e discursos).
+
 ## 6.15.68
 
 - Reuniões: todos os cards de Preparar para comentar (moldura roxa) e de Preparar para dirigir (moldura azul) seguem o mesmo padrão: moldura fina com o card fechado e forte com o card aberto.

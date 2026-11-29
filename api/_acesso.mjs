@@ -97,6 +97,7 @@ export const NIVEIS = {
   "outros-ler": "dirigente",
   "campo-capa": "dirigente", // a matéria de capa do jw.org para o esboço do serviço de campo (6.15.23)
   outros: "dirigente",
+  "outros-revisar": "dirigente", // revisão de um esboço próprio (6.15.69)
   "discurso-ler": "dirigente",
   discurso: "dirigente",
   // Anotações: programa da assembleia/congresso (pub-media + WOL) sem código; textos bíblicos com o de resumo

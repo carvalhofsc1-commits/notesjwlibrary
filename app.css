@@ -19487,3 +19487,31 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 #grupoComentarios#grupoComentarios details.subsection[open] { border: 3px solid #7c3aed; }
 #grupoDirigir#grupoDirigir details.subsection { border: 1px solid #60a5fa; }
 #grupoDirigir#grupoDirigir details.subsection[open] { border: 3px solid #2563eb; }
+
+/* 6.15.69: revisar um esboço próprio (card Outros esboços). */
+.revisao-box .textos-corpo > label { display: block; margin: 12px 0 4px; }
+.revisao-box .revisao-rotulo { margin: 12px 0 6px; font-weight: 700; text-align: left; }
+.revisao-box textarea { width: 100%; box-sizing: border-box; }
+.revisao-box div.rico { min-height: 140px; max-height: 60vh; overflow-y: auto; font-weight: 400; }
+.revisao-niveis { display: grid; gap: 8px; margin: 0 0 4px; }
+#revisaoBox .revisao-nivel { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 10px 12px; border: 1px solid #94a3b8; border-radius: 10px; background: var(--card); cursor: pointer; text-align: left; }
+#revisaoBox .revisao-nivel input { flex: 0 0 auto; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; }
+.revisao-nivel span { display: block; flex: 1 1 auto; min-width: 0; }
+.revisao-nivel strong { display: block; }
+.revisao-nivel small { display: block; color: var(--muted); font-size: .85rem; font-weight: 400; line-height: 1.35; }
+#revisaoBox .revisao-nivel:has(input:checked) { border: 2px solid #2563eb; padding: 9px 11px; }
+.revisao-box .ai-study-btn { width: 100%; margin-top: 12px; }
+.revisao-box > .textos-corpo > button.secondary { width: 100%; }
+#revisaoStatus { display: block; margin: 8px 0 0; }
+#revisaoStatus.erro { color: #b91c1c; }
+.revisao-resultado { margin-top: 12px; border-top: 2px solid var(--line); }
+.revisao-resultado > details { margin: 0 0 8px; }
+.revisao-mudanca { margin: 0 0 10px; padding-left: 10px; border-left: 3px solid #94a3b8; text-align: left; }
+.revisao-mudanca p, .revisao-resumo { margin: 0 0 2px; text-align: left; overflow-wrap: anywhere; }
+.revisao-antes { color: var(--muted); }
+.revisao-motivo { font-size: .85rem; font-style: italic; }
+.revisao-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.revisao-box .revisao-acoes button { flex: 1 1 40%; width: auto; margin: 0; }
+.revisao-box .revisao-acoes #revisaoSalvarBtn { flex-basis: 100%; }
+:root[data-theme="dark"] #revisaoStatus.erro { color: #fca5a5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #revisaoStatus.erro { color: #fca5a5; } }

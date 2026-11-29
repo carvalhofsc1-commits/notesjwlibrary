@@ -120,6 +120,7 @@ import { DETALHES_CIRCUNSTANCIAS_FAMILIA, familiaTemCasal, prioridadesAplicaveis
 // 6.13.05: a circunstância marcada com a descrição que ela tem para a IA (o rótulo na tela fica curto e discreto).
 const circunstanciaParaIa = (c) => (DETALHES_CIRCUNSTANCIAS_FAMILIA[c] ? `${c} (${DETALHES_CIRCUNSTANCIAS_FAMILIA[c]})` : c);
 import { lerEsboco, lerIndice, minutosDoEsboco, publicacoesDaSecao, referenciasDoPublico, s34Configurado, textoDoDiscursoPublico, textoDoEsbocoImportado, textosBiblicosDoPublico, validarEsboco } from "./_s34.mjs";
+import { MAX_TEXTO_REVISAO, MIN_TEXTO_REVISAO, NIVEIS_REVISAO, aplicarRevisaoPorLinhas, limparTextoProfundo, numerarLinhas, semMarcas, textoParaRevisar } from "./_revisaoEsboco.mjs";
 import {
   QUADROS_EBC,
   garantirTrechosEbc,
@@ -6265,6 +6266,124 @@ async function esbocoDeOutros(res, body, P) {
   }
 }
 
+// ---------- Revisar um esboço próprio (6.15.69) ----------
+// O esboço que o orador (ou outra pessoa) fez sem base num esboço da organização: revisão gramatical, com pequenas melhorias ou
+// profunda (ver api/_revisaoEsboco.mjs). Nada fica guardado no servidor.
+const SaidaRevisaoLinhas = z.object({
+  linhas: z.array(z.object({ n: z.number(), texto: z.string(), motivo: z.string() })),
+  novas: z.array(z.object({ depoisDe: z.number(), texto: z.string(), motivo: z.string() })),
+  resumo: z.string(),
+});
+const SaidaRevisaoProfunda = z.object({ texto: z.string(), mudancas: z.array(z.string()), resumo: z.string() });
+
+async function revisarEsbocoProprio(res, body, P) {
+  if (!acessoDoDirigente(res, body)) return;
+  const nivel = Object.hasOwn(NIVEIS_REVISAO, body.nivel) ? body.nivel : "";
+  if (!nivel) return erro(res, 400, "Escolha o tipo de revisão.");
+  const texto = textoParaRevisar(body.texto);
+  if (texto.length < MIN_TEXTO_REVISAO) return erro(res, 400, "O texto está curto demais para ser um esboço. Confira se importou o arquivo certo.");
+  if (texto.length > MAX_TEXTO_REVISAO) return erro(res, 413, "O esboço é grande demais para revisar de uma vez (limite de 30.000 caracteres). Revise por partes.");
+  const instrucoes = textoLongo(body.instrucoes, 2000);
+  const profunda = nivel === "profunda";
+  const inicioPedido = Date.now();
+
+  // Nas revisões que podem mexer no conteúdo, a IA recebe o texto exato dos versículos que o esboço e as instruções citam.
+  let citados = [];
+  let versiculos = [];
+  if (fontesConfiguradas()) {
+    try {
+      citados = await referenciasNoTexto(semMarcas(texto), { max: 60 });
+      if (nivel !== "gramatical") {
+        const pedidos = instrucoes ? await referenciasNoTexto(instrucoes, { max: 10, livre: true }) : [];
+        versiculos = await buscarVersiculos([...pedidos, ...citados], 40);
+      }
+    } catch (e) {
+      console.error("Revisão de esboço: versículos indisponíveis", e?.message);
+    }
+  }
+
+  const semOpcoes = { instrucao: "" };
+  const mensagem =
+    (nivel === "gramatical" ? "" : blocoOrientacao(semOpcoes, instrucoes, P)) +
+    `PEDIDO: ${NIVEIS_REVISAO[nivel]} do esboço abaixo.` +
+    (nivel === "gramatical" && instrucoes ? "\n\nOBSERVAÇÕES DO ORADOR (valem só no que for correção gramatical):\n" + instrucoes : "") +
+    (profunda ? "\n\nESBOÇO:\n" + texto : "\n\nESBOÇO (linhas numeradas):\n" + numerarLinhas(texto)) +
+    (versiculos.length ? "\n\nTEXTO DOS VERSÍCULOS CITADOS:\n" + versiculos.map((v) => `${v.referencia}: ${v.texto}`).join("\n") : "") +
+    (nivel === "gramatical" ? "" : lembreteFinal(semOpcoes, instrucoes, P));
+
+  try {
+    const client = criarClienteIa({ maxRetries: 0, timeout: TEMPO_ESBOCO_MS });
+    const resposta = await chamarIa(
+      client,
+      P,
+      { max_tokens: tetoTokensEsboco(), system: profunda ? P.sistemaRevisaoProfunda : P.sistemaRevisaoLinhas, messages: [{ role: "user", content: mensagem }] },
+      { schema: profunda ? SaidaRevisaoProfunda : SaidaRevisaoLinhas, tarefa: "outros-revisar", semPensar: nivel === "gramatical" }
+    );
+    if (resposta.stop_reason === "refusal" || !resposta.parsed_output) {
+      return erro(res, 502, resposta.stop_reason === "max_tokens"
+        ? "O esboço é longo e a IA não terminou a revisão. Revise por partes ou escolha um modelo mais rápido para os esboços em Modelos e agentes de IA."
+        : "A IA não conseguiu revisar este esboço. Tente de novo.");
+    }
+    const saida = resposta.parsed_output;
+    const limpar = (t) => semCulto(semGotica(t));
+    const avisos = [];
+    let revisado = texto;
+    let mudancas = [];
+    if (profunda) {
+      revisado = limpar(limparTextoProfundo(saida.texto));
+      if (revisado.length < texto.length * 0.4) return erro(res, 502, "A IA devolveu um esboço incompleto. Tente de novo.");
+      mudancas = (Array.isArray(saida.mudancas) ? saida.mudancas : []).map((m) => ({ antes: "", depois: "", motivo: limparTextoGerado(m, 400) })).filter((m) => m.motivo).slice(0, 40);
+    } else {
+      const aplicado = aplicarRevisaoPorLinhas(texto, saida, nivel, limpar);
+      revisado = aplicado.texto;
+      mudancas = aplicado.mudancas;
+      if (aplicado.descartadas) {
+        avisos.push(aplicado.descartadas === 1
+          ? "Uma sugestão da IA foi descartada porque mudava mais do que a gramática."
+          : `${aplicado.descartadas} sugestões da IA foram descartadas porque mudavam mais do que a gramática.`);
+      }
+    }
+    // Textos bíblicos que não estavam no original: o orador confere antes de usar.
+    if (nivel !== "gramatical" && fontesConfiguradas()) {
+      try {
+        const antes = new Set(citados);
+        const novos = (await referenciasNoTexto(semMarcas(revisado), { max: 80 })).filter((r) => !antes.has(r));
+        if (novos.length) avisos.push(`Textos bíblicos que entraram na revisão (confira antes de usar): ${novos.join("; ")}.`);
+      } catch (e) {
+        console.error("Revisão de esboço: conferência dos textos", e?.message);
+      }
+    }
+
+    const contexto = contextoDoPedido.getStore();
+    const modelo = contexto && contexto.modeloIa ? MODELOS_IA.find((m) => m.id === contexto.modeloIa) : null;
+    console.log(
+      "Revisão de esboço:",
+      JSON.stringify({
+        modelo: P.ia.modelo,
+        nivel,
+        caracteres: texto.length,
+        instrucoes: instrucoes.length,
+        mudancas: mudancas.length,
+        segundos: Math.round((Date.now() - inicioPedido) / 100) / 10,
+        entrada: resposta.usage?.input_tokens || 0,
+        saida: resposta.usage?.output_tokens || 0,
+      })
+    );
+    return res.status(200).json({
+      revisao: true,
+      nivel,
+      texto: revisado,
+      mudancas,
+      resumo: limparTextoGerado(saida.resumo, 600),
+      avisos,
+      rodapeIa: { modelo: modelo ? modelo.nome.split(":")[0] : (contexto && contexto.modeloIa) || "", segundos: Math.round((Date.now() - inicioPedido) / 1000) },
+      memoriaUsada: memoriaUsadaAgora(),
+    });
+  } catch (e) {
+    return tratarErro(e, res);
+  }
+}
+
 // ---------- Considerações para o serviço de campo (6.11.53) ----------
 // O esboço da reunião para o serviço de campo (a consideração antes de sair para pregar): de 5 a 7 minutos, ligado à pregação do dia.
 // As fontes (w24.05 com o rodízio dos parágrafos, as lições do lmd e do th, os artigos complementares e o be) vêm de _servicoCampo.mjs.
@@ -8067,6 +8186,7 @@ async function tratarPedido(req, res) {
   if (tarefa === "publico-importar") return esbocoImportadoDoPublico(res, body, P);
   if (tarefa === "publico-canticos") return canticosDoPublico(res, body, P);
   if (tarefa === "outros") return esbocoDeOutros(res, body, P);
+  if (tarefa === "outros-revisar") return revisarEsbocoProprio(res, body, P); // revisão de um esboço próprio (código dos esboços)
   if (tarefa === "campo") return esbocoDeCampo(res, body, P); // Considerações para o serviço de campo (código dos esboços)
   if (tarefa === "campo-assuntos") return sugerirAssuntosCampo(res, body, P);
   if (tarefa === "discurso") return esbocoDoDiscursoCurto(res, body, P);
