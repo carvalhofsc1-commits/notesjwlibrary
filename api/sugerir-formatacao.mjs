@@ -42,7 +42,7 @@ import {
   trechosBe,
 } from "./_servicoCampo.mjs";
 import { capaPeloLinkDoJw } from "./_wol.mjs";
-import { artigosDoTopicoDoGuia, buscarNosLivros, buscarVerbete, buscarVersiculos, versiculosDoCapitulo, fontesConfiguradas, lerCanticos, lerEnsinosBiblicos, lerPrincipios, lerTextoDoLivro, lerVerbeteCompleto, localDoTrecho, materiaDoTrecho, nomeDoLivro, siglaDoLivro, precarregarFontes, referenciaPadrao, referenciasNoTexto, resolvedorDeLivros, textoDeGruposBiblicos } from "./_fontes.mjs";
+import { artigosDoTopicoDoGuia, buscarNosLivros, buscarVerbete, buscarVersiculos, versiculosDoCapitulo, fontesConfiguradas, lerCanticos, lerEnsinosBiblicos, lerPrincipios, lerTextoDoLivro, lerVerbeteCompleto, localDoTrecho, materiaDoTrecho, nomeDoLivro, siglaDoLivro, precarregarFontes, referenciaPadrao, referenciasNoTexto, resolvedorDeLivros, textoDeGruposBiblicos, paragrafosDoS38 } from "./_fontes.mjs";
 import { JOGOS_FAMILIA, QUADROS_FAMILIA, minutosDosQuadros, quadrosDoPedido } from "./_familiaQuadros.mjs";
 import {
   JOGOS_CONFERIDOS_NA_BIBLIA,
@@ -184,6 +184,8 @@ import {
   textosBiblicosDoDiscursoCurto,
   lerProgramaPublicacao,
   listarProgramas,
+  lerMinisterio,
+  lerFontesDaDemonstracao,
 } from "./_wol.mjs";
 
 // ---------- Modelo da IA ----------
@@ -367,6 +369,7 @@ const TAREFAS_SEM_IA = new Set([
   "ebc-ler",
   "consideracao-ler",
   "nvc-ler",
+  "ministerio-ler",
   "tesouros-ler",
   "publico-lista",
   "publico-ler",
@@ -4876,6 +4879,202 @@ async function perguntasEbcDirigente(res, body, P) {
   }
 }
 
+// ---------- Faça seu melhor no ministério: as demonstrações (Preparar para dirigir, 6.15.78) ----------
+// O servidor lê a seção da apostila da semana; para uma demonstração, junta os parágrafos do S-38 daquele tipo de parte, a lição citada
+// (lmd/th, com o ponto marcado), as outras matérias e os textos bíblicos, e a IA elabora o diálogo completo ou só os pontos para ensaiar.
+// O texto dos versículos lidos é copiado da Bíblia do servidor. Código de pesquisa ou do dirigente.
+
+const PARAGRAFOS_S38_DA_MODALIDADE = { iniciando: [6, 7, 13, 14, 15], cultivando: [6, 8, 13, 14, 15], discipulos: [6, 10, 15], explicando: [6, 11, 15] };
+const NOMES_CENA = { casa: "DE CASA EM CASA", informal: "TESTEMUNHO INFORMAL", publico: "TESTEMUNHO PÚBLICO" };
+const NOMES_DUPLA = { irmas: "duas irmãs", irmaos: "dois irmãos", familia: "dois familiares" };
+const PALAVRAS_POR_MINUTO = 130; // fala natural, para a estimativa do tempo
+const PALAVRAS_PEDIDAS_POR_MINUTO = 110; // o que se pede à IA, com folga para as pausas (nenhuma parte pode passar do tempo: S-38, par. 20)
+
+const SaidaDemonstracao = z.object({
+  objetivo: z.string(),
+  cenario: z.string(),
+  falas: z.array(z.object({ quem: z.enum(["publicador", "outro"]), texto: z.string(), leitura: z.string().nullable() })),
+  pontos: z.array(z.string()),
+  textos: z.array(z.string()),
+  licao: z.string(),
+  proximaConversa: z.string().nullable(),
+  dicas: z.array(z.string()),
+});
+
+// Quem é cada um na conversa: o app mostra estes nomes antes das falas.
+export function papeisDaDemonstracao(modalidade, cena, dupla) {
+  const escolher = (feminino, masculino, neutro) => (dupla === "irmas" ? feminino : dupla === "irmaos" ? masculino : neutro);
+  const publicador = escolher("Publicadora", "Publicador", "Publicador(a)");
+  if (modalidade === "discipulos") return { publicador, outro: "Estudante" };
+  if (cena === "casa") return { publicador, outro: escolher("Moradora", "Morador", "Morador(a)") };
+  return { publicador, outro: "Pessoa" };
+}
+
+const contarPalavras = (texto) => String(texto || "").split(/\s+/).filter((p) => /[\p{L}\p{N}]/u.test(p)).length;
+
+async function lerMinisterioDaSemana(res, body) {
+  const url = urlDoEstudo({ ano: body.ano, semana: body.semana });
+  if (!url) return erro(res, 400, "Semana inválida.");
+  try {
+    const dados = await lerMinisterio(url);
+    if (!dados) return erro(res, 404, "Não encontrei a apostila dessa semana.");
+    return res.status(200).json({
+      semana: dados.semana,
+      url: dados.url,
+      partes: dados.partes.map(({ citadas, referencias, ...parte }) => ({ ...parte, citadas: citadas.map((c) => c.citacao) })),
+    });
+  } catch (e) {
+    console.error("Ministério: leitura falhou", e?.name, e?.message);
+    return erro(res, 502, "Não consegui ler a apostila no wol.jw.org agora. Tente de novo em instantes.");
+  }
+}
+
+async function prepararDemonstracao(res, body, P) {
+  const url = urlDoEstudo({ ano: body.ano, semana: body.semana });
+  const numero = Number(body.parte);
+  if (!url || !Number.isInteger(numero)) return erro(res, 400, "Semana ou parte inválida.");
+  const inicioPedido = Date.now();
+  if (fontesConfiguradas()) precarregarFontes({ biblia: true, perspicaz: false });
+
+  let dados;
+  try {
+    dados = await lerMinisterio(url);
+  } catch (e) {
+    console.error("Ministério: leitura falhou", e?.name, e?.message);
+    return erro(res, 502, "Não consegui ler a apostila no wol.jw.org agora. Tente de novo em instantes.");
+  }
+  const parte = dados && dados.partes.find((p) => p.numero === numero && p.tipo === "demonstracao");
+  if (!parte) return erro(res, 404, "Não achei essa demonstração na apostila da semana. Recarregue a matéria.");
+
+  const aceitaFamilia = parte.modalidade === "iniciando" || parte.modalidade === "explicando"; // S-38, parágrafos 7 e 11
+  const dupla = body.dupla === "irmaos" ? "irmaos" : body.dupla === "familia" && aceitaFamilia ? "familia" : "irmas";
+  const cena = Object.hasOwn(NOMES_CENA, body.cena) && parte.modalidade !== "discipulos" ? body.cena : parte.cena;
+  const formato = body.formato === "pontos" ? "pontos" : "dialogo";
+  const papeis = papeisDaDemonstracao(parte.modalidade, cena, dupla);
+  const opcoes = validarOpcoes(body.opcoes);
+  const ajuste = textoLivre(body.ajuste, MAX_AJUSTE);
+  const modo = body.modo === "nova" || body.modo === "melhorar" ? body.modo : null;
+  const anterior = modo && body.anteriores && typeof body.anteriores === "object" ? JSON.stringify(body.anteriores).slice(0, 12000) : "";
+  const minutos = parte.minutos || 4;
+
+  const fontes = await lerFontesDaDemonstracao(parte);
+  let s38 = "";
+  let versiculos = [];
+  if (fontesConfiguradas()) {
+    s38 = await paragrafosDoS38(PARAGRAFOS_S38_DA_MODALIDADE[parte.modalidade]).catch((e) => (console.error("Ministério: S-38 indisponível", e?.message), ""));
+    try {
+      versiculos = await buscarVersiculos([...parte.referencias, ...fontes.licoes.flatMap((l) => l.referencias), ...fontes.outras.flatMap((o) => o.referencias)], 14);
+    } catch (e) {
+      console.error("Ministério: versículos indisponíveis", e?.message);
+    }
+  }
+
+  const blocos = [
+    `PEDIDO: prepare a demonstração. FORMATO: ${formato === "pontos" ? "SÓ OS PONTOS (\"falas\" fica [])" : "DIÁLOGO COMPLETO (\"pontos\" fica [])"}.`,
+    `SEMANA: ${dados.semana || "(não informada)"} (apostila Vida e Ministério, seção Faça seu melhor no ministério)\n` +
+      `PARTE: ${parte.numero}. ${parte.titulo} (${minutos} min)\n` +
+      `PALAVRAS FALADAS NO MÁXIMO: ${minutos * PALAVRAS_PEDIDAS_POR_MINUTO} (somando a leitura dos textos bíblicos)\n` +
+      `INSTRUÇÃO DA APOSTILA: ${parte.instrucao}\n` +
+      `CENA: ${cena ? NOMES_CENA[cena] : parte.modalidade === "discipulos" ? "estudo bíblico em andamento" : "não indicada"}\n` +
+      `QUEM FAZ: ${NOMES_DUPLA[dupla]} ("publicador" = ${papeis.publicador}; "outro" = ${papeis.outro})`,
+  ];
+  if (s38) blocos.push(`INSTRUÇÕES PARA A REUNIÃO (S-38, parágrafos ${PARAGRAFOS_S38_DA_MODALIDADE[parte.modalidade].join(", ")}):\n${s38}`);
+  for (const l of fontes.licoes) blocos.push(`LIÇÃO INDICADA (${l.citacao}) — ${l.titulo}. O ponto indicado está marcado com ">>>":\n${l.texto}`);
+  for (const o of fontes.outras) blocos.push(`MATÉRIA CITADA (${o.citacao}) — ${o.titulo}:\n${o.texto}`);
+  if (versiculos.length) blocos.push(`TEXTOS BÍBLICOS CITADOS NAS FONTES:\n${versiculos.map((v) => `${v.referencia}: ${v.texto}`).join("\n")}`);
+
+  let mensagem = blocoOrientacao(opcoes, ajuste, P) + blocos.join("\n\n") + lembreteFinal(opcoes, ajuste, P);
+  if (anterior) {
+    mensagem += "\n\nDEMONSTRAÇÃO JÁ SUGERIDA (JSON):\n" + anterior + "\n\n" + P.frases.pedidos[modo === "nova" ? "Demonstração do ministério: outra" : "Demonstração do ministério: melhorar"];
+  }
+
+  try {
+    const client = criarClienteIa({ maxRetries: 1, timeout: tempoIa(P, 120_000) });
+    const resposta = await chamarIa(
+      client,
+      P,
+      { max_tokens: 16000 /* o raciocínio também conta aqui */, system: P.sistemaMinisterio, messages: [{ role: "user", content: mensagem }] },
+      { schema: SaidaDemonstracao, tarefa: "ministerio-demo" }
+    );
+    const saida = resposta.stop_reason === "refusal" ? null : resposta.parsed_output;
+    if (!saida) return erro(res, 502, "A IA não conseguiu preparar esta demonstração. Tente de novo.");
+
+    let falas = formato === "dialogo"
+      ? saida.falas
+          .map((f) => ({ quem: f.quem === "outro" ? "outro" : "publicador", texto: limparTextoGerado(f.texto, 900), leitura: f.leitura ? limparLinha(limparTrecho(f.leitura), 80) : "" }))
+          .filter((f) => f.texto || f.leitura)
+          .slice(0, 60)
+      : [];
+    const pontos = formato === "pontos" ? saida.pontos.map((p) => limparTextoGerado(p, 400)).filter(Boolean).slice(0, 14) : [];
+    if (!falas.length && !pontos.length) return erro(res, 502, "A IA não preparou a demonstração. Tente de novo.");
+
+    // O texto dos versículos vem da Bíblia do servidor (nunca da IA): os que o diálogo manda ler e os indicados.
+    const textoDe = new Map();
+    if (fontesConfiguradas()) {
+      for (const ref of [...new Set([...falas.map((f) => f.leitura), ...saida.textos.map((t) => limparLinha(limparTrecho(t), 80))].filter(Boolean))].slice(0, 8)) {
+        const achado = await buscarVersiculos([ref], 1).then((r) => r[0]).catch(() => null);
+        if (achado) textoDe.set(ref, achado);
+      }
+    }
+    falas = falas.map((f) => ({ ...f, leitura: f.leitura ? { referencia: textoDe.get(f.leitura)?.referencia || f.leitura, texto: textoDe.get(f.leitura)?.texto || "" } : null }));
+    const lidas = new Set(falas.map((f) => f.leitura && f.leitura.referencia).filter(Boolean));
+    const textos = [...new Map([...textoDe.values()].map((v) => [v.referencia, v])).values()].filter((v) => !lidas.has(v.referencia));
+
+    const palavras = falas.reduce((n, f) => n + contarPalavras(f.texto) + contarPalavras(f.leitura && f.leitura.texto), 0);
+    const segundos = palavras ? Math.round((palavras / PALAVRAS_POR_MINUTO) * 60) : 0;
+    const avisos = [];
+    if (segundos > minutos * 60) avisos.push("O diálogo pode passar do tempo: ensaie com o relógio e corte o que sobrar.");
+    if (fontes.falhas.length) avisos.push(`Não consegui ler ${fontes.falhas.join(", ")}; a preparação pode ficar menos precisa.`);
+
+    console.log(
+      "Demonstração do ministério:",
+      JSON.stringify({
+        modelo: P.ia.modelo,
+        modalidade: parte.modalidade,
+        cena,
+        formato,
+        falas: falas.length,
+        pontos: pontos.length,
+        palavras,
+        s38: Boolean(s38),
+        licoes: fontes.licoes.length,
+        outras: fontes.outras.length,
+        versiculos: versiculos.length,
+        total: Math.round((Date.now() - inicioPedido) / 100) / 10,
+        entrada: resposta.usage?.input_tokens || 0,
+        saida: resposta.usage?.output_tokens || 0,
+      })
+    );
+
+    return res.status(200).json({
+      semana: dados.semana,
+      numero: parte.numero,
+      titulo: parte.titulo,
+      minutos,
+      modalidade: parte.modalidade,
+      cena,
+      dupla,
+      formato,
+      papeis,
+      demonstracao: {
+        objetivo: limparTextoGerado(saida.objetivo, 600),
+        cenario: limparTextoGerado(saida.cenario, 600),
+        falas,
+        pontos,
+        textos,
+        licao: limparTextoGerado(saida.licao, 600),
+        proximaConversa: saida.proximaConversa ? limparTextoGerado(saida.proximaConversa, 400) : "",
+        dicas: saida.dicas.map((d) => limparTextoGerado(d, 300)).filter(Boolean).slice(0, 5),
+      },
+      segundos,
+      aviso: avisos.join(" ") || null,
+      memoriaUsada: memoriaUsadaAgora(),
+    });
+  } catch (e) {
+    return tratarErro(e, res);
+  }
+}
+
 // ---------- Tesouros da Palavra de Deus: esboço do discurso de 10 minutos ----------
 // O servidor lê o discurso da semana na apostila (o tema, os pontos com os textos bíblicos, a pergunta de reflexão e os trechos
 // das fontes citadas; api/_wol.mjs) e a IA elabora o esboço seguindo o prompt editável "tesouros". Só com o código do dirigente.
@@ -8113,6 +8312,7 @@ async function tratarPedido(req, res) {
     if (tarefa === "ebc-ler") return lerEbc(res, body);
     if (tarefa === "consideracao-ler") return lerParteDaSemana(res, body, PARTES_APOSTILA.consideracao);
     if (tarefa === "nvc-ler") return lerParteDaSemana(res, body, PARTES_APOSTILA.nvc);
+    if (tarefa === "ministerio-ler") return lerMinisterioDaSemana(res, body);
     if (tarefa === "tesouros-ler") return lerTesourosDaSemana(res, body);
     if (tarefa === "publico-lista") return listarTemasPublicos(res, body);
     if (tarefa === "publico-ler") return lerTemaPublico(res, body);
@@ -8185,6 +8385,7 @@ async function tratarPedido(req, res) {
   if (tarefa === "pesquisa-video") return pesquisarVideo(res, body, P);
   if (tarefa === "pesquisa-videos") return sugerirVideos(res, body, P);
   if (tarefa === "ebc-dirigente") return perguntasEbcDirigente(res, body, P);
+  if (tarefa === "ministerio-demo") return prepararDemonstracao(res, body, P);
   if (tarefa === "tesouros") return esbocoDeTesouros(res, body, P);
   if (tarefa === "publico") return esbocoDoDiscursoPublico(res, body, P);
   if (tarefa === "publico-importar") return esbocoImportadoDoPublico(res, body, P);

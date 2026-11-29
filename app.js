@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.77'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.78'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -9834,7 +9834,7 @@
     const REPORT_EMAIL = 'carvalhofsc1@gmail.com'; // o mesmo contato da página Sobre
     const MSG_SEM_CONSENTIMENTO = 'Para usar a IA e a leitura em voz alta é preciso concordar com o envio do texto. Toque no botão de novo quando quiser concordar.';
     // As tarefas do servidor que usam a IA (as outras só leem o wol.jw.org ou a Bíblia e não precisam da concordância).
-    const IA_TAREFAS = new Set(['pesquisa-coletar', 'pesquisa', 'pesquisa-video', 'pesquisa-videos', 'adoracao-familia', 'anotacoes-formatar','estudo', 'estudo-lista', 'estudo-perguntas', 'texto-diario-comentarios', 'ebc', 'consideracao', 'nvc', 'nvc-transcricao', 'ebc-dirigente', 'tesouros', 'publico', 'publico-importar', 'publico-canticos', 'outros', 'outros-revisar', 'campo', 'campo-assuntos', 'discurso', 'joias', 'leitura-biblia', 'sentinela']);
+    const IA_TAREFAS = new Set(['pesquisa-coletar', 'pesquisa', 'pesquisa-video', 'pesquisa-videos', 'adoracao-familia', 'anotacoes-formatar','estudo', 'estudo-lista', 'estudo-perguntas', 'texto-diario-comentarios', 'ebc', 'consideracao', 'nvc', 'nvc-transcricao', 'ebc-dirigente', 'ministerio-demo', 'tesouros', 'publico', 'publico-importar', 'publico-canticos', 'outros', 'outros-revisar', 'campo', 'campo-assuntos', 'discurso', 'joias', 'leitura-biblia', 'sentinela']);
     let consentimentoIaSessao = false; // vale só até fechar o app quando o aparelho não deixa gravar a escolha
     let consentimentoIaEmCurso = null;
 
@@ -10028,7 +10028,7 @@
 
       const carregados = objeto(CARREGADOS_KEY);
       const estudos = objeto(AI_STUDY_CACHE_KEY);
-      const rotulosCarregados = { ebc: 'Estudo Bíblico', consideracao: 'Consideração (ministério)', nvc: 'Nossa vida cristã', 'nvc-transc': 'Transcrição do vídeo', joias: 'Joias', imagens: 'Imagens da apostila', tesouros: 'Tesouros', discurso: 'Discurso curto' };
+      const rotulosCarregados = { ebc: 'Estudo Bíblico', consideracao: 'Consideração (ministério)', nvc: 'Nossa vida cristã', 'nvc-transc': 'Transcrição do vídeo', ministerio: 'Partes do ministério', joias: 'Joias', imagens: 'Imagens da apostila', tesouros: 'Tesouros', discurso: 'Discurso curto' };
       const porTipo = {};
       Object.keys(carregados).forEach(chave => { const tipo = chave.split('|')[0]; porTipo[tipo] = (porTipo[tipo] || 0) + 1; });
       const detalheCarregados = Object.keys(porTipo).map(tipo => (rotulosCarregados[tipo] || tipo) + ': ' + porTipo[tipo]);
@@ -12467,6 +12467,7 @@ function saveTemplatesToStorage() {
           frases_pedidos: 'Pedidos (outra sugestão / melhorar)',
           perguntas: 'Perguntas adicionais (Sentinela)',
           texto_diario: 'Comentários do texto diário',
+          ministerio_demonstracao: 'Demonstrações do ministério',
           ebc_dirigente: 'Perguntas do EBC (dirigente)'
         };
         const divergentes = (state.partes || []).filter(p => p.personalizado && QUALIDADE[p.id]);
@@ -12782,7 +12783,7 @@ function saveTemplatesToStorage() {
     const ESTAT_TAREFA_NOME = {
       formatar: 'Formatar', sentinela: 'Sentinela', estudo: 'Estudo bíblico',
       'estudo-perguntas': 'Perguntas do estudo', 'estudo-recap': 'Recapitulação',
-      ebc: 'EBC', consideracao: 'Consideração', 'consideracao-ler': 'Consideração (ler)', nvc: 'Nossa vida cristã', 'nvc-ler': 'Nossa vida cristã (ler)', 'nvc-transcricao': 'Transcrição do vídeo', 'ebc-dirigente': 'EBC dirigente', tesouros: 'Tesouros',
+      ebc: 'EBC', consideracao: 'Consideração', 'consideracao-ler': 'Consideração (ler)', nvc: 'Nossa vida cristã', 'nvc-ler': 'Nossa vida cristã (ler)', 'nvc-transcricao': 'Transcrição do vídeo', 'ebc-dirigente': 'EBC dirigente', 'ministerio-ler': 'Ministério (ler)', 'ministerio-demo': 'Demonstração (ministério)', tesouros: 'Tesouros',
       discurso: 'Discurso', publico: 'Discurso público', outros: 'Outros', campo: 'Serviço de campo', 'campo-assuntos': 'Serviço de campo (assuntos)',
       joias: 'Joias', 'texto-diario-comentarios': 'Texto diário',
       'leitura-biblia': 'Leitura bíblica', 'biblia-texto': 'Texto bíblico',
@@ -15871,7 +15872,7 @@ function saveTemplatesToStorage() {
     let studyListCard = 'comentarios'; // card do último "Carregar os parágrafos": 'comentarios' ou 'dirigente'
 
     function aiStatusElements() {
-      return [aiStatus, aiStudyAnswerStatus, aiStudyStatus, leaderAnswerStatus, leaderStudyStatus, document.getElementById('ebcStatus'), document.getElementById('consideracaoStatus'), document.getElementById('nvcStatus'), document.getElementById('joiasStatus'), document.getElementById('apostilaImgStatus'), document.getElementById('ebcDirStatus'), document.getElementById('tesourosStatus'), document.getElementById('discursoStatus'), document.getElementById('publicoStatus'), document.getElementById('outrosStatus'), document.getElementById('campoStatus'), document.getElementById('bibliaResumoStatus')];
+      return [aiStatus, aiStudyAnswerStatus, aiStudyStatus, leaderAnswerStatus, leaderStudyStatus, document.getElementById('ebcStatus'), document.getElementById('consideracaoStatus'), document.getElementById('nvcStatus'), document.getElementById('joiasStatus'), document.getElementById('apostilaImgStatus'), document.getElementById('ebcDirStatus'), document.getElementById('tesourosStatus'), document.getElementById('discursoStatus'), document.getElementById('publicoStatus'), document.getElementById('outrosStatus'), document.getElementById('campoStatus'), document.getElementById('bibliaResumoStatus'), ...document.querySelectorAll('[data-min-status]')];
     }
 
     function aiStatusElement() {
@@ -15880,6 +15881,7 @@ function saveTemplatesToStorage() {
         : aiStatusKind === 'consideracao' ? document.getElementById('consideracaoStatus')
         : aiStatusKind === 'nvc' ? document.getElementById('nvcStatus')
           : aiStatusKind === 'ebcdir' ? document.getElementById('ebcDirStatus')
+          : aiStatusKind === 'ministerio' ? ministerioStatusAtual || document.getElementById('ministerioStatus')
           : aiStatusKind === 'tesouros' ? document.getElementById('tesourosStatus')
           : aiStatusKind === 'discurso' ? document.getElementById('discursoStatus')
           : aiStatusKind === 'publico' ? document.getElementById('publicoStatus')
@@ -15993,6 +15995,7 @@ function saveTemplatesToStorage() {
         document.getElementById('campoEsbocoBtn'), document.getElementById('campoSugerirBtn'), document.getElementById('campoRefazerBtn'), document.getElementById('campoCapaBtn'),
         document.getElementById('joiasCarregarBtn'), document.getElementById('joiasResponderBtn'), document.getElementById('apostilaImgCarregarBtn'),
         document.getElementById('bibliaResumirBtn'),
+        ...document.querySelectorAll('#ministerioCarregarBtn, .min-preparar'),
         ...(typeof ESBOCOS === 'undefined' ? [] : Object.values(ESBOCOS).map(cfg => cfg.textosUi && cfg.textosUi.incluir).filter(Boolean))].filter(Boolean);
 
       if (!on) {
@@ -17501,7 +17504,7 @@ function saveTemplatesToStorage() {
     const comentariosLigadoSalvo = () => {
       if (!historicoLigado || historicoLigado.base !== input.value) return false;
       const item = historicoLer().find(i => i.id === historicoLigado.id);
-      return Boolean(item) && ['sentinela', 'ebc', 'consideracao', 'nvc', 'joias', 'dirigente', 'ebc-dirigente'].includes(item.tipo);
+      return Boolean(item) && ['sentinela', 'ebc', 'consideracao', 'nvc', 'joias', 'dirigente', 'ebc-dirigente', 'ministerio'].includes(item.tipo);
     };
 
     async function comentariosAutoAplicar(alvo) {
@@ -17625,12 +17628,19 @@ function saveTemplatesToStorage() {
     const comentariosAutoConsideracao = () => comentariosAutoParte('consideracao', 'consid:', 'Faça seu melhor no ministério');
     const comentariosAutoNvc = () => comentariosAutoParte('nvc', 'nvc:', 'Nossa vida cristã');
 
+    // Faça seu melhor no ministério: cada parte tem o seu botão de recuperar; ao abrir o card, a resposta de outra matéria sai do campo.
+    async function comentariosAutoMinisterio() {
+      const item = historicoLigado && historicoLigado.base === input.value ? historicoLer().find(i => i.id === historicoLigado.id) : null;
+      if (item && item.tipo === 'ministerio' && historicoChave(item) === historicoChaveAtual()) return;
+      await comentariosAutoAplicar(null);
+    }
+
     // Só quando a matéria está aberta na página Comentários de Reuniões (nas outras telas o campo de texto é de outra coisa).
     function comentariosAutoTodos() {
       if (currentScreen() !== 'reunioes') return;
       const caixa = document.getElementById(comentariosFoco);
       if (!caixa || !caixa.open || caixa.offsetParent === null) return;
-      const rodar = { sentinelaBox: comentariosAutoSentinela, ebcBox: comentariosAutoEbc, consideracaoBox: comentariosAutoConsideracao, nvcBox: comentariosAutoNvc, joiasBox: comentariosAutoJoias, apostilaImgBox: () => comentariosAutoAplicar(null), dirigenteBox: comentariosAutoDirigente, ebcDirBox: comentariosAutoEbcDir }[comentariosFoco];
+      const rodar = { sentinelaBox: comentariosAutoSentinela, ebcBox: comentariosAutoEbc, consideracaoBox: comentariosAutoConsideracao, nvcBox: comentariosAutoNvc, joiasBox: comentariosAutoJoias, apostilaImgBox: () => comentariosAutoAplicar(null), dirigenteBox: comentariosAutoDirigente, ebcDirBox: comentariosAutoEbcDir, ministerioBox: comentariosAutoMinisterio }[comentariosFoco];
       if (rodar) rodar().catch(() => {});
     }
     // Imagens da apostila: não usam o campo de texto, então o cartão Texto original some por completo (e a resposta que estava nele sai).
@@ -17640,11 +17650,11 @@ function saveTemplatesToStorage() {
     }
     // De qual das matérias é a resposta que está no campo: a que apareceu sozinha ou a gerada/aberta e ainda ligada à pesquisa salva.
     function comentariosDono() {
-      const porChave = { 'sent:': 'sentinelaBox', 'ebc:': 'ebcBox', 'consid:': 'consideracaoBox', 'nvc:': 'nvcBox', 'joias:': 'joiasBox', 'dir:': 'dirigenteBox', 'ebcdir:': 'ebcDirBox' };
+      const porChave = { 'sent:': 'sentinelaBox', 'ebc:': 'ebcBox', 'consid:': 'consideracaoBox', 'nvc:': 'nvcBox', 'joias:': 'joiasBox', 'dir:': 'dirigenteBox', 'ebcdir:': 'ebcDirBox', 'min:': 'ministerioBox' };
       const achou = Object.keys(porChave).find(p => comentariosAuto.chave.startsWith(p));
       if (achou) return porChave[achou];
       const item = historicoLigado && historicoLer().find(i => i.id === historicoLigado.id);
-      return item ? ({ sentinela: 'sentinelaBox', ebc: 'ebcBox', consideracao: 'consideracaoBox', nvc: 'nvcBox', joias: 'joiasBox', dirigente: 'dirigenteBox', 'ebc-dirigente': 'ebcDirBox' }[item.tipo] || '') : '';
+      return item ? ({ sentinela: 'sentinelaBox', ebc: 'ebcBox', consideracao: 'consideracaoBox', nvc: 'nvcBox', joias: 'joiasBox', dirigente: 'dirigenteBox', 'ebc-dirigente': 'ebcDirBox', ministerio: 'ministerioBox' }[item.tipo] || '') : '';
     }
     // Recolher uma matéria recolhe também o campo de texto: a resposta dela sai e, sem nenhuma matéria aberta, o cartão Texto original some.
     function comentariosAoRecolher(id) {
@@ -17655,11 +17665,11 @@ function saveTemplatesToStorage() {
         updateAiControls();
         comentariosAuto = { chave: '', texto: '', ids: [] };
       }
-      if (!['sentinelaBox', 'ebcBox', 'consideracaoBox', 'nvcBox', 'joiasBox', 'apostilaImgBox', 'dirigenteBox', 'ebcDirBox'].some(b => document.getElementById(b).open)) document.body.classList.remove('texto-chegou');
+      if (!['sentinelaBox', 'ebcBox', 'consideracaoBox', 'nvcBox', 'joiasBox', 'apostilaImgBox', 'dirigenteBox', 'ebcDirBox', 'ministerioBox'].some(b => document.getElementById(b).open)) document.body.classList.remove('texto-chegou');
       studyPickers.forEach(showStudySaved);
       recuperarSalvasAtualizar();
     }
-    ['sentinelaBox', 'ebcBox', 'consideracaoBox', 'nvcBox', 'joiasBox', 'apostilaImgBox', 'dirigenteBox', 'ebcDirBox'].forEach(id => document.getElementById(id).addEventListener('toggle', event => {
+    ['sentinelaBox', 'ebcBox', 'consideracaoBox', 'nvcBox', 'joiasBox', 'apostilaImgBox', 'dirigenteBox', 'ebcDirBox', 'ministerioBox'].forEach(id => document.getElementById(id).addEventListener('toggle', event => {
       if (event.target.open) {
         comentariosFoco = id;
         comentariosAutoTodos();
@@ -17761,7 +17771,7 @@ function saveTemplatesToStorage() {
     // Pedidos demorados (esboços e Preparar para dirigir): vão com um id aleatório; o servidor guarda a resposta por algumas horas. Se a conexão
     // cair no meio (no iPhone, ao sair do app ou bloquear a tela), o app busca o resultado com esse id assim que volta (api/_pedidos.mjs).
     // No iPhone a conexão é cortada por volta de 60 s: toda tarefa que passa disso precisa estar aqui (e na lista do servidor que guarda o resultado).
-    const TAREFAS_LONGAS = new Set(['pesquisa', 'pesquisa-video', 'adoracao-familia', 'tesouros', 'discurso', 'publico', 'publico-importar', 'outros', 'outros-revisar', 'campo', 'estudo-perguntas', 'ebc-dirigente', 'estudo-recap', 'leitura-biblia', 'texto-diario-comentarios']);
+    const TAREFAS_LONGAS = new Set(['pesquisa', 'pesquisa-video', 'adoracao-familia', 'tesouros', 'discurso', 'publico', 'publico-importar', 'outros', 'outros-revisar', 'campo', 'estudo-perguntas', 'ebc-dirigente', 'ministerio-demo', 'estudo-recap', 'leitura-biblia', 'texto-diario-comentarios']);
     const novoPedidoId = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
     const esperar = ms => new Promise(ok => setTimeout(ok, ms));
     // O resultado fica guardado no servidor por até 6 horas: com o app fora da tela (tela bloqueada, outro app) a busca ESPERA a pessoa voltar,
@@ -17794,7 +17804,7 @@ function saveTemplatesToStorage() {
     }
 
     // As consultas que só leem (sem IA e sem custo, as mesmas do servidor): se a conexão falhar, podem ser repetidas sem risco.
-    const TAREFAS_DE_LEITURA = new Set(['ebc-ler', 'consideracao-ler', 'nvc-ler', 'tesouros-ler', 'publico-lista', 'publico-ler', 'publico-esboco', 'versiculos', 'anotacoes-versiculos', 'pesquisa-versiculos', 'pesquisa-videos-secoes', 'pesquisa-videos-da-secao', 'programa-pub', 'programas-lista', 'anotacoes-partes-semana', 'estudo-paragrafos', 'outros-pesquisar', 'outros-ler', 'discurso-ler', 'joias-ler', 'apostila-imagens', 'biblia-texto']);
+    const TAREFAS_DE_LEITURA = new Set(['ebc-ler', 'consideracao-ler', 'nvc-ler', 'ministerio-ler','tesouros-ler', 'publico-lista', 'publico-ler', 'publico-esboco', 'versiculos', 'anotacoes-versiculos', 'pesquisa-versiculos', 'pesquisa-videos-secoes', 'pesquisa-videos-da-secao', 'programa-pub', 'programas-lista', 'anotacoes-partes-semana', 'estudo-paragrafos', 'outros-pesquisar', 'outros-ler', 'discurso-ler', 'joias-ler', 'apostila-imagens', 'biblia-texto']);
     async function postStudy(payload, timeoutMs, repetida) {
       // As tarefas que usam a IA pedem, uma vez, a concordância com o envio do texto (as que só leem o wol.jw.org passam direto).
       if (payload && IA_TAREFAS.has(payload.tarefa) && !(await garantirConsentimentoIa())) {
@@ -18295,6 +18305,7 @@ function saveTemplatesToStorage() {
         : aiLastKind === 'consideracao' ? requestConsideracao(mode)
         : aiLastKind === 'nvc' ? requestNvc(mode)
           : aiLastKind === 'ebcdir' ? requestEbcDirigente(mode)
+          : aiLastKind === 'ministerio' ? requestMinisterio(null, mode)
           : aiLastKind === 'tesouros' ? requestTesouros(mode)
           : aiLastKind === 'discurso' ? requestDiscursoCurto(mode)
           : aiLastKind === 'publico' ? requestEsboco(ESBOCOS.publico, mode)
@@ -18992,6 +19003,316 @@ function saveTemplatesToStorage() {
 
     ebcDirCarregarBtn.addEventListener('click', ebcDirCarregar);
     ebcDirPerguntasBtn.addEventListener('click', () => requestEbcDirigente());
+
+    // ---------- Faça seu melhor no ministério: as demonstrações (Preparar para dirigir, 6.15.78) ----------
+    // Abre com o código de pesquisa ou com o do dirigente. O servidor lê as partes da semana na apostila (sem IA) e cada uma vira um quadro:
+    // as demonstrações ganham o roteiro com IA (diálogo completo ou só os pontos, conforme o S-38); o discurso leva ao discurso curto e a
+    // consideração à Consideração de Preparar para comentar. O roteiro vai para o campo de texto e fica salvo, um por parte e por semana.
+    const MINISTERIO_KEY = 'jwLibraryNoteAplicarMinisterioV1'; // a dupla e o formato escolhidos por último
+    const ministerioTituloEl = document.getElementById('ministerioTitulo');
+    const ministerioPartesEl = document.getElementById('ministerioPartes');
+    const ministerioCarregarBtn = document.getElementById('ministerioCarregarBtn');
+    const ministerioOutputSlot = document.getElementById('ministerioOutputSlot');
+    let ministerioStatusAtual = null; // o aviso do quadro usado (sem ele, o do alto do card)
+    let ministerioVerificando = '';
+    const MINISTERIO_CENAS = { casa: '🏠 De casa em casa', informal: '💬 Testemunho informal', publico: '🌳 Testemunho público' };
+    const MINISTERIO_DUPLAS = { irmas: '👭 Duas irmãs', irmaos: '👬 Dois irmãos', familia: '👨‍👩‍👧 Familiares' };
+    const MINISTERIO_FORMATOS = { dialogo: '💬 Diálogo completo', pontos: '📝 Só os pontos' };
+
+    function ministerioAccessError() {
+      if (!codigoAcessoSalvo() && !codigoDirigenteSalvo()) return 'Salve o código de pesquisa ou o do dirigente em Ajustes → 🔐 Autorização de acessos.';
+      if (!navigator.onLine) return 'Sem conexão com a internet.';
+      return '';
+    }
+    const ministerioPedido = extra => Object.assign({ codigo: codigoAcessoSalvo(), codigoDirigente: codigoDirigenteSalvo(), ano: aiWeekYear, semana: aiWeekNumber }, extra);
+    function ministerioEscolhaSalva() {
+      try { return JSON.parse(localStorage.getItem(MINISTERIO_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function ministerioEl(tag, classe, texto) {
+      const el = document.createElement(tag);
+      if (classe) el.className = classe;
+      if (texto) el.textContent = texto;
+      return el;
+    }
+    function ministerioSelect(rotulo, nome, opcoes, valor) {
+      const label = ministerioEl('label', '', rotulo);
+      const select = ministerioEl('select');
+      select.dataset.min = nome;
+      Object.entries(opcoes).forEach(([v, texto]) => select.add(new Option(texto, v)));
+      if (Object.hasOwn(opcoes, valor)) select.value = valor;
+      select.addEventListener('change', () => {
+        if (nome === 'dupla' || nome === 'formato') safeSetItem(MINISTERIO_KEY, JSON.stringify(Object.assign(ministerioEscolhaSalva(), { [nome]: select.value })));
+      });
+      label.appendChild(select);
+      return label;
+    }
+
+    function ministerioQuadro(parte) {
+      const quadro = ministerioEl('div', 'min-parte');
+      quadro.dataset.parte = parte.numero;
+      quadro.dataset.tipo = parte.tipo;
+      const titulo = ministerioEl('p', 'min-parte-titulo', parte.numero + '. ' + parte.titulo + ' ');
+      if (parte.minutos) titulo.appendChild(ministerioEl('small', '', '(' + parte.minutos + ' min)'));
+      quadro.append(titulo, ministerioEl('p', 'min-parte-instrucao', parte.instrucao));
+      if (parte.tipo === 'demonstracao') {
+        const salva = ministerioEscolhaSalva();
+        const familia = parte.modalidade === 'iniciando' || parte.modalidade === 'explicando'; // S-38, parágrafos 7 e 11
+        const campos = ministerioEl('div', 'min-campos');
+        const duplas = familia ? MINISTERIO_DUPLAS : { irmas: MINISTERIO_DUPLAS.irmas, irmaos: MINISTERIO_DUPLAS.irmaos };
+        campos.appendChild(ministerioSelect('Dupla', 'dupla', duplas, salva.dupla));
+        if (parte.modalidade !== 'discipulos' && (parte.cena || parte.modalidade !== 'explicando')) campos.appendChild(ministerioSelect('Cena', 'cena', MINISTERIO_CENAS, parte.cena || 'casa'));
+        campos.appendChild(ministerioSelect('Formato', 'formato', MINISTERIO_FORMATOS, salva.formato));
+        const detalhe = ministerioEl('label', 'min-detalhe', 'Detalhe (opcional)');
+        const entrada = ministerioEl('input');
+        entrada.type = 'text';
+        entrada.maxLength = 300;
+        entrada.autocomplete = 'off';
+        entrada.dataset.min = 'detalhe';
+        entrada.placeholder = 'Ex.: colega preocupado com a saúde';
+        detalhe.appendChild(entrada);
+        campos.appendChild(detalhe);
+        const salvaBox = ministerioEl('div', 'study-salva');
+        salvaBox.hidden = true;
+        const recuperar = ministerioEl('button', 'secondary', '📂 Recuperar a resposta salva');
+        recuperar.type = 'button';
+        recuperar.addEventListener('click', () => ministerioRecuperar(salvaBox.dataset.item, quadro));
+        salvaBox.append(ministerioEl('p'), recuperar);
+        const preparar = ministerioEl('button', 'ai-study-btn botao-ia min-preparar', '💬 IA - Preparar a demonstração');
+        preparar.type = 'button';
+        preparar.dataset.codigoIa = 'ministerio';
+        preparar.addEventListener('click', () => requestMinisterio(parte.numero));
+        const status = ministerioEl('span', 'ok');
+        status.dataset.minStatus = ''; // o atributo, não a classe: o aviso troca a classe (ok/warn)
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+        quadro.append(campos, salvaBox, preparar, status);
+      } else if (parte.tipo === 'discurso' || parte.tipo === 'consideracao') {
+        const discurso = parte.tipo === 'discurso';
+        quadro.appendChild(ministerioEl('p', 'hint min-nota', discurso
+          ? 'Discurso de um irmão, sem dupla. Prepare em Preparação de discursos e esboços.'
+          : 'Consideração (presidente, ancião ou servo ministerial). Prepare em Preparar para comentar.'));
+        const ir = ministerioEl('button', 'secondary min-ir', discurso ? '🎙️ Abrir o discurso curto' : '✋ Abrir a consideração');
+        ir.type = 'button';
+        ir.addEventListener('click', () => {
+          const vista = discurso ? 'discursos' : 'comentarios';
+          reunioesRecolherOpcoes(vista);
+          reunioesIr(vista);
+          document.getElementById(discurso ? 'discursoBox' : 'consideracaoBox').open = true;
+        });
+        quadro.appendChild(ir);
+      }
+      return quadro;
+    }
+
+    // O discurso curto pede o código do dirigente e a consideração o de pesquisa: sem ele, o botão fica travado e diz qual falta.
+    function ministerioAtalhosAtualizar() {
+      ministerioPartesEl.querySelectorAll('.min-parte').forEach(quadro => {
+        const botao = quadro.querySelector('.min-ir');
+        if (!botao) return;
+        const discurso = quadro.dataset.tipo === 'discurso';
+        const tem = discurso ? codigoDirigenteSalvo() : codigoAcessoSalvo();
+        botao.disabled = !tem;
+        botao.textContent = tem ? (discurso ? '🎙️ Abrir o discurso curto' : '✋ Abrir a consideração') : TRAVAS[discurso ? 'dirigente' : 'pesquisa'];
+      });
+    }
+
+    function ministerioMostrar(dados) {
+      const partes = dados && Array.isArray(dados.partes) ? dados.partes : [];
+      ministerioTituloEl.textContent = '';
+      ministerioPartesEl.textContent = '';
+      ministerioStatusAtual = null;
+      if (partes.length) {
+        const link = document.createElement('a');
+        jwlAbrirLinkDoc(link, dados.url);
+        link.textContent = dados.semana || 'Faça seu melhor no ministério';
+        ministerioTituloEl.appendChild(link);
+        jwlBotaoDoDocumento(ministerioTituloEl, dados.url);
+        partes.forEach(parte => ministerioPartesEl.appendChild(ministerioQuadro(parte)));
+      } else ministerioTituloEl.textContent = dados ? 'Esta semana não tem partes nesta seção' : 'Aguardando carregar matéria da semana';
+      ministerioTituloEl.classList.toggle('study-tema', Boolean(partes.length));
+      ministerioTituloEl.classList.toggle('study-aguardando', !partes.length);
+      const rotulo = dados ? '↻ Recarregar matéria da semana' : '📋 Carregar matéria da semana';
+      if (ministerioCarregarBtn.dataset.label) ministerioCarregarBtn.dataset.label = rotulo;
+      else ministerioCarregarBtn.textContent = rotulo;
+      // Depois do script: na abertura do app (com a semana já guardada), os códigos e as respostas salvas ainda não estão prontos aqui.
+      setTimeout(() => {
+        ministerioAtalhosAtualizar();
+        ministerioSalvasAtualizar();
+        marcasIaAtualizar();
+      }, 0);
+    }
+
+    function ministerioSalva(numero) {
+      const atual = historicoChaveAtual();
+      return historicoLer().find(i => i.tipo === 'ministerio' && i.sub === String(numero) && historicoChave(i) === atual) || null;
+    }
+    function ministerioSalvasAtualizar() {
+      document.querySelectorAll('#ministerioPartes .min-parte[data-tipo="demonstracao"]').forEach(quadro => {
+        const caixa = quadro.querySelector('.study-salva');
+        const item = ministerioSalva(quadro.dataset.parte);
+        const naTela = item && historicoLigado && historicoLigado.id === item.id && historicoLigado.base === input.value;
+        caixa.hidden = !item || Boolean(naTela);
+        if (!item) return delete caixa.dataset.item;
+        caixa.dataset.item = item.id;
+        caixa.querySelector('p').textContent = '💾 Esta parte já tem roteiro salvo (em ' + historicoQuando(item) + ').';
+      });
+    }
+    async function ministerioRecuperar(id, quadro) {
+      if (!id) return ministerioSalvasAtualizar();
+      placeAiOutput(ministerioOutputSlot);
+      if (!(await historicoAbrir(id))) return;
+      ministerioStatusAtual = quadro.querySelector('[data-min-status]');
+      aiStatusKind = 'ministerio';
+      setAiStatus('✅ Roteiro salvo colocado no campo de texto.', false);
+      ministerioSalvasAtualizar();
+    }
+
+    // As partes da semana (sem IA): ao abrir o card, uma vez por semana, guardadas no aparelho como as outras leituras.
+    async function ministerioVerificar() {
+      const chave = aiWeekYear + '-' + aiWeekNumber;
+      if (carregadoDe('ministerio') || ministerioVerificando === chave || ministerioAccessError()) return;
+      ministerioVerificando = chave;
+      try {
+        const result = await postStudy(ministerioPedido({ tarefa: 'ministerio-ler' }), 60000);
+        if (!result.ok || !result.data || chave !== aiWeekYear + '-' + aiWeekNumber) return;
+        carregadoGuardar('ministerio', result.data);
+        ministerioMostrar(result.data);
+      } catch (e) { /* tenta de novo na próxima abertura */ } finally {
+        ministerioVerificando = '';
+      }
+    }
+    async function ministerioCarregar() {
+      if (aiBusy) return;
+      ministerioStatusAtual = null;
+      aiStatusKind = 'ministerio';
+      const accessError = ministerioAccessError();
+      if (accessError) return setAiStatus(accessError, true);
+      aiBusy = true;
+      setAiLoading(true, ministerioCarregarBtn, 'site');
+      try {
+        const result = await postStudy(ministerioPedido({ tarefa: 'ministerio-ler' }), 60000);
+        if (!result.ok) {
+          if (await dirigenteRecusado(result)) return;
+          return setAiStatus(studyFailureMessage(result, 'Não consegui ler a apostila agora.'), true);
+        }
+        carregadoGuardar('ministerio', result.data);
+        ministerioMostrar(result.data);
+        setAiStatus('✅ Partes da semana carregadas.', false);
+      } catch (e) {
+        setAiStatus(e && e.name === 'AbortError' ? 'O site demorou demais. Tente de novo.' : 'Falha de conexão ao ler a apostila.', true);
+      } finally {
+        aiBusy = false;
+        setAiLoading(false);
+      }
+    }
+    function ministerioSemanaMudou() {
+      ministerioMostrar(carregadoDe('ministerio'));
+      document.getElementById('ministerioStatus').textContent = '';
+      if (document.getElementById('ministerioBox').open) ministerioVerificar();
+    }
+
+    // O roteiro em texto: objetivo e cenário; a conversa (ou os pontos); a lição, os textos e as dicas. Cada parte com o botão de copiar.
+    function ministerioPartesDoTexto(dados) {
+      const d = dados.demonstracao;
+      const papel = quem => String((dados.papeis && dados.papeis[quem]) || (quem === 'outro' ? 'Pessoa' : 'Publicador(a)')).toUpperCase();
+      const onde = [MINISTERIO_CENAS[dados.cena], MINISTERIO_DUPLAS[dados.dupla]].filter(Boolean).join(' · ');
+      const abertura = ['🎭 ' + dados.numero + '. ' + String(dados.titulo).toUpperCase() + ' (' + dados.minutos + ' min)\n' + onde,
+        d.objetivo && '🎯 OBJETIVO 👉 ' + d.objetivo, d.cenario && '📍 CENÁRIO 👉 ' + d.cenario].filter(Boolean).join('\n\n');
+      const conversa = d.falas.length
+        ? '💬 DEMONSTRAÇÃO\n\n' + d.falas.map(f => (f.quem === 'outro' ? '🙂 ' : '🙋 ') + papel(f.quem) + ': ' + f.texto
+          + (f.leitura ? '\n📖 ' + f.leitura.referencia + (f.leitura.texto ? ' 👉 “' + f.leitura.texto + '”' : '') : '')).join('\n\n')
+        : '📝 PONTOS PARA ENSAIAR\n\n' + d.pontos.map((p, i) => (i + 1) + '. ' + p).join('\n\n');
+      const duracao = dados.segundos ? Math.floor(dados.segundos / 60) + ' min ' + String(dados.segundos % 60).padStart(2, '0') + ' s' : '';
+      const fim = [d.licao && '🎓 A LIÇÃO NA CONVERSA 👉 ' + d.licao,
+        d.proximaConversa && '➡️ PRÓXIMA CONVERSA 👉 ' + d.proximaConversa,
+        d.textos.length && '📖 TEXTOS\n' + d.textos.map(t => '• ' + t.referencia + ' 👉 “' + t.texto + '”').join('\n'),
+        d.dicas.length && '💡 DICAS PARA ENSAIAR\n' + d.dicas.map(t => '• ' + t).join('\n'),
+        duracao && '⏱️ Cerca de ' + duracao + ' de fala (a parte tem ' + dados.minutos + ' min).'].filter(Boolean).join('\n\n');
+      return [{ paragrafos: 'Objetivo', texto: abertura }, { paragrafos: d.falas.length ? 'Demonstração' : 'Pontos', texto: conversa }, { paragrafos: 'Lição e dicas', texto: fim }].filter(p => p.texto);
+    }
+
+    async function requestMinisterio(numero, mode) {
+      if (aiBusy) return;
+      const refino = mode ? aiRefinoDe('ministerio') : null; // refazer: o mesmo pedido do roteiro que está no campo
+      if (mode && !refino) return;
+      const parte = refino ? refino.parte : numero;
+      const quadro = ministerioPartesEl.querySelector('.min-parte[data-parte="' + parte + '"]');
+      const campo = nome => (quadro && quadro.querySelector('[data-min="' + nome + '"]')) || null;
+      const valor = nome => (campo(nome) ? campo(nome).value.trim() : '');
+      const escolha = refino || { dupla: valor('dupla'), cena: valor('cena'), formato: valor('formato'), detalhe: valor('detalhe'), ano: aiWeekYear, semana: aiWeekNumber };
+      aiLastKind = 'ministerio';
+      aiStatusKind = 'ministerio';
+      ministerioStatusAtual = quadro ? quadro.querySelector('[data-min-status]') : null;
+      placeAiOutput(ministerioOutputSlot);
+      const accessError = ministerioAccessError();
+      if (accessError) return setAiStatus(accessError, true);
+
+      const anterior = mode && aiSentinelaRaw.length ? aiSentinelaRaw[0] : null;
+      if (mode) {
+        if (!(await confirmAiRestore())) return;
+        if (aiAppliedAny) restoreAiBaseText();
+      } else {
+        aiSentinelaRaw = [];
+        aiAppliedAny = false;
+        if (input.value) {
+          setInputRange(0, input.value.length, '', { message: 'Campo de texto limpo para o novo roteiro.' });
+          autoGrowInputText();
+        }
+      }
+      aiResults.textContent = '';
+      aiSuggestions = [];
+      aiRaw = [];
+      aiResumo = null;
+      updateAiControls();
+      if (!aiAppliedAny) aiBaseText = input.value;
+      saveAiOptions();
+
+      const payload = {
+        tarefa: 'ministerio-demo',
+        codigo: codigoAcessoSalvo(),
+        codigoDirigente: codigoDirigenteSalvo(),
+        ano: escolha.ano,
+        semana: escolha.semana,
+        parte,
+        dupla: escolha.dupla,
+        cena: escolha.cena,
+        formato: escolha.formato,
+        opcoes: readAiOptions(),
+        ajuste: [escolha.detalhe, iaExtra('ministerio', mode)].filter(Boolean).join('. ')
+      };
+      if (anterior) {
+        payload.modo = mode;
+        payload.anteriores = anterior;
+      }
+
+      aiBusy = true;
+      setAiLoading(true, mode === 'nova' ? aiAnotherBtn : mode === 'melhorar' ? aiImproveBtn : quadro.querySelector('.min-preparar'));
+      try {
+        const result = await postStudy(payload, IA_ESPERA_MS);
+        if (!result.ok) {
+          if (await dirigenteRecusado(result)) return;
+          return setAiStatus(studyFailureMessage(result, 'Não foi possível preparar a demonstração agora.'), true);
+        }
+        const d = result.data.demonstracao;
+        if (!d || !(d.falas.length || d.pontos.length)) return setAiStatus(result.data.erro || 'A IA não preparou a demonstração. Tente de novo.', true);
+        aiSentinelaRaw = [d];
+        const parts = ministerioPartesDoTexto(result.data);
+        aiResumo = { texto: parts.map(p => p.texto).join('\n\n\n'), partes: parts, done: false, kind: 'estudo', fonte: result.data.titulo || '' };
+        appendToMainText(aiResumo.texto);
+        aiRefino = { kind: 'ministerio', parte, ano: payload.ano, semana: payload.semana, dupla: result.data.dupla, cena: result.data.cena, formato: result.data.formato, detalhe: escolha.detalhe };
+        historicoSalvar({ tipo: 'ministerio', sub: String(parte), titulo: '🎭 ' + result.data.numero + '. ' + result.data.titulo, ano: payload.ano, numSemana: payload.semana, partes: parts, refino: { ...aiRefino, itens: aiSentinelaRaw } });
+        renderAiSuggestions();
+        aiRefineBox.hidden = false;
+        setAiStatus('✅ Roteiro no campo de texto, logo abaixo, cada parte com o botão de copiar.' + (result.data.aviso ? ' ⚠️ ' + result.data.aviso : ''), false);
+      } catch (e) {
+        setAiStatus(e && e.name === 'AbortError' ? 'A IA demorou demais. Tente de novo.' : 'Falha de conexão ao consultar a IA.', true);
+      } finally {
+        aiBusy = false;
+        setAiLoading(false);
+      }
+    }
+    ministerioCarregarBtn.addEventListener('click', ministerioCarregar);
+    document.getElementById('ministerioBox').addEventListener('toggle', event => { if (event.target.open) ministerioVerificar(); });
 
     // ---------- Esboços de discursos: Tesouros da Palavra de Deus (10 min) e Faça seu melhor no ministério (4 a 5 min) ----------
     // Grupo "Preparação de discursos e esboços" (só com o código do dirigente). O servidor lê o discurso da semana na apostila e a IA
@@ -23502,7 +23823,9 @@ function saveTemplatesToStorage() {
         if (anotOrdem != null) item.anotOrdem = anotOrdem;
         if (Array.isArray(gravacoes) && gravacoes.length) item.gravacoes = gravacoes.slice(0, 50); // ids das gravações guardadas no app
       }
-      const anteriores = anotId ? historicoLer().filter(g => g.anotId !== anotId) : historicoLer();
+      let anteriores = anotId ? historicoLer().filter(g => g.anotId !== anotId) : historicoLer();
+      // Demonstrações do ministério: um roteiro por parte e por semana (o novo substitui o anterior, seja qual for o formato).
+      if (tipo === 'ministerio') anteriores = anteriores.filter(g => !(g.tipo === tipo && g.sub === item.sub && g.ano === item.ano && g.numSemana === item.numSemana));
       historicoGravar([item, ...historicoSemCobertas(item, anteriores)]);
       if (!historicoLer().some(guardado => guardado.id === item.id)) {
         // Não coube na memória do aparelho: avisa (antes o app não dizia nada e a resposta ficava só no campo de texto).
@@ -23525,11 +23848,13 @@ function saveTemplatesToStorage() {
       { id: 'anotacoes', titulo: '🗒️ Anotações', imagem: 'icone-anotacoes.png?v=1', cor: '#6366f1', tipos: [], semSemana: true, anotacoes: true },
       { id: 'comentarios', titulo: '✋ Comentários', imagem: 'icone-comentarios.png?v=1', cor: '#a855f7', tipos: ['colado', 'sentinela', 'ebc', 'consideracao', 'nvc', 'joias'] },
       { id: 'dirigentes', titulo: '🎤 Dirigentes', imagem: 'icone-dirigentes.png?v=1', cor: '#14b8a6', tipos: ['dirigente', 'ebc-dirigente'], soDirigente: true },
+      // Faça seu melhor no ministério (6.15.78): categoria própria, porque abre também com o código de pesquisa.
+      { id: 'ministerio', titulo: '🎭 Faça seu melhor no ministério', cor: '#2563eb', tipos: ['ministerio'] },
       { id: 'esbocos', titulo: '📜 Esboços', imagem: 'icone-discursos.png?v=2', cor: '#f59e0b', tipos: ['esboco'], soDirigente: true },
       // Adoração em Família (6.11.12): as 3 opções de cada preparo; não dependem da semana escolhida.
       { id: 'familia', titulo: '👨‍👩‍👧 Adoração em Família', imagem: 'icone-adoracao.png?v=3', cor: '#e11d48', tipos: ['familia'], semSemana: true, familia: true }
     ];
-    const historicoAbertas = { textos: false, anotacoes: false, comentarios: false, dirigentes: false, esbocos: false, familia: false }; // lembra quais estão abertas ao refazer a lista
+    const historicoAbertas = { textos: false, anotacoes: false, comentarios: false, dirigentes: false, ministerio: false, esbocos: false, familia: false }; // lembra quais estão abertas ao refazer a lista
     // 6.14.67: o título de uma categoria; as que têm desenho próprio mostram a imagem no lugar do emoji.
     function historicoCategoriaTitulo(el, cat, sufixo) {
       if (!cat.imagem) { el.textContent = cat.titulo + sufixo; return; }
@@ -23746,7 +24071,7 @@ function saveTemplatesToStorage() {
     // Com soPartes (só alguns parágrafos), vão só os itens desses parágrafos e o pedido passa a ser só por eles. As pesquisas salvas antes
     // (ou sem como casar as partes) usam o texto salvo no lugar dos itens crus (ver historicoRefinoAntigo); sem como montar, null (a
     // pesquisa reabre só como texto, sem Outra resposta nem Melhorar).
-    const REFINO_TIPOS = ['estudo', 'dirigente', 'dirigente-recap', 'ebc', 'ebcdir', 'joias', 'sentinela'];
+    const REFINO_TIPOS = ['estudo', 'dirigente', 'dirigente-recap', 'ebc', 'ebcdir', 'ministerio', 'joias', 'sentinela'];
 
     // Os parágrafos que um conjunto de rótulos cobre, no formato do pedido ("3, 4" ou "Recapitulação"); '' se algum não for número.
     function paragrafosDosRotulos(rotulos) {
@@ -23952,6 +24277,7 @@ function saveTemplatesToStorage() {
         { tipo: 'joias', caixa: 'joiasSalva', quem: 'As joias desta semana já têm resposta salva' }
       ];
       const atual = historicoChaveAtual();
+      ministerioSalvasAtualizar();
       cartoes.forEach(cartao => {
         const caixa = document.getElementById(cartao.caixa);
         const itens = cartao.tipo === 'ebc-dirigente' && !codigoDirigenteSalvo() ? [] : historicoLer().filter(item => item.tipo === cartao.tipo && historicoChave(item) === atual);
@@ -24073,7 +24399,7 @@ function saveTemplatesToStorage() {
       weekParts('today').forEach(btn => { btn.hidden = aiWeekOffset === 0; });
     }
 
-    const changeWeek = offset => { aiWeekOffset = offset; renderAiWeek(); refreshStudyPicker(); ebcSemanaMudou(); consideracaoSemanaMudou(); esbocosSemanaMudou(); joiasSemanaMudou(); apostilaImgSemanaMudou(); historicoRender(); };
+    const changeWeek = offset => { aiWeekOffset = offset; renderAiWeek(); refreshStudyPicker(); ebcSemanaMudou(); consideracaoSemanaMudou(); ministerioSemanaMudou();esbocosSemanaMudou(); joiasSemanaMudou(); apostilaImgSemanaMudou(); historicoRender(); };
     weekParts('today').forEach(btn => btn.addEventListener('click', () => changeWeek(0)));
     weekParts('prev').forEach(btn => btn.addEventListener('click', () => changeWeek(aiWeekOffset - 1)));
     weekParts('next').forEach(btn => btn.addEventListener('click', () => changeWeek(aiWeekOffset + 1)));
@@ -24086,6 +24412,7 @@ function saveTemplatesToStorage() {
     // O que já foi carregado nesta semana (Estudo Bíblico, joias, imagens e discursos da apostila) aparece sem recarregar.
     ebcSemanaMudou();
     consideracaoSemanaMudou();
+    ministerioSemanaMudou();
     esbocosSemanaMudou();
     joiasSemanaMudou();
     apostilaImgSemanaMudou();
@@ -25007,6 +25334,7 @@ function saveTemplatesToStorage() {
     const TRAVAS = {
       pesquisa: '🔒 Requer o código de pesquisa',
       dirigente: '🔒 Requer o código do dirigente',
+      pesquisaOuDirigente: '🔒 Requer o código de pesquisa ou o do dirigente',
       leitura: '🔒 Requer o código de leitura',
       resumo: '🔒 Requer o código de resumo',
       texto: '🔒 Requer o código de texto',
@@ -25038,14 +25366,14 @@ function saveTemplatesToStorage() {
     // está bloqueada (nesse caso vale o cadeado).
     const CHAVES_DE_CODIGO = [
       { onde: '.atalhos-grid [data-atalho="comentarios"] .atalho-nome', codigo: 'pesquisa' },
-      { onde: '.atalhos-grid [data-atalho="dirigir"] .atalho-nome', codigo: 'dirigente' },
+      { onde: '.atalhos-grid [data-atalho="dirigir"] .atalho-nome', codigo: 'dirigir' },
       { onde: '.atalhos-grid [data-atalho="discursos"] .atalho-nome', codigo: 'dirigente' },
       { onde: '.atalhos-grid [data-atalho="leitura"] .atalho-nome', codigo: 'leitura' },
       { onde: '.atalhos-grid [data-atalho="transcricao"] .atalho-nome', codigo: 'texto' },
       { onde: '.atalhos-grid [data-atalho="pesquisa"] .atalho-nome', codigo: 'pesquisa' },
       { onde: '#familiaTitulo', codigo: 'pesquisa' },
       { onde: '#grupoComentarios .reunioes-subtitle', codigo: 'pesquisa' },
-      { onde: '#grupoDirigir .reunioes-subtitle', codigo: 'dirigente' },
+      { onde: '#grupoDirigir .reunioes-subtitle', codigo: 'dirigir' },
       { onde: '#grupoDiscursos .reunioes-subtitle', codigo: 'dirigente' },
       { onde: '#opcoesIaBox .opcoes-ia-rotulo', codigo: 'pesquisa' },
       { onde: '#publicoBox > summary', codigo: 's34' },
@@ -25078,13 +25406,14 @@ function saveTemplatesToStorage() {
       const tem = {
         pesquisa: Boolean(codigoAcessoSalvo()),
         dirigente: Boolean(codigoDirigenteSalvo()),
+        ministerio: Boolean(codigoAcessoSalvo() || codigoDirigenteSalvo()),
         publico: Boolean(codigoDirigenteSalvo() && codigoS34Salvo()),
         texto: Boolean(codigoTextoSalvo()),
         resumo: Boolean(codigoResumoSalvo()),
         leitura: Boolean(codigoLeituraSalvo())
       };
       const doDirigente = ['dirigente', 'dirigente-recap', 'ebcdir', 'tesouros', 'discurso', 'outros', 'campo'].includes(aiLastKind);
-      tem.refino = aiLastKind === 'publico' ? tem.publico : (doDirigente ? tem.dirigente : tem.pesquisa);
+      tem.refino = aiLastKind === 'publico' ? tem.publico : aiLastKind === 'ministerio' ? tem.ministerio : (doDirigente ? tem.dirigente : tem.pesquisa);
       document.querySelectorAll('[data-codigo-ia]').forEach(botao => {
         const chave = tem[botao.dataset.codigoIa];
         botao.dataset.chave = chave ? 'sim' : 'nao';
@@ -25101,7 +25430,19 @@ function saveTemplatesToStorage() {
       const dirigente = Boolean(codigoDirigenteSalvo());
       const motivoDirigir = dirigente ? '' : 'dirigente';
       travarGrupo('grupoComentarios', pesquisa ? '' : 'pesquisa');
-      travarGrupo('grupoDirigir', motivoDirigir);
+      // Preparar para dirigir (6.15.78): abre com o de pesquisa ou o do dirigente; A Sentinela e o Estudo Bíblico continuam só do dirigente.
+      const motivoAbrirDirigir = pesquisa || dirigente ? '' : 'pesquisaOuDirigente';
+      travarGrupo('grupoDirigir', motivoAbrirDirigir);
+      ['dirigenteBox', 'ebcDirBox'].forEach(id => {
+        const caixa = document.getElementById(id);
+        caixa.classList.toggle('dirigir-bloqueado', !dirigente);
+        const trava = caixa.querySelector(':scope > summary > .grupo-trava');
+        trava.hidden = dirigente;
+        trava.textContent = TRAVAS.dirigente + ' (Ajustes)';
+        caixa.querySelector(':scope > summary').setAttribute('aria-disabled', String(!dirigente));
+        if (!dirigente && caixa.open) caixa.open = false;
+      });
+      ministerioAtalhosAtualizar();
       travarGrupo('grupoDiscursos', motivoDirigir);
       // Discurso público - lista de temas (esboços do S-34): sem o código do S-34 aparece bloqueado (outra cor, com cadeado) e não abre.
       const s34 = Boolean(codigoS34Salvo());
@@ -25133,7 +25474,7 @@ function saveTemplatesToStorage() {
       if (!codigoTextoSalvo() && currentScreen() === 'transcricao') showScreen('inicio'); // código apagado com a tela aberta: volta ao Início
       document.getElementById('navPesquisa').disabled = !pesquisa; // a barra de baixo tem o Assistente de pesquisas (no lugar da Leitura): sem o código de pesquisa, fica bloqueado como o atalho do Início
       if (!codigoLeituraSalvo() && currentScreen() === 'leitura') showScreen('inicio'); // código apagado com a tela aberta: volta ao Início
-      travarAtalho('dirigir', motivoDirigir);
+      travarAtalho('dirigir', motivoAbrirDirigir);
       travarAtalho('discursos', motivoDirigir);
       // Página 2 dos atalhos: cada um leva a uma ferramenta de um grupo e segue o código do grupo dela (o discurso público também o do S-34).
       ['sentinela', 'joias'].forEach(nome => travarAtalho(nome, pesquisa ? '' : 'pesquisa'));
@@ -25144,7 +25485,7 @@ function saveTemplatesToStorage() {
       texto.querySelector('.td-topo').inert = !pesquisa;
       document.getElementById('tdLinkTrava').hidden = pesquisa;
       if (!pesquisa && tdTexto) { tdCache.clear(); tdCarregar(tdData || tdHoje()); } // código apagado: o cartão volta à mensagem do cadeado
-      chavesDeCodigoAtualizar({ pesquisa, dirigente, leitura: Boolean(codigoLeituraSalvo()), texto: Boolean(codigoTextoSalvo()), s34 });
+      chavesDeCodigoAtualizar({ pesquisa, dirigente, dirigir: pesquisa || dirigente, leitura:Boolean(codigoLeituraSalvo()), texto: Boolean(codigoTextoSalvo()), s34 });
       reunioesConferirVista(); // página aberta cujo grupo acabou de ser bloqueado: volta à tela principal
       reunioesAjustarHub(); // o aviso de bloqueio muda a altura dos botões
       historicoRender();
@@ -25152,6 +25493,12 @@ function saveTemplatesToStorage() {
     // Sem o código do S-34, o card do discurso público não abre.
     publicoBox.querySelector(':scope > summary').addEventListener('click', event => {
       if (publicoBox.classList.contains('s34-bloqueado')) event.preventDefault();
+    });
+    ['dirigenteBox', 'ebcDirBox'].forEach(id => {
+      const caixa = document.getElementById(id);
+      caixa.querySelector(':scope > summary').addEventListener('click', event => {
+        if (caixa.classList.contains('dirigir-bloqueado')) event.preventDefault();
+      });
     });
     // Desabilitado, o grupo não abre (toque, Enter ou espaço no título).
     ['grupoComentarios', 'grupoDirigir', 'grupoDiscursos', 'opcoesIaBox'].forEach(id => {

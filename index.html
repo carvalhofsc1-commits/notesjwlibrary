@@ -1116,80 +1116,100 @@
             </div>
           </details>
           <details class="section-accordion reunioes-grupo" id="grupoDirigir">
-            <summary><span class="grupo-icone" aria-hidden="true"><img class="icone-img" src="icone-dirigentes.png?v=1" alt=""></span><div><h3 class="reunioes-subtitle">Preparar para dirigir</h3><span class="grupo-desc">Perguntas para dirigir os estudos</span><span class="grupo-trava" hidden></span></div></summary>
-            <details class="subsection dirigente-subsection" id="dirigenteBox">
-              <summary>📖 Estudo de A Sentinela</summary>
-              <div class="subsection-body">
-            <section class="sent-option sent-option-site">
-              <h3 id="leaderStudyTitulo" class="study-aguardando">Aguardando carregar matéria da semana</h3>
-              <div class="ai-study">
-                <button id="leaderStudyLoadBtn" class="secondary ai-study-load" type="button">📋 Carregar matéria da semana</button>
-                <div class="ai-study-picker">
-                  <button id="leaderParaPrev" class="secondary ai-week-nav" type="button" aria-label="Parágrafos anteriores">◀</button>
-                  <div class="ai-study-input">
-                    <label for="leaderStudyParagraphs">Parágrafos <span id="leaderStudyInfo" class="study-opcao"></span></label>
-                    <input autocomplete="off" id="leaderStudyParagraphs" type="text" value="1" placeholder="Ex.: 3 ou 1-4">
-                  </div>
-                  <button id="leaderParaNext" class="secondary ai-week-nav" type="button" aria-label="Próximos parágrafos">▶</button>
+            <summary><span class="grupo-icone" aria-hidden="true"><img class="icone-img" src="icone-dirigentes.png?v=1" alt=""></span><div><h3 class="reunioes-subtitle">Preparar para dirigir</h3><span class="grupo-desc">Ministério, Estudo Bíblico e A Sentinela</span><span class="grupo-trava" hidden></span></div></summary>
+            <div class="comentarios-bloco" id="dirigirMeioSemana">
+              <h3 class="comentarios-bloco-titulo">📅 Reunião de meio de semana</h3>
+              <details class="subsection ebc-subsection" id="ministerioBox">
+                <summary>🎭 Faça seu melhor no ministério</summary>
+                <div class="subsection-body">
+                  <section class="sent-option sent-option-site">
+                    <h3 id="ministerioTitulo" class="study-aguardando">Aguardando carregar matéria da semana</h3>
+                    <div class="ai-study">
+                      <button id="ministerioCarregarBtn" class="secondary ai-study-load" type="button">📋 Carregar matéria da semana</button>
+                      <span id="ministerioStatus" class="ok" data-min-status role="status" aria-live="polite"></span>
+                      <div id="ministerioPartes" class="min-partes"></div>
+                    </div>
+                  </section>
+                  <div id="ministerioOutputSlot"></div>
                 </div>
-                <div id="leaderStudyPergunta" class="study-pergunta" aria-live="polite"></div>
-                <div id="leaderStudySalva" class="study-salva" hidden>
-                  <p></p>
-                  <button type="button" class="secondary">📂 Recuperar as perguntas salvas</button>
-                </div>
-                <span id="leaderStudyStatus" class="ok" role="status" aria-live="polite"></span>
-                <div id="leaderStudyArticleBox" hidden>
-                  <label for="leaderStudyArticle">Não achei o artigo sozinho. Cole o número ou o link dele:</label>
-                  <input autocomplete="off" id="leaderStudyArticle" type="text" inputmode="url" placeholder="Ex.: 2026521">
-                </div>
-                <button id="aiStudyQuestionsBtn" data-codigo-ia="dirigente" class="ai-study-btn ai-study-questions-btn" type="button">💬 IA - Sugerir perguntas adicionais</button>
-                <details class="imagens-box secoes-resposta">
-                  <summary>Seções da resposta</summary>
-                  <p class="dirigente-secoes-sub">1️⃣ Perguntas complementares</p>
-                  <div class="ai-sources">
-                    <label class="ai-check"><input type="checkbox" autocomplete="off" data-ai-opt="perguntasComplementares" checked> ❓ Perguntas sobre pontos do parágrafo que a pergunta impressa não cobre</label>
-                  </div>
-                  <p class="dirigente-secoes-sub">2️⃣ Perguntas aplicativas</p>
-                  <div class="ai-sources">
-                    <label class="ai-check"><input type="checkbox" autocomplete="off" data-ai-opt="perguntasAplicativas" checked> 💡 Perguntas sobre como aplicar na prática o ponto principal</label>
-                  </div>
-                  <p class="dirigente-secoes-sub">3️⃣ Explicação dos textos</p>
-                  <div class="ai-sources">
-                    <label class="ai-check"><input type="checkbox" autocomplete="off" data-ai-opt="perguntasEntendimento" checked> 🔎 Perguntas para entender e explicar o texto em relação à matéria do parágrafo</label>
-                    <label class="ai-check"><input type="checkbox" autocomplete="off" data-ai-opt="perguntasTextos"> 📖 Perguntas de aplicação sobre os textos bíblicos</label>
-                  </div>
-                </details>
-                <span id="leaderAnswerStatus" class="ok" role="status" aria-live="polite"></span>
-              </div>
-            </section>
-              </div>
-            </details>
-            <details class="subsection ebc-subsection" id="ebcDirBox">
-              <summary>📚 Estudo Bíblico</summary>
-              <div class="subsection-body">
-                <section class="sent-option sent-option-site">
-                  <h3 id="ebcDirTitulo" class="study-aguardando">Aguardando carregar matéria da semana</h3>
-                  <div class="ai-study">
-                    <button id="ebcDirCarregarBtn" class="secondary ai-study-load" type="button">📋 Carregar matéria da semana</button>
-                    <p id="ebcDirInfo" class="hint ai-hint ebc-info"></p>
-                    <div class="dirigente-secoes">
-                      <p class="dirigente-secoes-titulo">O que preparar</p>
-                      <div class="ai-sources">
-                        <label class="ai-check"><input type="checkbox" autocomplete="off" id="ebcDirPerguntas" checked> 💬 Elaborar 5 perguntas adicionais, com resposta</label>
-                        <label class="ai-check"><input type="checkbox" autocomplete="off" id="ebcDirTextosBase"> 📖 Escolher trechos pequenos e significativos dos textos bíblicos para ler (2 ou 3 de "Leia o relato na Bíblia"), com o ponto principal de cada um</label>
+              </details>
+              <details class="subsection ebc-subsection" id="ebcDirBox">
+                <summary>📚 Estudo Bíblico<span class="grupo-trava" hidden></span></summary>
+                <div class="subsection-body">
+                  <section class="sent-option sent-option-site">
+                    <h3 id="ebcDirTitulo" class="study-aguardando">Aguardando carregar matéria da semana</h3>
+                    <div class="ai-study">
+                      <button id="ebcDirCarregarBtn" class="secondary ai-study-load" type="button">📋 Carregar matéria da semana</button>
+                      <p id="ebcDirInfo" class="hint ai-hint ebc-info"></p>
+                      <div class="dirigente-secoes">
+                        <p class="dirigente-secoes-titulo">O que preparar</p>
+                        <div class="ai-sources">
+                          <label class="ai-check"><input type="checkbox" autocomplete="off" id="ebcDirPerguntas" checked> 💬 Elaborar 5 perguntas adicionais, com resposta</label>
+                          <label class="ai-check"><input type="checkbox" autocomplete="off" id="ebcDirTextosBase"> 📖 Escolher trechos pequenos e significativos dos textos bíblicos para ler (2 ou 3 de "Leia o relato na Bíblia"), com o ponto principal de cada um</label>
+                        </div>
                       </div>
+                      <div id="ebcDirSalva" class="study-salva" hidden>
+                        <p></p>
+                        <button type="button" class="secondary">📂 Recuperar a resposta salva</button>
+                      </div>
+                      <button id="ebcDirPerguntasBtn" data-codigo-ia="dirigente" class="ai-study-btn" type="button">💬 IA - Preparar para dirigir o estudo</button>
+                      <span id="ebcDirStatus" class="ok" role="status" aria-live="polite"></span>
                     </div>
-                    <div id="ebcDirSalva" class="study-salva" hidden>
-                      <p></p>
-                      <button type="button" class="secondary">📂 Recuperar a resposta salva</button>
+                  </section>
+                  <div id="ebcDirOutputSlot"></div>
+                </div>
+              </details>
+            </div>
+            <div class="comentarios-bloco" id="dirigirFimSemana">
+              <h3 class="comentarios-bloco-titulo">📖 Reunião do final de semana</h3>
+              <details class="subsection dirigente-subsection" id="dirigenteBox">
+                <summary>📖 Estudo de A Sentinela<span class="grupo-trava" hidden></span></summary>
+                <div class="subsection-body">
+              <section class="sent-option sent-option-site">
+                <h3 id="leaderStudyTitulo" class="study-aguardando">Aguardando carregar matéria da semana</h3>
+                <div class="ai-study">
+                  <button id="leaderStudyLoadBtn" class="secondary ai-study-load" type="button">📋 Carregar matéria da semana</button>
+                  <div class="ai-study-picker">
+                    <button id="leaderParaPrev" class="secondary ai-week-nav" type="button" aria-label="Parágrafos anteriores">◀</button>
+                    <div class="ai-study-input">
+                      <label for="leaderStudyParagraphs">Parágrafos <span id="leaderStudyInfo" class="study-opcao"></span></label>
+                      <input autocomplete="off" id="leaderStudyParagraphs" type="text" value="1" placeholder="Ex.: 3 ou 1-4">
                     </div>
-                    <button id="ebcDirPerguntasBtn" data-codigo-ia="dirigente" class="ai-study-btn" type="button">💬 IA - Preparar para dirigir o estudo</button>
-                    <span id="ebcDirStatus" class="ok" role="status" aria-live="polite"></span>
+                    <button id="leaderParaNext" class="secondary ai-week-nav" type="button" aria-label="Próximos parágrafos">▶</button>
                   </div>
-                </section>
-                <div id="ebcDirOutputSlot"></div>
-              </div>
-            </details>
+                  <div id="leaderStudyPergunta" class="study-pergunta" aria-live="polite"></div>
+                  <div id="leaderStudySalva" class="study-salva" hidden>
+                    <p></p>
+                    <button type="button" class="secondary">📂 Recuperar as perguntas salvas</button>
+                  </div>
+                  <span id="leaderStudyStatus" class="ok" role="status" aria-live="polite"></span>
+                  <div id="leaderStudyArticleBox" hidden>
+                    <label for="leaderStudyArticle">Não achei o artigo sozinho. Cole o número ou o link dele:</label>
+                    <input autocomplete="off" id="leaderStudyArticle" type="text" inputmode="url" placeholder="Ex.: 2026521">
+                  </div>
+                  <button id="aiStudyQuestionsBtn" data-codigo-ia="dirigente" class="ai-study-btn ai-study-questions-btn" type="button">💬 IA - Sugerir perguntas adicionais</button>
+                  <details class="imagens-box secoes-resposta">
+                    <summary>Seções da resposta</summary>
+                    <p class="dirigente-secoes-sub">1️⃣ Perguntas complementares</p>
+                    <div class="ai-sources">
+                      <label class="ai-check"><input type="checkbox" autocomplete="off" data-ai-opt="perguntasComplementares" checked> ❓ Perguntas sobre pontos do parágrafo que a pergunta impressa não cobre</label>
+                    </div>
+                    <p class="dirigente-secoes-sub">2️⃣ Perguntas aplicativas</p>
+                    <div class="ai-sources">
+                      <label class="ai-check"><input type="checkbox" autocomplete="off" data-ai-opt="perguntasAplicativas" checked> 💡 Perguntas sobre como aplicar na prática o ponto principal</label>
+                    </div>
+                    <p class="dirigente-secoes-sub">3️⃣ Explicação dos textos</p>
+                    <div class="ai-sources">
+                      <label class="ai-check"><input type="checkbox" autocomplete="off" data-ai-opt="perguntasEntendimento" checked> 🔎 Perguntas para entender e explicar o texto em relação à matéria do parágrafo</label>
+                      <label class="ai-check"><input type="checkbox" autocomplete="off" data-ai-opt="perguntasTextos"> 📖 Perguntas de aplicação sobre os textos bíblicos</label>
+                    </div>
+                  </details>
+                  <span id="leaderAnswerStatus" class="ok" role="status" aria-live="polite"></span>
+                </div>
+              </section>
+                </div>
+              </details>
+            </div>
           </details>
           <details class="section-accordion reunioes-grupo" id="grupoDiscursos">
             <summary><span class="grupo-icone" aria-hidden="true"><img class="icone-img" src="icone-discursos.png?v=2" alt=""></span><div><h3 class="reunioes-subtitle">Preparação de discursos e esboços</h3><span class="grupo-desc">Público, Tesouros, curto e outros</span><span class="grupo-trava" hidden></span></div></summary>
@@ -1528,7 +1548,7 @@
             <details class="acesso-item">
               <summary>🔑 Código de pesquisa</summary>
               <div class="acesso-corpo">
-              <p class="hint">Libera os recursos de pesquisa de "Preparar para comentar": o estudo de A Sentinela lido no site, as Joias e o Estudo Bíblico, e também o texto diário da tela Início (inclusive ouvi-lo em voz alta). Sem ele, esses recursos ficam desabilitados.</p>
+              <p class="hint">Libera os recursos de pesquisa de "Preparar para comentar": o estudo de A Sentinela lido no site, as Joias e o Estudo Bíblico, e também o texto diário da tela Início (inclusive ouvi-lo em voz alta). Libera ainda "Faça seu melhor no ministério", em Preparar para dirigir. Sem ele, esses recursos ficam desabilitados.</p>
               <div class="acesso-linha">
                 <input autocomplete="off" id="aiStudyCode" type="password" maxlength="100" placeholder="Código de pesquisa" aria-label="Código de pesquisa">
                 <button id="acessoVerCodigo" class="secondary acesso-ver" type="button" aria-label="Mostrar o código" aria-pressed="false"><svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>

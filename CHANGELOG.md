@@ -2,6 +2,13 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.78
+
+- **Preparar para dirigir** ganhou a mesma divisão de Preparar para comentar: **Reunião de meio de semana** (Faça seu melhor no ministério e Estudo Bíblico) e **Reunião do final de semana** (Estudo de A Sentinela).
+- Novo card **Faça seu melhor no ministério**: mostra as partes da semana (sem IA) e prepara, com IA, o roteiro das demonstrações (Iniciando conversas, Cultivando o interesse, Fazendo discípulos e Explicando suas crenças), em **diálogo completo** ou **só os pontos**, com dupla, cena e um detalhe opcional. Segue os parágrafos do S-38 de cada tipo de parte, a lição citada e os textos bíblicos (o texto dos versículos vem da Bíblia do servidor). Discurso e consideração têm atalho para as telas que já existem.
+- Esse card abre com o **código de pesquisa** ou com o do dirigente. A Sentinela e o Estudo Bíblico continuam só com o do dirigente.
+- Cada roteiro fica salvo (um por parte e por semana) em Pesquisas e respostas salvas, na categoria própria. Instruções da IA visíveis e editáveis na tela de prompts (categoria Dirigente).
+
 ## 6.15.77
 
 - O código de demonstração (revisores das lojas) passa a entregar a **senha master estudo**, com prazo: libera as funções de estudo e não libera os esboços do discurso público (S-34). Senhas de demonstração geradas antes também deixam de abrir o S-34.

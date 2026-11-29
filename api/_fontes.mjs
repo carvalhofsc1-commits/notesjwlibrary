@@ -879,6 +879,34 @@ export function licoesDaBrochura(chave) {
   return licoesGuardadas.get(chave);
 }
 
+// ---------- Instruções da reunião Vida e Ministério (S-38), parágrafo por parágrafo (6.15.78) ----------
+// O arquivo traz os parágrafos numerados em sequência ("7. Iniciando conversas: …"); entre eles há os títulos em maiúsculas ("NOSSA VIDA
+// CRISTÃ") e, no fim, o aviso de direitos. As linhas "(1) De casa em casa…" continuam o parágrafo anterior.
+export function separarParagrafosDoS38(conteudo, numeros) {
+  const blocos = new Map();
+  let atual = null;
+  let ultimo = 0;
+  for (const bruta of String(conteudo || "").split(/\r?\n/)) {
+    const linha = bruta.trim();
+    if (!linha) continue;
+    const m = linha.match(/^(\d{1,2})\.\s+\S/);
+    if (m && Number(m[1]) === ultimo + 1) {
+      atual = ultimo = Number(m[1]);
+      blocos.set(atual, [linha]);
+      continue;
+    }
+    const titulo = linha.length >= 6 && /^\p{Lu}/u.test(linha) && linha === linha.toLocaleUpperCase("pt-BR");
+    if (titulo || /^(©|S-38)/.test(linha)) { atual = null; continue; }
+    if (atual) blocos.get(atual).push(linha);
+  }
+  return (numeros || []).map((n) => (blocos.get(n) || []).join("\n")).filter(Boolean).join("\n");
+}
+
+export async function paragrafosDoS38(numeros) {
+  if (!fontesConfiguradas()) return "";
+  return separarParagrafosDoS38(await baixar(ARQUIVOS.s38InstrucoesReuniao), numeros);
+}
+
 // ---------- Guia de Pesquisa (arquivo do servidor) ----------
 // O Guia de Pesquisa para Testemunhas de Jeová em texto (fontes/guia_de_pesquisa.txt): uma linha por tópico ("ANSIEDADE. Veja: …" e blocos
 // "### Subtítulo título código págs. 2-3 título código…"). O jw.org barra o servidor, então o Guia não pode mais ser lido de lá; daqui saem os

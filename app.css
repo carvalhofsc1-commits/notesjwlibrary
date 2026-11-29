@@ -19547,3 +19547,25 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 .revisao-box .revisao-acoes #revisaoSalvarBtn { flex-basis: 100%; }
 :root[data-theme="dark"] #revisaoStatus.erro { color: #fca5a5; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #revisaoStatus.erro { color: #fca5a5; } }
+
+/* 6.15.78: Preparar para dirigir em duas reuniões. Sem o código do dirigente, A Sentinela e o Estudo Bíblico ficam bloqueados (o card do
+   ministério abre também com o código de pesquisa). */
+#grupoDirigir#grupoDirigir details.subsection.dirigir-bloqueado { background: var(--inicio-cinza); border: 1px dashed #94a3b8; }
+.dirigir-bloqueado.dirigir-bloqueado > summary { cursor: not-allowed; color: var(--muted); }
+.dirigir-bloqueado > summary .grupo-trava { display: block; width: 100%; font-size: .78rem; font-weight: 600; }
+.dirigir-bloqueado.dirigir-bloqueado > :not(summary) { display: none; }
+/* Faça seu melhor no ministério: um quadro por parte da semana. */
+.min-partes { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.min-partes:empty { display: none; }
+.min-parte { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border: 1.5px solid #60a5fa; border-radius: 12px; background: var(--card); text-align: left; }
+.min-parte-titulo { margin: 0; font-size: 1.02rem; font-weight: 800; line-height: 1.3; }
+.min-parte-titulo small { color: var(--muted); font-weight: 600; }
+.min-parte-instrucao { margin: 0; font-size: .92rem; line-height: 1.4; overflow-wrap: anywhere; }
+.min-parte .min-nota { margin: 0; }
+.min-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.min-campos label { display: flex; flex-direction: column; gap: 3px; min-width: 0; margin: 0; font-size: .82rem; font-weight: 700; }
+.min-parte .min-campos select, .min-parte .min-campos input { width: 100%; box-sizing: border-box; margin: 0; }
+.min-campos .min-detalhe { grid-column: 1 / -1; }
+.min-parte.min-parte > button, .min-parte.min-parte .study-salva > button { width: 100%; margin: 0; }
+.min-parte .study-salva { margin: 0; }
+[data-min-status]:empty { display: none; }

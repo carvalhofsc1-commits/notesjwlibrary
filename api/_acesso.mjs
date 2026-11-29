@@ -77,6 +77,8 @@ export const NIVEIS = {
   "consideracao-ler": "pesquisa-ou-dirigente",
   "nvc-ler": "pesquisa-ou-dirigente",
   "apostila-imagens": "pesquisa-ou-dirigente",
+  "ministerio-ler": "pesquisa-ou-dirigente", // Faça seu melhor no ministério (Preparar para dirigir): as partes da semana
+  "ministerio-demo": "pesquisa-ou-dirigente", // o roteiro de uma demonstração (liberado também para o código de pesquisa)
   "backup-campos": "pesquisa-ou-dirigente",
   "backup-semanas": "pesquisa-ou-dirigente",
   "backup-semana": "pesquisa-ou-dirigente",

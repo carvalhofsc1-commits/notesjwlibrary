@@ -1,0 +1,175 @@
+// Teste das demonstrações de "Faça seu melhor no ministério" (Preparar para dirigir): a leitura da apostila, os parágrafos do S-38, o
+// acesso (código de pesquisa ou do dirigente) e o handler inteiro com uma IA e um wol de mentira. Sem rede e sem gravar em produção.
+// Uso: node ferramentas/testar-ministerio.mjs
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createServer } from "node:http";
+import assert from "node:assert/strict";
+
+const pasta = await mkdtemp(join(tmpdir(), "ministerio-"));
+await writeFile(join(pasta, "biblia.txt"), "");
+await writeFile(join(pasta, "s38_instrucoes_reuniao_vida_e_ministerio.txt"), [
+  "1. Primeiro parágrafo.", "COMENTÁRIOS INICIAIS", "2. Um minuto.", "3. Três.", "4. Quatro.", "5. Cinco.", "FAÇA SEU MELHOR NO MINISTÉRIO",
+  "6. Quinze minutos.", "7. Iniciando conversas: regra sete.", "8. Cultivando: regra oito.", "9. Nove.", "10. Fazendo discípulos: regra dez.",
+  "11. Explicando: regra onze.", "12. Discurso.", "13. Conteúdo: regra treze.", "14. Cenas: regra catorze.", "(1) De casa em casa: regra da cena.",
+  "15. Vídeos: regra quinze.", "NOSSA VIDA CRISTÃ", "16. Dezesseis.", "© 2026", "S-38-T",
+].join("\n"));
+process.env.HOSPEDAGEM = "local";
+process.env.DADOS_DIR = pasta;
+process.env.FONTES_DIR = pasta;
+process.env.CODIGO_ADMIN = "admin-de-teste";
+process.env.CODIGO_ESTUDO = "pesquisa-de-teste";
+process.env.CODIGO_DIRIGENTE = "dirigente-de-teste";
+
+const APOSTILA = `<h1>7-13 de dezembro</h1>
+<h2>TESOUROS DA PALAVRA DE DEUS</h2><h3>1. Um discurso</h3><p>(10 min) Texto.</p>
+<h2>FAÇA SEU MELHOR NO MINISTÉRIO</h2>
+<h3 data-pid="20">4. Iniciando conversas</h3><p data-pid="21">(3 min) DE CASA EM CASA. Ofereça um estudo bíblico. (<a href="/pt/wol/pc/r5/lp-t/1/1"><em>lmd</em> lição 3 ponto 3</a>)</p>
+<h3 data-pid="22">5. Fazendo discípulos</h3><p data-pid="23">(5 min) Encoraje um estudante. (<a href="/pt/wol/pc/r5/lp-t/1/2"><em>lmd</em> lição 11 ponto 5</a>)</p>
+<h3 data-pid="24">6. Explicando suas crenças</h3><p data-pid="25">(5 min) Discurso. <a href="/pt/wol/pc/r5/lp-t/1/3">ijwfq artigo 37</a> — Tema: Neutralidade.</p>
+<h3 data-pid="26">7. O que você diria?</h3><p data-pid="27">(5 min) Consideração. TESTEMUNHO PÚBLICO. Faça um resumo.</p>
+<h3 data-pid="28">8. Explicando suas crenças</h3><p data-pid="29">(4 min) Demonstração. Ajude um parente. (th lição 2)</p>
+<h2>NOSSA VIDA CRISTÃ</h2><h3>9. Cultivando o interesse</h3><p>(15 min) Fora da seção.</p>`;
+
+const fetchReal = globalThis.fetch;
+globalThis.fetch = async (url, opcoes) => {
+  const u = String(url);
+  if (!u.startsWith("https://wol.jw.org")) return fetchReal(url, opcoes);
+  const html = (t) => new Response(t, { status: 200, headers: { "content-type": "text/html" } });
+  if (u.includes("/meetings/")) return html('<div class="x pub-mwb docId-202026999 y"></div>');
+  if (u.endsWith("/d/r5/lp-t/202026999")) return html(APOSTILA);
+  if (u.includes("/wol/pc/r5/lp-t/1/1")) return new Response(null, { status: 302, headers: { location: "/pt/wol/d/r5/lp-t/1102023303#h=2:0-3:0" } });
+  if (u.includes("/wol/d/r5/lp-t/1102023303")) return html('<h1>Bondade</h1><p data-pid="1">Princípio.</p><p data-pid="2">3. Tenha empatia.</p><p data-pid="3">4. Outro ponto.</p>');
+  return new Response("não", { status: 404 });
+};
+
+const pedidos = [];
+let respostaDaIa = null;
+const ia = createServer((req, res) => {
+  let corpo = "";
+  req.on("data", (c) => (corpo += c));
+  req.on("end", () => {
+    pedidos.push(JSON.parse(corpo || "{}"));
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({
+      id: "msg_teste", type: "message", role: "assistant", model: "teste",
+      content: [{ type: "text", text: JSON.stringify(respostaDaIa) }],
+      stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10 },
+    }));
+  });
+});
+await new Promise((ok) => ia.listen(0, "127.0.0.1", ok));
+process.env.ANTHROPIC_API_KEY = "chave-de-teste";
+process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${ia.address().port}`;
+
+const wol = await import("../api/_wol.mjs");
+const fontes = await import("../api/_fontes.mjs");
+const { default: handler, papeisDaDemonstracao } = await import("../api/sugerir-formatacao.mjs");
+const chamar = async (corpo) => {
+  const req = { method: "POST", headers: { origin: "http://localhost:8091", "x-forwarded-for": "10.0.0.11" }, body: { codigoAdmin: "admin-de-teste", ...corpo } }; // o administrador passa pelo cadastro do site; os códigos são conferidos à parte
+  const res = { statusCode: 200, corpo: null, setHeader() {}, status(c) { this.statusCode = c; return this; }, json(d) { this.corpo = d; return this; } };
+  await handler(req, res);
+  return res;
+};
+const { exigirAcesso } = await import("../api/_acesso.mjs");
+const conferir = (body) => exigirAcesso({ setHeader() {}, status() { return this; }, json() { return this; } }, body);
+const semana = { ano: 2026, semana: 50 };
+const demo = { tarefa: "ministerio-demo", ...semana, codigo: "pesquisa-de-teste" };
+const saida = (extra) => ({ objetivo: "Mostrar empatia.", cenario: "Na porta.", falas: [], pontos: [], textos: [], licao: "Ao ouvir.", proximaConversa: null, dicas: ["a", "b", "c", "d", "e", "f"], ...extra });
+
+let ok = 0;
+const testes = [];
+const teste = (nome, fn) => testes.push([nome, fn]);
+
+teste("apostila: tipos, modalidades, cenas e só a seção do ministério", () => {
+  const p = wol.partesDoMinisterio(APOSTILA);
+  assert.deepEqual(p.map((x) => [x.numero, x.tipo, x.modalidade, x.cena, x.minutos]), [
+    [4, "demonstracao", "iniciando", "casa", 3], [5, "demonstracao", "discipulos", "", 5], [6, "discurso", "", "", 5],
+    [7, "consideracao", "", "publico", 5], [8, "demonstracao", "explicando", "", 4],
+  ]);
+  assert.equal(p[0].citadas[0].citacao, "lmd lição 3 ponto 3");
+});
+
+teste("S-38: só os parágrafos pedidos, com as linhas da cena e sem os títulos", async () => {
+  const t = await fontes.paragrafosDoS38([6, 7, 13, 14, 15]);
+  assert.ok(t.includes("regra sete") && t.includes("regra da cena") && t.includes("regra quinze"));
+  assert.ok(!t.includes("regra oito") && !t.includes("NOSSA VIDA") && !t.includes("©"));
+});
+
+teste("papéis: morador só de casa em casa; estudante no estudo", () => {
+  assert.deepEqual(papeisDaDemonstracao("iniciando", "casa", "irmaos"), { publicador: "Publicador", outro: "Morador" });
+  assert.deepEqual(papeisDaDemonstracao("cultivando", "informal", "irmas"), { publicador: "Publicadora", outro: "Pessoa" });
+  assert.deepEqual(papeisDaDemonstracao("discipulos", "", "irmas"), { publicador: "Publicadora", outro: "Estudante" });
+  assert.deepEqual(papeisDaDemonstracao("iniciando", "casa", "familia"), { publicador: "Publicador(a)", outro: "Morador(a)" });
+});
+
+teste("acesso: abre com o código de pesquisa ou com o do dirigente; sem nenhum, recusa", async () => {
+  for (const tarefa of ["ministerio-ler", "ministerio-demo"]) {
+    for (const codigos of [{ codigo: "pesquisa-de-teste" }, { codigoDirigente: "dirigente-de-teste" }]) assert.equal(conferir({ tarefa, ...codigos }), true, tarefa);
+    for (const codigos of [{}, { codigo: "errado" }, { codigoDirigente: "errado" }]) assert.equal(conferir({ tarefa, ...codigos }), false, tarefa);
+  }
+  assert.equal(conferir({ tarefa: "ebc-dirigente", codigo: "pesquisa-de-teste" }), false, "o Estudo Bíblico do dirigente continua só dele");
+  assert.equal(conferir({ tarefa: "estudo-perguntas", codigo: "pesquisa-de-teste" }), false);
+  const r = await chamar({ tarefa: "ministerio-ler", ...semana, codigo: "pesquisa-de-teste" });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.corpo));
+  assert.equal(r.corpo.partes.length, 5);
+  assert.deepEqual(r.corpo.partes[0].citadas, ["lmd lição 3 ponto 3"]);
+  const antes = pedidos.length;
+  assert.equal((await chamar({ ...demo, codigo: "errado", parte: 4 })).statusCode, 403);
+  assert.equal(pedidos.length, antes, "sem acesso a IA não é chamada");
+});
+
+teste("diálogo: mensagem com S-38, lição marcada e limite; resposta limpa", async () => {
+  respostaDaIa = saida({
+    falas: [{ quem: "publicador", texto: "Bom dia!", leitura: null }, { quem: "outro", texto: "Bom dia.", leitura: null }, { quem: "publicador", texto: "Veja aqui.", leitura: "Apocalipse 21:4" }],
+    pontos: ["não deve ir"],
+  });
+  const r = await chamar({ ...demo, parte: 4, dupla: "irmaos", cena: "informal", formato: "dialogo", ajuste: "pessoa ocupada" });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.corpo));
+  const p = pedidos.at(-1);
+  assert.ok(p.system.includes("FORMATO DA DEMONSTRAÇÃO"));
+  const msg = p.messages[0].content;
+  for (const t of ["FORMATO: DIÁLOGO COMPLETO", "PALAVRAS FALADAS NO MÁXIMO: 330", "CENA: TESTEMUNHO INFORMAL", "dois irmãos", "regra sete", "regra treze", ">>> 3. Tenha empatia.", "pessoa ocupada"]) assert.ok(msg.includes(t), t);
+  assert.equal(r.corpo.demonstracao.falas.length, 3);
+  assert.equal(r.corpo.demonstracao.falas[2].leitura.referencia, "Apocalipse 21:4");
+  assert.deepEqual(r.corpo.demonstracao.pontos, []);
+  assert.equal(r.corpo.demonstracao.dicas.length, 5);
+  assert.deepEqual(r.corpo.papeis, { publicador: "Publicador", outro: "Pessoa" });
+  assert.ok(r.corpo.segundos > 0);
+});
+
+teste("só os pontos no estudo: sem família nem cena; aviso da lição que não abriu", async () => {
+  respostaDaIa = saida({ falas: [{ quem: "publicador", texto: "não deve ir", leitura: null }], pontos: ["Cumprimente.", "Pergunte."] });
+  const r = await chamar({ ...demo, parte: 5, dupla: "familia", cena: "casa", formato: "pontos" });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.corpo));
+  assert.equal(r.corpo.dupla, "irmas", "familiares não valem em Fazendo discípulos");
+  assert.equal(r.corpo.cena, "");
+  assert.deepEqual(r.corpo.demonstracao.falas, []);
+  assert.equal(r.corpo.demonstracao.pontos.length, 2);
+  assert.match(r.corpo.aviso, /lmd lição 11 ponto 5/);
+  assert.ok(pedidos.at(-1).messages[0].content.includes("regra dez"));
+});
+
+teste("outra versão leva a anterior e a frase do pedido; discurso e consideração não viram roteiro", async () => {
+  respostaDaIa = saida({ pontos: ["Outro."] });
+  await chamar({ ...demo, parte: 4, formato: "pontos", modo: "nova", anteriores: { pontos: ["Antigo."] } });
+  const msg = pedidos.at(-1).messages[0].content;
+  assert.ok(msg.includes("DEMONSTRAÇÃO JÁ SUGERIDA (JSON)") && msg.includes("Antigo.") && msg.includes("DIFERENTE"));
+  for (const parte of [6, 7, 99]) assert.equal((await chamar({ ...demo, parte })).statusCode, 404);
+});
+
+try {
+  for (const [nome, fn] of testes) {
+    await fn();
+    ok++;
+    console.log("✔ " + nome);
+  }
+  console.log(`\n${ok} testes passaram.`);
+} catch (e) {
+  console.error(`\n✘ falhou no teste ${ok + 1}:`, e);
+  process.exitCode = 1;
+} finally {
+  ia.close();
+  await rm(pasta, { recursive: true, force: true });
+}

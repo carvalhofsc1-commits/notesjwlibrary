@@ -1471,6 +1471,81 @@ export async function lerConsideracoes(urlReuniao, { timeoutMs = 8000 } = {}) {
   return dados;
 }
 
+// ---------- Demonstrações de "Faça seu melhor no ministério" (Preparar para dirigir, 6.15.78) ----------
+// Todos os itens da seção, com o tipo (S-38, parágrafos 7 a 12): "demonstracao" (Iniciando conversas, Cultivando o interesse, Fazendo
+// discípulos e Explicando suas crenças quando não é discurso), "discurso" ou "consideracao" (ex.: "O que você diria?"). A cena é a que a
+// instrução manda ("DE CASA EM CASA.", "TESTEMUNHO INFORMAL.", "TESTEMUNHO PÚBLICO.").
+const MODALIDADES_DEMONSTRACAO = [["iniciando", /^iniciando conversas/], ["cultivando", /^cultivando o interesse/], ["discipulos", /^fazendo discipulos/], ["explicando", /^explicando suas crencas/]];
+const CENAS_DEMONSTRACAO = [["casa", /^de casa em casa/], ["informal", /^testemunho informal/], ["publico", /^testemunho publico/]];
+
+export function partesDoMinisterio(html) {
+  const secao = [...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)].find((m) => /faca seu melhor no ministerio/.test(semAcento(textoDe(m[1]))));
+  if (!secao) return [];
+  const resto = html.slice(secao.index + secao[0].length);
+  const fimSecao = resto.search(/<h2\b/);
+  const bloco = fimSecao >= 0 ? resto.slice(0, fimSecao) : resto;
+  const itens = [...bloco.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/g)];
+  const lista = [];
+  for (let i = 0; i < itens.length; i++) {
+    const tituloH3 = textoDe(itens[i][1]);
+    const numero = Number((tituloH3.match(/^(\d+)\./) || [])[1]) || null;
+    const corpo = bloco.slice(itens[i].index + itens[i][0].length, i + 1 < itens.length ? itens[i + 1].index : undefined);
+    const p = corpo.match(/<p\b[^>]*>(\s*(?:<[^>]+>\s*)*\(\s*\d+\s*min\)[\s\S]*?)<\/p>/);
+    if (!numero || !p) continue;
+    const texto = textoDe(p[1]);
+    const instrucao = texto.replace(/^\(\s*\d+\s*min\)\s*/, "");
+    const titulo = tituloH3.replace(/^\d+\.\s*/, "").trim();
+    const t = semAcento(titulo).trim();
+    const d = semAcento(instrucao).trim();
+    const modalidade = (MODALIDADES_DEMONSTRACAO.find(([, re]) => re.test(t)) || [""])[0];
+    const tipo = /^consideracao\b/.test(d) ? "consideracao" : /^discurso\b/.test(t) || /^discurso\b/.test(d) ? "discurso" : modalidade ? "demonstracao" : "outra";
+    lista.push({
+      numero,
+      titulo,
+      minutos: Number((texto.match(/^\(\s*(\d+)\s*min\)/) || [])[1]) || null,
+      tipo,
+      modalidade: tipo === "demonstracao" ? modalidade : "",
+      // "Demonstração. DE CASA EM CASA. …": a cena vem logo depois do tipo, quando ele é escrito.
+      cena: (CENAS_DEMONSTRACAO.find(([, re]) => re.test(d.replace(/^(demonstracao|consideracao)\.?\s*/, ""))) || [""])[0],
+      instrucao,
+      citadas: [...p[1].matchAll(/<a\b[^>]*href="(\/pt\/wol\/pc\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map(([, caminho, rotulo]) => ({ caminho, citacao: textoDe(rotulo) })),
+      referencias: referenciasDe(corpo),
+    });
+  }
+  return lista;
+}
+
+const ministerios = new Map(); // url da página de reuniões -> { quando, dados }
+
+// { semana, url, partes }; partes vazio = a semana não tem a seção (null = não achou a apostila).
+export async function lerMinisterio(urlReuniao, { timeoutMs = 8000 } = {}) {
+  const guardado = ministerios.get(urlReuniao);
+  if (guardado && Date.now() - guardado.quando < VALIDADE_MS) return guardado.dados;
+  const apostila = idDaApostilaNaReuniao(await baixar(urlReuniao, timeoutMs));
+  if (!apostila) return null;
+  const url = `${BASE}/pt/wol/d/r5/lp-t/${apostila}`;
+  const html = await baixar(url, timeoutMs);
+  const dados = { semana: leituraDaApostila(html).semana, url, partes: partesDoMinisterio(html) };
+  ministerios.set(urlReuniao, { quando: Date.now(), dados });
+  if (ministerios.size > 20) ministerios.delete(ministerios.keys().next().value);
+  return dados;
+}
+
+// As fontes de uma demonstração: as lições citadas (lmd e th, com o ponto indicado marcado com ">>>") e as outras matérias (até 3). O que
+// não der para ler vai em "falhas" (a preparação segue com o resto).
+export async function lerFontesDaDemonstracao(parte, { timeoutMs = 8000 } = {}) {
+  const ehLicao = (c) => /^(lmd|th)\s+li[cç][aã]o\b/i.test(c.citacao);
+  const falhas = [];
+  const tentar = async (citada, ler) => {
+    const lida = await ler().catch(() => null);
+    if (!lida) falhas.push(citada.citacao);
+    return lida;
+  };
+  const licoes = await Promise.all(parte.citadas.filter(ehLicao).slice(0, 2).map((c) => tentar(c, () => lerLicaoComContexto(c, timeoutMs))));
+  const outras = await Promise.all(parte.citadas.filter((c) => !ehLicao(c)).slice(0, 3).map((c) => tentar(c, () => lerDocumentoCitado(c, timeoutMs, MAX_CARACTERES_ARTIGO))));
+  return { licoes: licoes.filter(Boolean), outras: outras.filter(Boolean), falhas };
+}
+
 // A matéria citada na instrução (ex.: "lmd lição 1 ponto 4b"): o trecho indicado (os parágrafos da faixa do link) e a lição inteira, para o
 // contexto (o ponto sozinho costuma ser uma frase). null se não der para ler.
 const MAX_CARACTERES_LICAO_INTEIRA = 9000;
