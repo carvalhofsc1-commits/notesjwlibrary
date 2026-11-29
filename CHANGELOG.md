@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.62
+
+- Anotações: o botão "📖 JW Library" passou para a linha da referência, antes do nome do livro (as anotações que já tinham o link ou o botão embaixo do versículo também).
+
 ## 6.15.61
 
 - Anotações: depois do texto bíblico inserido, o link "Ler no JW" deu lugar ao botão roxo "📖 JW Library", que abre o texto no aplicativo. As anotações antigas passam a mostrar o botão no lugar do link. Copiar, Word, leitura em voz e IA não levam o link nem o botão; apagar ao lado do botão remove só o botão.

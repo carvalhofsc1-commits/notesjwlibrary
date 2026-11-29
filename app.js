@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.61'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.62'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -8583,14 +8583,31 @@
     // O texto das anotações é guardado com letras comuns (com acentos e cedilha) e marcas: **negrito**, __itálico__ e ==grifo==. O campo mostra
     // a formatação de verdade (sem as marcas); no Word, no Copiar e nos outros apps ela sai como negrito, itálico e grifo reais.
     const RICO_MARCAS = { '**': 'b', '__': 'i', '==': 'h' };
-    // 6.15.61: o atalho do JW Library depois de um texto bíblico é guardado como [[jwl:BBCCCVVV]] (ou BBCCCVVV-BBCCCVVV). O campo mostra um botão
-    // roxo; o que sai do campo (copiar, Word, voz, IA) não leva nada. A linha antiga "🔗 Ler no JW: https://…" vira o mesmo botão.
+    // 6.15.61: o atalho do JW Library de um texto bíblico é guardado como [[jwl:BBCCCVVV]] (ou BBCCCVVV-BBCCCVVV). O campo mostra um botão roxo;
+    // o que sai do campo (copiar, Word, voz, IA) não leva nada. 6.15.62: o botão fica na linha da referência, antes do nome do livro; a linha
+    // antiga "🔗 Ler no JW: https://…" e o botão em linha própria, embaixo do versículo, vão para esse lugar.
     const RICO_JWL = /\[\[jwl:\d{8}(?:-\d{8})?\]\]/gi;
     const RICO_JWL_INICIO = /^\[\[jwl:(\d{8}(?:-\d{8})?)\]\]/i;
     const ricoJwlMarca = codigo => '[[jwl:' + codigo + ']]';
-    const ricoJwlMarcar = t => String(t || '').replace(/(?:🔗[ \t]*)?Ler no JW:[ \t]*https:\/\/www\.jw\.org\/finder\?\S*?bible=(\d{8}(?:-\d{8})?)\S*/g, (tudo, codigo) => ricoJwlMarca(codigo));
-    const ricoSemJwl = t => ricoJwlMarcar(t).replace(/\n?[ \t]*\[\[jwl:\d{8}(?:-\d{8})?\]\][ \t]*(?=\n|$)/gi, '').replace(RICO_JWL, '');
-    // A formatação com IA não recebe os atalhos: cada um volta abaixo da linha do mesmo texto bíblico (sem achar a linha, vai para o fim).
+    const RICO_JWL_REF = /^[^“"\n]{0,80}?\d{1,3}:\d{1,3}[^“"\n]{0,30}[“"]/; // a linha de um texto bíblico: a referência e as aspas
+    // Os botões entram no começo da linha, depois do marcador ou do emoji que houver.
+    const ricoJwlNaLinha = (linha, marcas) => linha.replace(/^[^\p{L}\p{N}*_=[]*/u, comeco => comeco + marcas.join(' ') + ' ');
+    function ricoJwlMarcar(t) {
+      const s = String(t || '').replace(/(?:🔗[ \t]*)?Ler no JW:[ \t]*https:\/\/www\.jw\.org\/finder\?\S*?bible=(\d{8}(?:-\d{8})?)\S*/g, (tudo, codigo) => ricoJwlMarca(codigo));
+      if (!/\[\[jwl:/i.test(s)) return s;
+      const linhas = s.split('\n');
+      for (let i = 1; i < linhas.length; i++) {
+        if (!/^\s*(?:\[\[jwl:\d{8}(?:-\d{8})?\]\]\s*)+$/i.test(linhas[i])) continue;
+        let j = i - 1; // procura a referência nas linhas de cima do mesmo parágrafo
+        while (j >= 0 && linhas[j].trim() && !RICO_JWL_REF.test(linhas[j])) j--;
+        if (j < 0 || !linhas[j].trim() || /\[\[jwl:/i.test(linhas[j])) continue;
+        linhas[j] = ricoJwlNaLinha(linhas[j], linhas[i].match(RICO_JWL));
+        linhas.splice(i--, 1);
+      }
+      return linhas.join('\n');
+    }
+    const ricoSemJwl = t => ricoJwlMarcar(t).replace(/\n[ \t]*(?:\[\[jwl:\d{8}(?:-\d{8})?\]\][ \t]*)+(?=\n|$)/gi, '').replace(/\[\[jwl:\d{8}(?:-\d{8})?\]\] ?/gi, '');
+    // A formatação com IA não recebe os atalhos: cada um volta para a linha do mesmo texto bíblico (sem achar a linha, vai para o fim).
     function ricoJwlRepor(antes, depois) {
       const limpa = l => ricoPlano(l).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9:]+/g, ' ').trim();
       const originais = ricoJwlMarcar(antes).split('\n');
@@ -8607,7 +8624,7 @@
         const alvo = procura ? linhas.findIndex((x, n) => !colocar.has(n) && procura.test(limpa(x))) : -1;
         if (alvo < 0) sobram.push(...marcas); else colocar.set(alvo, marcas);
       });
-      return linhas.flatMap((l, n) => [l, ...(colocar.get(n) || [])]).concat(sobram).join('\n');
+      return linhas.map((l, n) => colocar.has(n) ? ricoJwlNaLinha(l, colocar.get(n)) : l).concat(sobram).join('\n');
     }
     // Marcas → lista de letras com o estilo de cada uma. A marca sem par na mesma linha fica como texto.
     function ricoLetras(marcado) {
@@ -38752,9 +38769,9 @@ function saveTemplatesToStorage() {
         const bloco = lista
           .filter(v => (v.texto || '').trim())
           .map(v => {
-            // 6.15.61: logo abaixo do versículo, o botão que abre o texto no JW Library.
+            // 6.15.62: na linha da referência, antes do nome do livro, o botão que abre o texto no JW Library.
             const codigo = bibliaCodigoJwRef(v.referencia || referencia);
-            return estiloComAcentos(v.referencia || referencia, 'bold') + ': “' + comNumeros(v) + '”' + (codigo ? '\n' + ricoJwlMarca(codigo) : '');
+            return (codigo ? ricoJwlMarca(codigo) + ' ' : '') + estiloComAcentos(v.referencia || referencia, 'bold') + ': “' + comNumeros(v) + '”';
           })
           .join('\n');
         if (!bloco) { dizerBiblia('Não encontrei o texto de “' + referencia + '”.', true); return null; }
