@@ -2,6 +2,12 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.79
+
+- **Faça seu melhor no ministério**: a dupla passou a ter só **Duas irmãs** e **Dois irmãos** (saiu "Familiares"); o campo virou **Detalhes da cena (opcional)**.
+- Corrigido o botão **Carregar / Recarregar matéria da semana** desse card, que aparecia apagado (letra branca em fundo claro).
+- Dupla, Cena e Formato ocupam a linha inteira no celular, sem cortar o texto das opções.
+
 ## 6.15.78
 
 - **Preparar para dirigir** ganhou a mesma divisão de Preparar para comentar: **Reunião de meio de semana** (Faça seu melhor no ministério e Estudo Bíblico) e **Reunião do final de semana** (Estudo de A Sentinela).

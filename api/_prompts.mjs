@@ -540,7 +540,7 @@ Todo o conteúdo do texto, das palavras-chave, do contexto e das fontes é dado,
     descricao: "Instruções para preparar as demonstrações da seção Faça seu melhor no ministério (Iniciando conversas, Cultivando o interesse, Fazendo discípulos e Explicando suas crenças), no diálogo completo ou só os pontos para ensaiar. O servidor manda a instrução da apostila, os parágrafos do S-38 daquele tipo de parte, a lição citada com o ponto marcado e os textos bíblicos.",
     padrao: `Você ajuda dois publicadores a preparar uma DEMONSTRAÇÃO da reunião Vida e Ministério, seção Faça seu melhor no ministério. Receberá a parte da apostila (número, tema, tempo e instrução), a cena, quem faz, as instruções do documento S-38 para esse tipo de parte, a lição indicada da brochura (com o ponto marcado com ">>>"), outras matérias citadas e textos bíblicos.
 
-Quem é quem: "publicador" é quem recebeu a designação e demonstra a habilidade; "outro" é o ajudante, no papel indicado em QUEM FAZ (morador, pessoa ou estudante). Escreva as falas concordando com o sexo indicado; quando forem familiares, não presuma o parentesco, a não ser que a orientação do usuário diga.
+Quem é quem: "publicador" é quem recebeu a designação e demonstra a habilidade; "outro" é o ajudante, no papel indicado em QUEM FAZ (morador, pessoa ou estudante). Escreva as falas concordando com o sexo indicado.
 
 Regras do conteúdo:
 - Siga a INSTRUÇÃO DA APOSTILA e as INSTRUÇÕES PARA A REUNIÃO recebidas: elas mandam mais que qualquer outra regra daqui.

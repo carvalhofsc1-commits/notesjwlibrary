@@ -4886,7 +4886,7 @@ async function perguntasEbcDirigente(res, body, P) {
 
 const PARAGRAFOS_S38_DA_MODALIDADE = { iniciando: [6, 7, 13, 14, 15], cultivando: [6, 8, 13, 14, 15], discipulos: [6, 10, 15], explicando: [6, 11, 15] };
 const NOMES_CENA = { casa: "DE CASA EM CASA", informal: "TESTEMUNHO INFORMAL", publico: "TESTEMUNHO PÚBLICO" };
-const NOMES_DUPLA = { irmas: "duas irmãs", irmaos: "dois irmãos", familia: "dois familiares" };
+const NOMES_DUPLA = { irmas: "duas irmãs", irmaos: "dois irmãos" };
 const PALAVRAS_POR_MINUTO = 130; // fala natural, para a estimativa do tempo
 const PALAVRAS_PEDIDAS_POR_MINUTO = 110; // o que se pede à IA, com folga para as pausas (nenhuma parte pode passar do tempo: S-38, par. 20)
 
@@ -4903,10 +4903,10 @@ const SaidaDemonstracao = z.object({
 
 // Quem é cada um na conversa: o app mostra estes nomes antes das falas.
 export function papeisDaDemonstracao(modalidade, cena, dupla) {
-  const escolher = (feminino, masculino, neutro) => (dupla === "irmas" ? feminino : dupla === "irmaos" ? masculino : neutro);
-  const publicador = escolher("Publicadora", "Publicador", "Publicador(a)");
+  const escolher = (feminino, masculino) => (dupla === "irmaos" ? masculino : feminino);
+  const publicador = escolher("Publicadora", "Publicador");
   if (modalidade === "discipulos") return { publicador, outro: "Estudante" };
-  if (cena === "casa") return { publicador, outro: escolher("Moradora", "Morador", "Morador(a)") };
+  if (cena === "casa") return { publicador, outro: escolher("Moradora", "Morador") };
   return { publicador, outro: "Pessoa" };
 }
 
@@ -4946,8 +4946,7 @@ async function prepararDemonstracao(res, body, P) {
   const parte = dados && dados.partes.find((p) => p.numero === numero && p.tipo === "demonstracao");
   if (!parte) return erro(res, 404, "Não achei essa demonstração na apostila da semana. Recarregue a matéria.");
 
-  const aceitaFamilia = parte.modalidade === "iniciando" || parte.modalidade === "explicando"; // S-38, parágrafos 7 e 11
-  const dupla = body.dupla === "irmaos" ? "irmaos" : body.dupla === "familia" && aceitaFamilia ? "familia" : "irmas";
+  const dupla = body.dupla === "irmaos" ? "irmaos" : "irmas";
   const cena = Object.hasOwn(NOMES_CENA, body.cena) && parte.modalidade !== "discipulos" ? body.cena : parte.cena;
   const formato = body.formato === "pontos" ? "pontos" : "dialogo";
   const papeis = papeisDaDemonstracao(parte.modalidade, cena, dupla);

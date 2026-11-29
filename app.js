@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.78'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.79'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -19016,7 +19016,7 @@ function saveTemplatesToStorage() {
     let ministerioStatusAtual = null; // o aviso do quadro usado (sem ele, o do alto do card)
     let ministerioVerificando = '';
     const MINISTERIO_CENAS = { casa: '🏠 De casa em casa', informal: '💬 Testemunho informal', publico: '🌳 Testemunho público' };
-    const MINISTERIO_DUPLAS = { irmas: '👭 Duas irmãs', irmaos: '👬 Dois irmãos', familia: '👨‍👩‍👧 Familiares' };
+    const MINISTERIO_DUPLAS = { irmas: '👭 Duas irmãs', irmaos: '👬 Dois irmãos' };
     const MINISTERIO_FORMATOS = { dialogo: '💬 Diálogo completo', pontos: '📝 Só os pontos' };
 
     function ministerioAccessError() {
@@ -19056,13 +19056,11 @@ function saveTemplatesToStorage() {
       quadro.append(titulo, ministerioEl('p', 'min-parte-instrucao', parte.instrucao));
       if (parte.tipo === 'demonstracao') {
         const salva = ministerioEscolhaSalva();
-        const familia = parte.modalidade === 'iniciando' || parte.modalidade === 'explicando'; // S-38, parágrafos 7 e 11
         const campos = ministerioEl('div', 'min-campos');
-        const duplas = familia ? MINISTERIO_DUPLAS : { irmas: MINISTERIO_DUPLAS.irmas, irmaos: MINISTERIO_DUPLAS.irmaos };
-        campos.appendChild(ministerioSelect('Dupla', 'dupla', duplas, salva.dupla));
+        campos.appendChild(ministerioSelect('Dupla', 'dupla', MINISTERIO_DUPLAS, salva.dupla));
         if (parte.modalidade !== 'discipulos' && (parte.cena || parte.modalidade !== 'explicando')) campos.appendChild(ministerioSelect('Cena', 'cena', MINISTERIO_CENAS, parte.cena || 'casa'));
         campos.appendChild(ministerioSelect('Formato', 'formato', MINISTERIO_FORMATOS, salva.formato));
-        const detalhe = ministerioEl('label', 'min-detalhe', 'Detalhe (opcional)');
+        const detalhe = ministerioEl('label', 'min-detalhe', 'Detalhes da cena (opcional)');
         const entrada = ministerioEl('input');
         entrada.type = 'text';
         entrada.maxLength = 300;

@@ -16904,8 +16904,8 @@ button:is(#sv#sv, .td-gerar, .anotacoes-jwl, .ai-sentinela-btn, #joiasCarregarBt
 }
 
 /* Azul claro: dirigentes, carregar gravação e as escolhas marcadas (tema, modo, abas). */
-button:is(#sv#sv, #leaderStudyLoadBtn, #aiStudyQuestionsBtn, #ebcDirCarregarBtn, #ebcDirPerguntasBtn, #anotacoesCarregarBtn),
-button:is(#sv#sv, #leaderStudyLoadBtn, #aiStudyQuestionsBtn, #ebcDirCarregarBtn, #ebcDirPerguntasBtn, #anotacoesCarregarBtn):hover:not(:disabled),
+button:is(#sv#sv, #leaderStudyLoadBtn, #aiStudyQuestionsBtn, #ebcDirCarregarBtn, #ebcDirPerguntasBtn, #ministerioCarregarBtn, #anotacoesCarregarBtn),
+button:is(#sv#sv, #leaderStudyLoadBtn, #aiStudyQuestionsBtn, #ebcDirCarregarBtn, #ebcDirPerguntasBtn, #ministerioCarregarBtn, #anotacoesCarregarBtn):hover:not(:disabled),
 :is(#sv#sv, .theme-btn.active, .modelo-modos button[aria-pressed="true"], .merge-etiquetas-corpo .bk-row button[aria-pressed="true"],
   .anotacoes-modo-btn[aria-pressed="true"], .anotacoes-opcao[aria-pressed="true"]) {
   background: var(--sv-azul-bg); color: var(--sv-azul-tx); border: 1px solid var(--sv-azul-bd);
@@ -19562,7 +19562,7 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 .min-parte-titulo small { color: var(--muted); font-weight: 600; }
 .min-parte-instrucao { margin: 0; font-size: .92rem; line-height: 1.4; overflow-wrap: anywhere; }
 .min-parte .min-nota { margin: 0; }
-.min-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.min-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 8px; }
 .min-campos label { display: flex; flex-direction: column; gap: 3px; min-width: 0; margin: 0; font-size: .82rem; font-weight: 700; }
 .min-parte .min-campos select, .min-parte .min-campos input { width: 100%; box-sizing: border-box; margin: 0; }
 .min-campos .min-detalhe { grid-column: 1 / -1; }

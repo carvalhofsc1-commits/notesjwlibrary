@@ -101,7 +101,7 @@ teste("papéis: morador só de casa em casa; estudante no estudo", () => {
   assert.deepEqual(papeisDaDemonstracao("iniciando", "casa", "irmaos"), { publicador: "Publicador", outro: "Morador" });
   assert.deepEqual(papeisDaDemonstracao("cultivando", "informal", "irmas"), { publicador: "Publicadora", outro: "Pessoa" });
   assert.deepEqual(papeisDaDemonstracao("discipulos", "", "irmas"), { publicador: "Publicadora", outro: "Estudante" });
-  assert.deepEqual(papeisDaDemonstracao("iniciando", "casa", "familia"), { publicador: "Publicador(a)", outro: "Morador(a)" });
+  assert.deepEqual(papeisDaDemonstracao("iniciando", "casa", "irmas"), { publicador: "Publicadora", outro: "Moradora" });
 });
 
 teste("acesso: abre com o código de pesquisa ou com o do dirigente; sem nenhum, recusa", async () => {
@@ -139,11 +139,11 @@ teste("diálogo: mensagem com S-38, lição marcada e limite; resposta limpa", a
   assert.ok(r.corpo.segundos > 0);
 });
 
-teste("só os pontos no estudo: sem família nem cena; aviso da lição que não abriu", async () => {
+teste("só os pontos no estudo: sem cena e só duas irmãs ou dois irmãos; aviso da lição que não abriu", async () => {
   respostaDaIa = saida({ falas: [{ quem: "publicador", texto: "não deve ir", leitura: null }], pontos: ["Cumprimente.", "Pergunte."] });
   const r = await chamar({ ...demo, parte: 5, dupla: "familia", cena: "casa", formato: "pontos" });
   assert.equal(r.statusCode, 200, JSON.stringify(r.corpo));
-  assert.equal(r.corpo.dupla, "irmas", "familiares não valem em Fazendo discípulos");
+  assert.equal(r.corpo.dupla, "irmas", "a opção de familiares não existe mais");
   assert.equal(r.corpo.cena, "");
   assert.deepEqual(r.corpo.demonstracao.falas, []);
   assert.equal(r.corpo.demonstracao.pontos.length, 2);
