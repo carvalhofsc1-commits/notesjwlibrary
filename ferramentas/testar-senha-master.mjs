@@ -1,7 +1,7 @@
 // Testes da senha master (6.14.72): vale por todos os códigos só no aparelho do usuário, nunca como senha de administrador. Usa uma pasta
 // temporária (nada real).
 //   node ferramentas/testar-senha-master.mjs
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
@@ -163,6 +163,35 @@ try {
   assert.ok(!acesso.recursoCodigoValido("pesquisa", estudo, ID) && acesso.recursoCodigoValido("pesquisa", geral, ID));
   assert.equal((await doAdmin()).masterEstudo.ativo, false);
   assert.equal((await doAdmin()).master.ativo, true); passo("expirar a de estudo não mexe na geral");
+
+  // 6.15.77: o código de demonstração (revisores das lojas) entrega a senha master estudo, nunca o S-34.
+  const DEMO = "77777777-2222-4333-8444-555555555555";
+  const demo = (await acesso.criarCodigoDemo({ dias: 5, aparelhos: 2, credito: "5", codigoAdmin: admin })).demo;
+  const entrada = await acesso.pedirAcessoSite({ ...dados, aparelhoId: DEMO, codigoDemo: demo.codigo });
+  assert.ok(entrada.ok && entrada.demo, JSON.stringify(entrada));
+  assert.match(entrada.master, /^NS-ESTUDO-/);
+  assert.equal(entrada.masterTipo, "estudo");
+  assert.equal((await doAdmin(DEMO)).master, null);
+  assert.equal((await doAdmin(DEMO)).masterEstudo.validoAte, demo.validoAte);
+  await acesso.prepararCodigosPessoais();
+  for (const rec of recursos) assert.equal(acesso.recursoCodigoValido(rec, entrada.master, DEMO), rec !== "s34", rec);
+  assert.equal((await pedir({ acao: "s34-conferir", codigo: entrada.master, aparelhoId: DEMO })).codigo, 403);
+  assert.equal((await pedir({ acao: "master-conferir", tipo: "estudo", codigo: entrada.master, aparelhoId: DEMO })).codigo, 200);
+  passo("o código de demonstração libera tudo menos o S-34");
+
+  // Senha de demonstração antiga (gravada como geral, com prazo): também não libera o S-34.
+  const arquivo = join(process.env.DADOS_DIR, "acesso-site.json");
+  const gravado = JSON.parse(await readFile(arquivo, "utf8"));
+  gravado.aprovados[DEMO].master = { codigo: "NS-MASTER-ANTI-GADE-MOAA", ativo: true, criadoEm: "", expiradoEm: "", validoAte: demo.validoAte };
+  await writeFile(arquivo, JSON.stringify(gravado));
+  await acesso.lerAcessoSiteAdmin(); // relê o cadastro e refaz o cache das senhas
+  for (const rec of recursos) assert.equal(acesso.recursoCodigoValido(rec, "NS-MASTER-ANTI-GADE-MOAA", DEMO), rec !== "s34", rec);
+  passo("a senha de demonstração gerada antes como geral também não libera o S-34");
+
+  assert.ok((await acesso.cancelarCodigoDemo({ codigoAdmin: admin })).ok);
+  await acesso.prepararCodigosPessoais();
+  for (const senhaDemo of [entrada.master, "NS-MASTER-ANTI-GADE-MOAA"]) assert.ok(!acesso.recursoCodigoValido("pesquisa", senhaDemo, DEMO));
+  passo("cancelado o código, as senhas de demonstração deixam de valer");
 
   console.log(`\n${ok} testes passaram.`);
 } finally {

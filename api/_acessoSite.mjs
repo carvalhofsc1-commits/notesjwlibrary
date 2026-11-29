@@ -264,7 +264,8 @@ function montarCacheCodigos(dados) {
     }
     for (const tipo of Object.keys(CAMPO_MASTER)) {
       const master = masterDe(reg, tipo);
-      if (masterVigente(master)) masters.set(master.codigo.toLowerCase(), { aparelhoId, ate: master.validoAte ? Date.parse(master.validoAte) : 0, tipo });
+      // Sem o S-34: a de estudo e toda senha com prazo (as do código de demonstração, também as geradas como gerais antes da 6.15.77).
+      if (masterVigente(master)) masters.set(master.codigo.toLowerCase(), { aparelhoId, ate: master.validoAte ? Date.parse(master.validoAte) : 0, tipo, limitada: tipo === "estudo" || Boolean(master.validoAte) });
     }
   }
   cacheCodigos = { em: Date.now(), mapa, masters };
@@ -310,12 +311,16 @@ function codigoGlobalDoRecurso(recurso) {
   return "";
 }
 
-// Se a senha informada é uma senha master ativa deste aparelho, o tipo dela ("geral" ou "estudo"); senão, "".
-export function tipoDaSenhaMaster(codigo, aparelhoId) {
+// A senha master ativa deste aparelho que confere com a informada (ou null).
+function masterDoAparelho(codigo, aparelhoId) {
   const id = aparelhoIdLimpo(aparelhoId);
   const chave = String(codigo || "").trim().toLowerCase();
   const m = id && chave ? cacheCodigos.masters.get(chave) : null;
-  return m && m.aparelhoId === id && (!m.ate || Date.now() < m.ate) ? m.tipo : "";
+  return m && m.aparelhoId === id && (!m.ate || Date.now() < m.ate) ? m : null;
+}
+// Se a senha informada é uma senha master ativa deste aparelho, o tipo dela ("geral" ou "estudo"); senão, "".
+export function tipoDaSenhaMaster(codigo, aparelhoId) {
+  return masterDoAparelho(codigo, aparelhoId)?.tipo || "";
 }
 
 // Aceita o código global do servidor, o personalizado deste aparelho ou uma senha master dele (a de estudo não vale no S-34).
@@ -326,8 +331,8 @@ export function recursoCodigoValido(recurso, codigo, aparelhoId) {
   if (global && textosIguais(codigo, global)) return true;
   if (codigoPessoalSync(recurso, codigo, aparelhoId)) return true;
   if (!RECURSO_IDS.has(recurso)) return false;
-  const master = tipoDaSenhaMaster(codigo, aparelhoId);
-  return master === "geral" || (master === "estudo" && !RECURSOS_FORA_DO_ESTUDO.has(recurso));
+  const master = masterDoAparelho(codigo, aparelhoId);
+  return Boolean(master && !(master.limitada && RECURSOS_FORA_DO_ESTUDO.has(recurso)));
 }
 
 async function lerBruto() {
@@ -724,8 +729,11 @@ export async function criarCodigoDemo({ dias, aparelhos, credito, codigoAdmin })
 function encerrarMastersDemo(dados, demo) {
   for (const id of demo.aparelhos) {
     const reg = dados.aprovados[id];
-    const m = reg && masterDe(reg);
-    if (reg && m && m.ativo && reg.demo) reg.master = { ...m, ativo: false, expiradoEm: agoraIso() };
+    if (!reg || !reg.demo) continue;
+    for (const [tipo, campo] of Object.entries(CAMPO_MASTER)) {
+      const m = masterDe(reg, tipo);
+      if (m && m.ativo) reg[campo] = { ...m, ativo: false, expiradoEm: agoraIso() };
+    }
   }
 }
 
@@ -740,7 +748,8 @@ export async function cancelarCodigoDemo({ codigoAdmin }) {
   });
 }
 
-// Aprova na hora o aparelho que informou o código de demonstração válido. Devolve a senha master (com prazo) para o aparelho guardar.
+// Aprova na hora o aparelho que informou o código de demonstração válido. Devolve a senha master estudo (com prazo) para o aparelho
+// guardar: o código de demonstração nunca libera o S-34 (6.15.77).
 function aprovarPorDemo(dados, id, campos, codigo) {
   const d = demoDe(dados);
   if (!demoVigente(d) || !textosIguais(String(codigo || "").trim().toUpperCase(), d.codigo)) return { erro: "Código de demonstração inválido ou vencido." };
@@ -758,12 +767,12 @@ function aprovarPorDemo(dados, id, campos, codigo) {
     lancarExtrato(reg, { tipo: "credito", rotulo: "Crédito de demonstração", delta: d.credito });
   }
   reg.demo = { ate: d.validoAte, codigo: d.codigo, desde: reg.demo && reg.demo.desde ? reg.demo.desde : agoraIso() };
-  const atual = masterDe(reg);
+  const atual = masterDe(reg, "estudo");
   if (!masterVigente(atual) || atual.validoAte !== d.validoAte) {
-    reg.master = { codigo: gerarMasterTexto(), ativo: true, criadoEm: agoraIso(), expiradoEm: "", validoAte: d.validoAte };
+    reg.masterEstudo = { codigo: gerarMasterTexto("estudo"), ativo: true, criadoEm: agoraIso(), expiradoEm: "", validoAte: d.validoAte };
   }
   if (!jaUsou) dados.demo.aparelhos = [...d.aparelhos, id];
-  return { ok: true, jaAprovado: true, identificado: true, demo: true, demoAte: d.validoAte, master: reg.master.codigo, cadastro: cadastroPublico(reg) };
+  return { ok: true, jaAprovado: true, identificado: true, demo: true, demoAte: d.validoAte, master: reg.masterEstudo.codigo, masterTipo: "estudo", cadastro: cadastroPublico(reg) };
 }
 
 export async function pedirAcessoSite(corpo) {

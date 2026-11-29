@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.76'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.77'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -13846,7 +13846,7 @@ function saveTemplatesToStorage() {
           };
           const masterHtml = secao('master', '⭐ Senha master',
             '<p class="hint">Valem só no aparelho desta pessoa. Nenhuma dá acesso à administração do app.</p>' +
-            blocoMaster('geral', a.master, 'Libera todas as funções que pedem código.') +
+            blocoMaster('geral', a.master, a.master && a.master.validoAte ? 'Senha de demonstração, com prazo: libera as funções que pedem código, menos o S-34.' : 'Libera todas as funções que pedem código.') +
             blocoMaster('estudo', a.masterEstudo, 'Libera as mesmas funções, menos a preparação dos esboços do discurso público (S-34).'));
           return '<details class="acesso-site-item" data-aparelho="' + acessoSiteEscapar(idCompleto) + '" data-busca="' + acessoSiteEscapar(busca) + '" data-nome="' + acessoSiteEscapar(nome) + '" data-saldo="' + creditos + '">' +
           '<summary class="acesso-site-resumo">' + resumoHtml + '</summary>' +
@@ -14607,7 +14607,10 @@ function saveTemplatesToStorage() {
         return;
       }
       if (r.data && r.data.demo && r.data.master) {
-        try { localStorage.setItem('jwLibraryNoteAplicarMasterSenhaV1', r.data.master); } catch (e) { /* sem armazenamento: só o cadastro */ }
+        const campo = r.data.masterTipo === 'estudo' ? 'masterEstudo' : 'master';
+        try { localStorage.setItem(acessos[campo].chave, r.data.master); } catch (e) { /* sem armazenamento: só o cadastro */ }
+        acessoSituacao(campo);
+        document.dispatchEvent(new CustomEvent('acesso-salvo', { detail: campo })); // as funções já aparecem liberadas, sem recarregar
       }
       if (r.data && (r.data.identificado || r.data.jaAprovado)) {
         acessoConfirmadoGravar(id);

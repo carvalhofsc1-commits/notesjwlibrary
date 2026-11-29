@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.77
+
+- O código de demonstração (revisores das lojas) passa a entregar a **senha master estudo**, com prazo: libera as funções de estudo e não libera os esboços do discurso público (S-34). Senhas de demonstração geradas antes também deixam de abrir o S-34.
+- Depois de entrar com o código de demonstração, as funções já aparecem liberadas, sem precisar recarregar.
+
 ## 6.15.76
 
 - Senha master em duas categorias, no mesmo card (Ajustes → Autorização de acessos): a que já existia passa a se chamar **senha master geral** (libera tudo) e há a nova **senha master estudo**, que libera as mesmas funções menos a preparação dos esboços do discurso público (S-34). Cada campo só aceita a senha do seu tipo.
