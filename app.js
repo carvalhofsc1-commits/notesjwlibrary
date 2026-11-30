@@ -3977,38 +3977,78 @@
     }
 
     // ---------- Modelo e esforço sob os botões da IA ----------
-    // Texto pequeno sob o título de cada botão que aciona a IA (atributo data-ia-nota, mostrado por ::after em app.css; o setAiLoading troca o texto
-    // do botão, mas não o atributo). "geral" = modelo e esforço gerais; "esbocos" = os da Preparação de discursos e esboços (e do Preparar para dirigir); "modelo" = só o modelo
-    // (o áudio em texto não usa o esforço escolhido).
+    // TODO botão que aciona a IA informa o modelo sob o título (atributo data-ia-nota, mostrado por ::after em app.css; o setAiLoading troca o texto
+    // do botão, mas não o atributo). Botão fixo entra em IA_NOTA_BOTOES; botão criado pelo código usa iaNotaMarcar(botao, tipo).
+    // Tipos: "geral" = modelo e esforço gerais; "esbocos" = os da Preparação de discursos e esboços (e do Preparar para dirigir); "familia" = os da
+    // Adoração em Família e dos jogos; "audio" = o do resumo, dos nomes e da correção do áudio; "voz" = o motor que transcreve; "resposta",
+    // "busca" e "video" = os do Assistente de pesquisas; "refino" = o do último pedido (Outra sugestão / Melhorar). "curto"/"audio-curto" =
+    // só o nome do modelo, para botão estreito. O botão Ler (voz) é preenchido por vozInfoMostrar.
     const IA_NOTA_BOTOES = {
-      familiaGerarBtn: 'familia', aiSuggestBtn: 'geral', aiSentinelaBtn: 'geral', aiStudyBtn: 'geral', aiStudyQuestionsBtn: 'esbocos', tdGerarBtn: 'esbocos',
-      joiasResponderBtn: 'geral', bibliaResumirBtn: 'esbocos', ebcResponderBtn: 'geral', consideracaoResponderBtn: 'geral', nvcResponderBtn: 'geral', ebcDirPerguntasBtn: 'esbocos',
-      tesourosEsbocoBtn: 'esbocos', discursoEsbocoBtn: 'esbocos', publicoEsbocoBtn: 'esbocos', outrosEsbocoBtn: 'esbocos', campoEsbocoBtn: 'esbocos', revisaoBtn: 'esbocos',
-      transcricaoCorrigirBtn: 'geral', transcricaoResumirBtn: 'geral',
-      transcricaoIniciarBtn: '=Reconhecimento de voz: Google Chirp 3' // texto fixo (a transcrição é do Google, não da IA de texto); o botão Ler é preenchido por vozInfoMostrar
+      familiaGerarBtn: 'familia',
+      aiSuggestBtn: 'geral', aiSentinelaBtn: 'geral', aiStudyBtn: 'geral', joiasResponderBtn: 'geral', ebcResponderBtn: 'geral', consideracaoResponderBtn: 'geral', nvcResponderBtn: 'geral',
+      aiStudyQuestionsBtn: 'esbocos', tdGerarBtn: 'esbocos', tdIaOutrosBtn: 'esbocos', bibliaResumirBtn: 'esbocos', ebcDirPerguntasBtn: 'esbocos',
+      tesourosEsbocoBtn: 'esbocos', discursoEsbocoBtn: 'esbocos', publicoEsbocoBtn: 'esbocos', publicoImportarBtn: 'esbocos', publicoCanticoBtn: 'esbocos',
+      outrosEsbocoBtn: 'esbocos', campoEsbocoBtn: 'esbocos', campoSugerirBtn: 'esbocos', campoRefazerBtn: 'esbocos', revisaoBtn: 'esbocos',
+      anotacoesIaBtn: 'curto', anotacoesRespIa: 'geral', anotacoesPerguntasIa: 'geral',
+      anotReuniaoImportar: 'audio', anotacoesResumirTextoBtn: 'audio-curto', anotacoesCarregarBtn: 'audio', anotacoesGravResumoBtn: 'audio',
+      anotacoesGravResumirTodasBtn: 'audio', anotacoesMelhorarBtn: 'audio',
+      transcricaoIniciarBtn: 'voz', transcricaoNomesSugerirBtn: 'audio', transcricaoCorrigirBtn: 'audio', transcricaoResumirBtn: 'audio',
+      pesquisaEscolhaElaborarBtn: 'resposta',
+      aiAnotherBtn: 'refino', aiImproveBtn: 'refino'
     };
+    // Os pedidos (aiLastKind) feitos com o modelo dos esboços.
+    const IA_PEDIDOS_DE_ESBOCOS = ['dirigente', 'dirigente-recap', 'ebcdir', 'tesouros', 'discurso', 'publico', 'outros', 'campo', 'ministerio'];
     let iaNotaDados = null;
     try { iaNotaDados = JSON.parse(localStorage.getItem('ns-ia-nota') || 'null'); } catch (e) { /* sem armazenamento */ }
 
+    function iaNotaTexto(tipo) {
+      const d = iaNotaDados || {};
+      if (tipo === 'voz') { // "Identificar quem fala" usa sempre o Chirp 3
+        const falantes = document.getElementById('transcricaoFalantes');
+        return 'Reconhecimento de voz: ' + ((!(falantes && falantes.checked) && d.audio && d.audio.voz) || 'Google Chirp 3');
+      }
+      const completo = x => (x && x.modelo ? 'Modelo: ' + x.modelo + (x.esforco ? ' · esforço: ' + x.esforco.toLowerCase() : '') : '');
+      if (tipo === 'refino') tipo = IA_PEDIDOS_DE_ESBOCOS.includes(aiLastKind) ? 'esbocos' : 'geral';
+      if (tipo === 'geral') return completo(d.geral);
+      if (tipo === 'esbocos' || tipo === 'familia') return completo(d[tipo] || d.geral);
+      if (tipo === 'curto') return (d.geral && d.geral.modelo) || '';
+      const audio = (d.audio && d.audio.modelo) || '';
+      if (tipo === 'audio-curto') return audio;
+      if (tipo === 'audio') return audio ? 'Modelo: ' + audio : '';
+      const p = d.pesquisa || {};
+      if (tipo === 'resposta') return completo({ modelo: p.resposta, esforco: p.esforco });
+      return (tipo === 'busca' || tipo === 'video') && p[tipo] ? 'Modelo: ' + p[tipo] : '';
+    }
     function iaNotaNoBotao(b, tipo) {
-      if (tipo.charAt(0) === '=') return b.setAttribute('data-ia-nota', tipo.slice(1));
-      const d = iaNotaDados && (iaNotaDados[tipo === 'esbocos' ? 'esbocos' : tipo === 'familia' ? 'familia' : 'geral'] || (tipo === 'familia' ? iaNotaDados.geral : null));
-      if (!d || !d.modelo) return b.removeAttribute('data-ia-nota');
-      b.setAttribute('data-ia-nota', 'Modelo: ' + d.modelo + (tipo !== 'modelo' && d.esforco ? ' · esforço: ' + d.esforco.toLowerCase() : ''));
+      const nota = iaNotaTexto(tipo);
+      if (nota) b.setAttribute('data-ia-nota', nota);
+      else b.removeAttribute('data-ia-nota');
+    }
+    function iaNotaMarcar(b, tipo) {
+      b.dataset.iaTipo = tipo;
+      iaNotaNoBotao(b, tipo);
     }
     function iaNotaAplicar() {
       Object.keys(IA_NOTA_BOTOES).forEach(id => {
         const b = document.getElementById(id);
         if (b) iaNotaNoBotao(b, IA_NOTA_BOTOES[id]);
       });
-      // Os botões das demonstrações são criados a cada leitura da apostila (6.15.86): mesmo modelo dos esboços.
-      document.querySelectorAll('.min-preparar').forEach(b => iaNotaNoBotao(b, 'esbocos'));
-      // Assistente de pesquisas: as duas IAs (a das buscas e a da resposta final), uma por linha.
+      document.querySelectorAll('button[data-ia-tipo]').forEach(b => iaNotaNoBotao(b, b.dataset.iaTipo));
+      // Assistente de pesquisas: na aba Vídeo, o modelo do vídeo; nas outras, a IA das buscas e a da resposta final, uma por linha.
       const pesquisaBtn = document.getElementById('pesquisaBtn');
       const p = iaNotaDados && iaNotaDados.pesquisa;
+      const videoBloco = document.getElementById('pesquisaVideoBloco');
       if (pesquisaBtn) {
-        if (p && p.busca && p.resposta) pesquisaBtn.setAttribute('data-ia-nota', 'Pesquisa: ' + p.busca + '\nResposta: ' + p.resposta + (p.esforco ? ' · esforço ' + p.esforco.toLowerCase() : ''));
+        const nota = videoBloco && !videoBloco.hidden ? iaNotaTexto('video')
+          : p && p.busca && p.resposta ? 'Pesquisa: ' + p.busca + '\nResposta: ' + p.resposta + (p.esforco ? ' · esforço ' + p.esforco.toLowerCase() : '') : '';
+        if (nota) pesquisaBtn.setAttribute('data-ia-nota', nota);
         else pesquisaBtn.removeAttribute('data-ia-nota');
+      }
+      // O botão de sugerir vídeos é só um ícone: o modelo vai numa linha logo abaixo do campo.
+      const linha = document.getElementById('pesquisaVideosModelo');
+      if (linha) {
+        linha.textContent = iaNotaTexto('busca');
+        linha.hidden = !linha.textContent;
       }
     }
 
@@ -4017,7 +4057,7 @@
       try {
         const r = await postConfig({ acao: 'ia-publica' });
         if (r.ok && r.data && r.data.geral) {
-          iaNotaDados = { geral: r.data.geral, esbocos: r.data.esbocos || r.data.geral, familia: r.data.familia || r.data.geral, pesquisa: r.data.pesquisa || null };
+          iaNotaDados = { geral: r.data.geral, esbocos: r.data.esbocos || r.data.geral, familia: r.data.familia || r.data.geral, pesquisa: r.data.pesquisa || null, audio: r.data.audio || null };
           try { localStorage.setItem('ns-ia-nota', JSON.stringify(iaNotaDados)); } catch (e) { /* sem armazenamento */ }
           iaNotaAplicar();
         }
@@ -7968,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.86'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.87'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -15121,6 +15161,10 @@ function saveTemplatesToStorage() {
     document.querySelector('.modelos-editar').addEventListener('change', () => iaMarcarIncompativeis());
     function iaMostrarPreco() {
       iaMarcarIncompativeis();
+      const testar = document.getElementById('iaTestarBtn'); // o teste usa o modelo escolhido na lista de cima
+      const escolhido = iaModelo.value && iaModelo.selectedOptions[0];
+      if (escolhido) testar.setAttribute('data-ia-nota', 'Modelo: ' + escolhido.textContent.split(':')[0].trim());
+      else testar.removeAttribute('data-ia-nota');
       if (!iaModeloPreco || !iaEsbocoPreco) return; // a tela enxuta não mostra os preços
       const modelos = iaModelosDaFamilia();
       const maisBarato = modelos.reduce((a, b) => (!a || b.saida < a.saida ? b : a), null) || { nome: '', saida: 1 }; // a lista vem do mais capaz ao mais simples
@@ -15758,6 +15802,7 @@ function saveTemplatesToStorage() {
     const aiAnotherBtn = document.getElementById('aiAnotherBtn');
     const aiImproveBtn = document.getElementById('aiImproveBtn');
     const aiRefineBox = document.getElementById('aiRefineBox');
+    new MutationObserver(() => iaNotaAplicar()).observe(aiRefineBox, { attributes: true, attributeFilter: ['hidden'] }); // o modelo de "Outra sugestão"/"Melhorar"
     const aiStatus = document.getElementById('aiStatus');
     const aiStudyAnswerStatus = document.getElementById('aiStudyAnswerStatus');
     const leaderAnswerStatus = document.getElementById('leaderAnswerStatus');
@@ -16027,6 +16072,7 @@ function saveTemplatesToStorage() {
       const rotuloBotao = soSite ? 'Consultando o wol.jw.org…' : 'Consultando a IA…';
       const fraseFlutuante = soSite ? 'Consultando o wol.jw.org…' : 'A IA está pensando…';
 
+      iaNotaAplicar(); // "Outra sugestão"/"Melhorar": o modelo do pedido que está sendo feito
       all.forEach(b => { b.disabled = true; });
       button.dataset.label = button.textContent;
       button.classList.add('is-loading');
@@ -19102,6 +19148,7 @@ function saveTemplatesToStorage() {
         const preparar = ministerioEl('button', 'ai-study-btn botao-ia min-preparar', '💬 IA - Preparar a demonstração');
         preparar.type = 'button';
         preparar.dataset.codigoIa = 'ministerio';
+        iaNotaMarcar(preparar, 'esbocos');
         preparar.addEventListener('click', () => requestMinisterio(parte.numero));
         const status = ministerioEl('span', 'ok');
         status.dataset.minStatus = ''; // o atributo, não a classe: o aviso troca a classe (ok/warn)
@@ -19160,7 +19207,6 @@ function saveTemplatesToStorage() {
         ministerioAtalhosAtualizar();
         ministerioSalvasAtualizar();
         marcasIaAtualizar();
-        iaNotaAplicar(); // o modelo da IA sob o botão de cada demonstração
       }, 0);
     }
 
@@ -19743,6 +19789,7 @@ function saveTemplatesToStorage() {
       incluir.dataset.codigoIa = cfg.kind === 'discurso' ? 'ministerio' : 'dirigente';
       incluir.type = 'button';
       incluir.className = 'ai-study-btn';
+      iaNotaMarcar(incluir, 'esbocos');
       const limpar = document.createElement('button');
       limpar.type = 'button';
       limpar.className = 'secondary limpar-btn';
@@ -26745,7 +26792,7 @@ function saveTemplatesToStorage() {
     const TRANSCRICAO_FALANTES_KEY = 'jwLibraryNoteAplicarTranscricaoFalantesV1';
     const trFalantesCaixa = document.getElementById('transcricaoFalantes');
     try { trFalantesCaixa.checked = localStorage.getItem(TRANSCRICAO_FALANTES_KEY) === '1'; } catch (e) { /* sem localStorage */ }
-    trFalantesCaixa.addEventListener('change', () => { try { localStorage.setItem(TRANSCRICAO_FALANTES_KEY, trFalantesCaixa.checked ? '1' : '0'); } catch (e) { /* sem localStorage */ } });
+    trFalantesCaixa.addEventListener('change', () => { iaNotaAplicar(); try { localStorage.setItem(TRANSCRICAO_FALANTES_KEY, trFalantesCaixa.checked ? '1' : '0'); } catch (e) { /* sem localStorage */ } });
 
     function trParaWav(amostras) { // PCM de 16 bits, 16 kHz, mono, com o cabeçalho WAV
       // Áudio muito baixo (gravação com a voz longe ou o microfone fraco) deixa o reconhecimento em lote do Google instável: sobe o volume até o pico ficar perto de
@@ -29681,8 +29728,7 @@ function saveTemplatesToStorage() {
       ir.type = 'button';
       ir.className = 'fam-fino fam-principal fam-trocar-ir botao-ia';
       ir.textContent = '🔄 Trocar agora';
-      const nota = familiaGerarBtn.getAttribute('data-ia-nota');
-      if (nota) ir.setAttribute('data-ia-nota', nota);
+      iaNotaMarcar(ir, 'familia');
       // 6.13.24: Cancelar fecha o painel sem trocar (limpa a instrução e o aviso)
       const cancelar = document.createElement('button');
       cancelar.type = 'button';
@@ -29886,8 +29932,6 @@ function saveTemplatesToStorage() {
       ir.type = 'button';
       ir.className = 'fam-fino fam-principal fam-trocar-ir';
       ir.textContent = '➕ Adicionar agora';
-      const nota = familiaGerarBtn.getAttribute('data-ia-nota');
-      if (nota) ir.setAttribute('data-ia-nota', nota);
       // 6.13.24: Cancelar fecha o painel sem adicionar (limpa a instrução e o aviso)
       const cancelar = document.createElement('button');
       cancelar.type = 'button';
@@ -29909,7 +29953,12 @@ function saveTemplatesToStorage() {
         aviso.textContent = '';
       });
       const semIa = () => sel.value.startsWith('oracao');
-      const pintar = () => { rotulo.hidden = campo.hidden = semIa(); ir.classList.toggle('botao-ia', !semIa()); };
+      const pintar = () => {
+        rotulo.hidden = campo.hidden = semIa();
+        ir.classList.toggle('botao-ia', !semIa());
+        if (!semIa()) iaNotaMarcar(ir, 'familia');
+        else { delete ir.dataset.iaTipo; ir.removeAttribute('data-ia-nota'); } // a oração não usa a IA
+      };
       sel.addEventListener('change', pintar);
       pintar();
       painel.append(rotSel, sel, rotulo, campo, acoes, aviso);
@@ -33081,8 +33130,7 @@ function saveTemplatesToStorage() {
       const rotuloNovo = '✨ Jogar com novas perguntas';
       novo.textContent = rotuloNovo;
       novo.hidden = !participar.dirigente;
-      const nota = familiaGerarBtn.getAttribute('data-ia-nota');
-      if (nota) novo.setAttribute('data-ia-nota', nota);
+      iaNotaMarcar(novo, 'familia');
       const aviso = document.createElement('p');
       aviso.className = 'fam-status';
       aviso.setAttribute('role', 'status');
@@ -33303,6 +33351,7 @@ function saveTemplatesToStorage() {
               bt.className = 'secondary fam-fino fam-sessao-apelar botao-ia';
               bt.textContent = '🤖 Apelar para a IA';
               bt.disabled = r.apelando != null;
+              iaNotaMarcar(bt, 'familia');
               if (r.apelando === extra.idx) { // 6.15.73: o juiz trabalhando, com o giro e o relógio (o botão é redesenhado a cada atualização)
                 const pintar = () => iaPintarOcupado(bt, '⚖️ O juiz está analisando…', Math.floor((Date.now() - r.apelandoDesde) / 1000));
                 pintar();
@@ -33783,8 +33832,7 @@ function saveTemplatesToStorage() {
       ir.type = 'button';
       ir.className = 'fam-fino fam-principal jogos-ir botao-ia';
       ir.textContent = '✨ Preparar o jogo';
-      const nota = familiaGerarBtn.getAttribute('data-ia-nota');
-      if (nota) ir.setAttribute('data-ia-nota', nota);
+      iaNotaMarcar(ir, 'familia');
       const cancelar = document.createElement('button');
       cancelar.type = 'button';
       cancelar.className = 'secondary fam-fino jogos-cancelar';
@@ -34215,6 +34263,7 @@ function saveTemplatesToStorage() {
           b.className = 'secondary fam-prog-refazer botao-ia';
           b.textContent = '🔄 Refazer este quadro';
           b.disabled = Boolean(ger.refazendo);
+          iaNotaMarcar(b, 'familia');
           b.addEventListener('click', () => familiaRefazerQuadro(ger, id));
           li.appendChild(b);
         }
@@ -39064,6 +39113,7 @@ function saveTemplatesToStorage() {
         const confirmar = criar('button', 'anot-importar-confirmar botao-ia', '✅ Confirmar a importação');
         const descartar = criar('button', 'secondary anot-importar-descartar', '🗑️ Descartar');
         confirmar.type = descartar.type = 'button';
+        iaNotaMarcar(confirmar, 'audio');
         const longo = duracaoS && duracaoS / 60 > trLimites.gravacaoMin;
         // 6.15.44: o tipo de resumo, escolhido antes de confirmar (o objetivo vem marcado).
         const tipos = document.createElement('fieldset');
@@ -41721,6 +41771,7 @@ function saveTemplatesToStorage() {
         // No vídeo não há busca de fontes: as opções da internet e da escolha das fontes somem.
         // Só as opções de baixo (internet e escolha das fontes); a caixinha "Procurar também no que é falado" é da própria aba Vídeo.
         $('pesquisaOpcoesBox').hidden = aba === 'video';
+        iaNotaAplicar(); // o modelo sob o botão muda na aba Vídeo
         if (!botao.classList.contains('is-loading')) botaoPintar(false); // com uma pesquisa em andamento, o botão mantém o giro e o relógio
         requestAnimationFrame(crescerCampos);
       }

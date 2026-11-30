@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.87
+
+- **Todos os botões que acionam a IA** informam o **modelo** sob o título e, enquanto trabalham, mostram o **ícone girando e o relógio**: anotações (resumir, formatar, gravações, importar parte), transcrição, pesquisas e vídeos, esboços, serviço de campo, Adoração em Família, jogos, Outra sugestão e Melhorar.
+- Cada botão mostra o modelo que ele realmente usa (o do áudio, o do vídeo, o das buscas); no botão de sugerir vídeos, que é só um ícone, o modelo vai numa linha abaixo.
+
 ## 6.15.86
 
 - O botão **IA - Preparar a demonstração** informa o **modelo da IA** (e o esforço), como os outros botões da IA, antes e durante a preparação.

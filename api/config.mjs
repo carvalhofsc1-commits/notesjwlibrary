@@ -250,7 +250,9 @@ export default async function handler(req, res) {
         esbocos: { modelo: curto(modelos, cfg.esbocoModelo || cfg.modelo), esforco: curto(esforcos, cfg.esbocoEsforco || cfg.esforco) },
         familia: { modelo: curto(modelos, cfg.familiaModelo || cfg.modelo), esforco: curto(esforcos, cfg.familiaEsforco || cfg.esforco) },
         // Assistente de pesquisas: a IA das buscas e a da resposta final (nomes curtos, para a nota sob o botão Pesquisar).
-        pesquisa: { busca: curto(modelos, cfg.pesquisaModelo), resposta: curto(modelos, cfg.pesquisaRespostaModelo), esforco: curto(esforcos, cfg.pesquisaRespostaEsforco) },
+        pesquisa: { busca: curto(modelos, cfg.pesquisaModelo), resposta: curto(modelos, cfg.pesquisaRespostaModelo), esforco: curto(esforcos, cfg.pesquisaRespostaEsforco), video: curto(modelos, cfg.pesquisaVideoModelo) },
+        // Áudio em texto: o modelo do resumo, dos nomes e da correção e o motor que transforma a voz em texto.
+        audio: { modelo: curto(modelos, cfg.audioModelo || cfg.modelo), voz: cfg.audioMotor === "gemini" ? curto(modelos, cfg.audioGeminiModelo) : "Google Chirp 3" },
       });
     }
 

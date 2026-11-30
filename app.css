@@ -2199,6 +2199,9 @@
       opacity: .78;
     }
 
+    /* Botão só de ícone (sugerir vídeos): o modelo vai numa linha própria, logo abaixo. */
+    .ia-modelo-linha { margin: 0; font-size: .68rem; line-height: 1.2; color: var(--muted); text-align: right; overflow-wrap: anywhere; }
+
     .ai-study-btn {
       display: block;
       width: 100%;
@@ -17083,6 +17086,9 @@ button:not(#ia#ia#ia#ia):is(.botao-ia, .ai-study-btn, .ai-main-btn, #tdGerarBtn,
     #pesquisaEscolhaElaborarBtn, #familiaGerarBtn):hover:not(:disabled) { background: var(--ia-bg-sobre); }
 }
 button:not(#ia#ia#ia#ia):is(.is-loading, .processando):disabled { opacity: 1; cursor: progress; }
+/* 6.15.87: com o modelo sob o título, o botão cresce para as duas linhas (o de importar o esboço tinha altura fixa e texto sem quebra). */
+#publicoImportarBtn[data-ia-nota] { height: auto; min-height: 44px; padding: 6px 10px; white-space: normal; }
+#publicoImportarBtn[data-ia-nota]::after { white-space: normal; }
 /* O ícone girando e o relógio dentro do botão (iaPintarOcupado): numa linha só, quebrando se o botão for estreito. */
 .ia-ocupado { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; font-variant-numeric: tabular-nums; }
 .ia-ocupado > .ai-spinner { margin-right: 0; flex: none; }
