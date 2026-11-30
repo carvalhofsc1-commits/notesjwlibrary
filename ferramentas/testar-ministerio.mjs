@@ -41,8 +41,12 @@ globalThis.fetch = async (url, opcoes) => {
   if (u.endsWith("/d/r5/lp-t/202026999")) return html(APOSTILA);
   if (u.includes("/wol/pc/r5/lp-t/1/1")) return new Response(null, { status: 302, headers: { location: "/pt/wol/d/r5/lp-t/1102023303#h=2:0-3:0" } });
   if (u.includes("/wol/d/r5/lp-t/1102023303")) return html('<h1>Bondade</h1><p data-pid="1">Princípio.</p><p data-pid="2">3. Tenha empatia.</p><p data-pid="3">4. Outro ponto.</p>');
+  if (livroNoAr && u.includes("/publication/r5/lp-t/lff/0")) return html('<article><a href="/pt/wol/d/r5/lp-t/9001">LIÇÃO 01 Como a Bíblia pode ajudar você?</a><a href="/pt/wol/d/r5/lp-t/9000">Parte 1</a></article>');
+  if (livroNoAr && u.includes("/publication/r5/lp-t/lff/")) return html("<article></article>");
+  if (livroNoAr && u.endsWith("/d/r5/lp-t/9001")) return html("<h1>Lição</h1><h3>1. A Bíblia orienta</h3><h3>2. A Bíblia responde</h3><h2>RESUMO</h2><h3>Revisão</h3>");
   return new Response("não", { status: 404 });
 };
+let livroNoAr = false;
 
 const pedidos = [];
 let respostaDaIa = null;
@@ -76,7 +80,7 @@ const { exigirAcesso } = await import("../api/_acesso.mjs");
 const conferir = (body) => exigirAcesso({ setHeader() {}, status() { return this; }, json() { return this; } }, body);
 const semana = { ano: 2026, semana: 50 };
 const demo = { tarefa: "ministerio-demo", ...semana, codigo: "pesquisa-de-teste" };
-const saida = (extra) => ({ objetivo: "Mostrar empatia.", cenario: "Na porta.", falas: [], pontos: [], textos: [], licao: "Ao ouvir.", ...extra });
+const saida = (extra) => ({ objetivo: "Mostrar empatia.", cenario: "Na porta.", falas: [], pontos: [], textos: [], licao: "Ao ouvir.", estudo: null, ...extra });
 
 let ok = 0;
 const testes = [];
@@ -185,6 +189,25 @@ teste("estudo bíblico é sempre o regular no livro Seja Feliz para Sempre (conv
   assert.ok(!/expressão a evitar/.test(r.corpo.aviso || ""), "nas orientações dos pontos a palavra estudo é esperada");
   respostaDaIa = saida({ falas: [{ quem: "publicador", texto: "Vamos estudar?", leitura: null }] });
   assert.match((await chamar({ ...demo, parte: 5 })).corpo.aviso, /expressão a evitar/);
+});
+
+teste("estudante sem matéria citada: a IA escolhe lição e ponto da lista do livro; número inventado não passa", async () => {
+  respostaDaIa = saida({ pontos: ["Antes de considerarmos o próximo ponto, falar da família."], estudo: { licao: 1, ponto: 2 } });
+  const semLista = await chamar({ ...demo, parte: 5, formato: "pontos" });
+  assert.ok(pedidos.at(-1).messages[0].content.includes("a lista não está disponível agora"));
+  assert.equal(semLista.corpo.demonstracao.estudo, null);
+  assert.ok(pedidos.at(-1).system.includes("PARTE COM ESTUDANTE SEM MATÉRIA CITADA") && pedidos.at(-1).system.includes("Antes de lermos o próximo parágrafo"));
+  livroNoAr = true;
+  const r = await chamar({ ...demo, parte: 5, formato: "pontos" });
+  assert.ok(pedidos.at(-1).messages[0].content.includes("Lição 1: Como a Bíblia pode ajudar você? | ponto 1: A Bíblia orienta; ponto 2: A Bíblia responde"));
+  assert.deepEqual(r.corpo.demonstracao.estudo, { licao: 1, licaoTitulo: "Como a Bíblia pode ajudar você?", ponto: 2, pontoTitulo: "A Bíblia responde", url: "https://wol.jw.org/pt/wol/d/r5/lp-t/9001" });
+  respostaDaIa = saida({ pontos: ["x"], estudo: { licao: 1, ponto: 9 } });
+  const errado = await chamar({ ...demo, parte: 5, formato: "pontos" });
+  assert.equal(errado.corpo.demonstracao.estudo, null);
+  assert.match(errado.corpo.aviso, /não os achei no livro/);
+  respostaDaIa = saida({ pontos: ["x"] });
+  await chamar({ ...demo, parte: 4, formato: "pontos" });
+  assert.ok(!pedidos.at(-1).messages[0].content.includes("LIVRO DO ESTUDO"), "só na parte com estudante");
 });
 
 teste("só os pontos no estudo: sem cena e só duas irmãs ou dois irmãos; aviso da lição que não abriu", async () => {

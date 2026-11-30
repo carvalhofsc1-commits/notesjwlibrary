@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.93
+
+- **Fazendo discípulos** sem matéria citada na apostila: a IA escolhe, no livro **Seja Feliz para Sempre!**, a lição e o ponto que combinam com o assunto e cita os dois números; o roteiro mostra a linha **📘 Estudo** com os títulos. A lista de lições e pontos é lida da Biblioteca On-line e o servidor só aceita números que existem.
+- Se nenhuma lição se encaixar (ou a lista não abrir), a demonstração começa com "Antes de considerarmos o próximo ponto" (ou "lermos o próximo parágrafo") e termina voltando ao estudo ("Vamos então considerar o próximo ponto").
+
 ## 6.15.92
 
 - Regra nas demonstrações do ministério (e no quadro Ame o ministério e na consideração para o serviço de campo): **estudo bíblico é sempre o estudo regular no livro Seja Feliz para Sempre!**; conversar sobre a Bíblia, mesmo toda semana, é **revisita**. Nas partes com estudante, o roteiro descreve a cena como esse estudo. Nas falas, o publicador continua sem dizer "estudo bíblico", "curso" ou "estudar" à pessoa.

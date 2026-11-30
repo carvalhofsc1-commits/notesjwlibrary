@@ -1,3 +1,4 @@
+import { gravarItem, lerItem } from "./_armazem.mjs";
 import { guiaLocalTopicos, artigosDoTopicoDoGuia } from "./_fontes.mjs";
 
 // Leitura do estudo de A Sentinela direto no wol.jw.org pelo próprio servidor (sem a IA ler a página inteira).
@@ -1532,6 +1533,63 @@ export async function lerMinisterio(urlReuniao, { timeoutMs = 8000 } = {}) {
 }
 
 const ehCitacaoDeLicao = (c) => /^(lmd|th)\s+li[cç][aã]o\b/i.test(c.citacao);
+
+// ---------- O livro do estudo bíblico: "Seja Feliz para Sempre!" (lff), lições e pontos ----------
+// Quando a parte com estudante não cita matéria, a IA escolhe uma lição e um ponto desta lista (6.15.93). Ela é lida da Biblioteca On-line:
+// as quatro páginas das partes do livro dão as lições; cada lição dá os pontos numerados (os subtítulos "1. …"). Fica guardada no servidor.
+export const temMateriaDeEstudo = (parte) => parte.citadas.some((c) => !ehCitacaoDeLicao(c));
+const CHAVE_DO_LIVRO = "livro_do_estudo";
+const PAGINAS_DO_LIVRO = [0, 21, 48, 68];
+const VALIDADE_DO_LIVRO_MS = 30 * 24 * 60 * 60 * 1000;
+let livroLido = null; // { quando, licoes }
+
+export function licoesDaParteDoLivro(html) {
+  const achadas = [];
+  for (const m of String(html).matchAll(/<a\b[^>]*href="\/pt\/wol\/d\/r5\/lp-t\/(\d+)[^"]*"[^>]*>([\s\S]*?)<\/a>/g)) {
+    const t = textoDe(m[2]).match(/^li[çc][ãa]o\s+0*(\d+)\s+(.+)$/i);
+    if (t) achadas.push({ numero: Number(t[1]), titulo: t[2].trim(), docId: m[1] });
+  }
+  return achadas;
+}
+export function pontosDaLicaoDoLivro(html) {
+  const pontos = new Map();
+  for (const m of String(html).matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/g)) {
+    const t = textoDe(m[1]).match(/^(\d{1,2})\.\s+(.+)$/);
+    if (t && !pontos.has(Number(t[1]))) pontos.set(Number(t[1]), t[2].trim());
+  }
+  return [...pontos].map(([numero, titulo]) => ({ numero, titulo }));
+}
+
+// { quando, licoes: [{ numero, titulo, url, pontos }] } ou null. Só guarda a lista completa.
+export async function indiceDoLivroDeEstudo({ timeoutMs = 8000, prazoMs = 20000 } = {}) {
+  const fresco = (l) => l && Array.isArray(l.licoes) && l.licoes.length && Date.now() - l.quando < VALIDADE_DO_LIVRO_MS;
+  if (fresco(livroLido)) return livroLido;
+  const guardado = await lerItem(CHAVE_DO_LIVRO).catch(() => null);
+  if (fresco(guardado)) return (livroLido = guardado);
+  const fim = Date.now() + prazoMs;
+  const paginas = await Promise.all(PAGINAS_DO_LIVRO.map((n) => baixar(`${BASE}/pt/wol/publication/r5/lp-t/lff/${n}`, timeoutMs).catch(() => "")));
+  const fila = [...new Map(paginas.flatMap(licoesDaParteDoLivro).map((l) => [l.numero, l])).values()].sort((a, b) => a.numero - b.numero);
+  const total = fila.length;
+  const licoes = [];
+  const ler = async () => {
+    while (fila.length && Date.now() < fim) {
+      const { numero, titulo, docId } = fila.shift();
+      const url = `${BASE}/pt/wol/d/r5/lp-t/${docId}`;
+      const pontos = pontosDaLicaoDoLivro(await baixar(url, timeoutMs).catch(() => ""));
+      if (pontos.length) licoes.push({ numero, titulo, url, pontos });
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, ler));
+  licoes.sort((a, b) => a.numero - b.numero);
+  if (licoes.length && licoes.length === total && paginas.every(Boolean)) {
+    livroLido = { quando: Date.now(), licoes };
+    await gravarItem(CHAVE_DO_LIVRO, livroLido).catch((e) => console.error("Livro do estudo: não guardei a lista", e?.message));
+    return livroLido;
+  }
+  // Leitura incompleta: vale a lista guardada, mesmo antiga; sem ela, o que deu para ler agora.
+  if (guardado && guardado.licoes?.length) return guardado;
+  return licoes.length ? { quando: 0, licoes } : null;
+}
 
 const licoesMostradas = new Map(); // caminho da citação -> lição (título, ponto designado e endereço), só quando foi lida
 

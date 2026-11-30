@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.92'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.93'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -19413,7 +19413,9 @@ function saveTemplatesToStorage() {
       const onde = [MINISTERIO_CENAS[dados.cena], MINISTERIO_DUPLAS[dados.dupla]].filter(Boolean).join(' · ');
       const quemFaz = ['publicador', 'outro'].filter(nome).map(quem => (quem === 'outro' ? '🙂 ' : '🙋 ') + funcao(quem) + ': ' + nome(quem)).join('\n');
       const abertura = ['🎭 ' + dados.numero + '. ' + String(dados.titulo).toUpperCase() + ' (' + dados.minutos + ' min)\n' + onde + (quemFaz ? '\n' + quemFaz : ''),
-        d.objetivo && '🎯 OBJETIVO 👉 ' + comNomes(d.objetivo), d.cenario && '📍 CENÁRIO 👉 ' + comNomes(d.cenario)].filter(Boolean).join('\n\n');
+        d.objetivo && '🎯 OBJETIVO 👉 ' + comNomes(d.objetivo), d.cenario && '📍 CENÁRIO 👉 ' + comNomes(d.cenario),
+        // A lição e o ponto do livro do estudo, quando a apostila não indica a matéria (conferidos pelo servidor).
+        d.estudo && '📘 ESTUDO 👉 Seja Feliz para Sempre!, lição ' + d.estudo.licao + ' (' + d.estudo.licaoTitulo + '), ponto ' + d.estudo.ponto + ': ' + d.estudo.pontoTitulo].filter(Boolean).join('\n\n');
       const conversa = d.falas.length
         ? '💬 DEMONSTRAÇÃO\n\n' + d.falas.map(f => (f.quem === 'outro' ? '🙂 ' : '🙋 ') + papel(f.quem) + ': ' + comNomes(f.texto)
           + (f.leitura ? '\n📖 ' + f.leitura.referencia + (f.leitura.texto ? ' 👉 “' + f.leitura.texto + '”' : '') : '')).join('\n\n')

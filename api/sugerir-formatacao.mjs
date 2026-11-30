@@ -187,6 +187,8 @@ import {
   lerMinisterio,
   licoesDoMinisterio,
   lerFontesDaDemonstracao,
+  indiceDoLivroDeEstudo,
+  temMateriaDeEstudo,
 } from "./_wol.mjs";
 
 // ---------- Modelo da IA ----------
@@ -4904,6 +4906,7 @@ const SaidaDemonstracao = z.object({
   pontos: z.array(z.string()),
   textos: z.array(z.string()),
   licao: z.string(),
+  estudo: z.object({ licao: z.number(), ponto: z.number() }).nullable(),
 });
 
 // Quem é cada um na conversa: o app mostra estes nomes antes das falas.
@@ -4965,7 +4968,12 @@ async function prepararDemonstracao(res, body, P) {
   const anterior = modo && body.anteriores && typeof body.anteriores === "object" ? JSON.stringify(body.anteriores).slice(0, 12000) : "";
   const minutos = parte.minutos || 4;
 
-  const fontes = await lerFontesDaDemonstracao(parte);
+  // Parte com estudante sem matéria citada: a IA escolhe a lição e o ponto do livro do estudo na lista lida da Biblioteca On-line.
+  const semMateria = parte.modalidade === "discipulos" && !temMateriaDeEstudo(parte);
+  const [fontes, livro] = await Promise.all([
+    lerFontesDaDemonstracao(parte),
+    semMateria ? indiceDoLivroDeEstudo().catch((e) => (console.error("Ministério: livro do estudo indisponível", e?.message), null)) : null,
+  ]);
   let s38 = "";
   let versiculos = [];
   if (fontesConfiguradas()) {
@@ -4992,6 +5000,12 @@ NOMES INFORMADOS: escreva ${comNome.join(" e ")} no lugar do nome.` : ""),
   for (const l of fontes.licoes) blocos.push(`LIÇÃO INDICADA (${l.citacao}) — ${l.titulo}. O ponto indicado está marcado com ">>>":\n${l.texto}`);
   for (const o of fontes.outras) blocos.push(`MATÉRIA CITADA (${o.citacao}) — ${o.titulo}:\n${o.texto}`);
   if (versiculos.length) blocos.push(`TEXTOS BÍBLICOS CITADOS NAS FONTES:\n${versiculos.map((v) => `${v.referencia}: ${v.texto}`).join("\n")}`);
+
+  if (semMateria) {
+    blocos.push(livro
+      ? `LIVRO DO ESTUDO ("Seja Feliz para Sempre!"), lições e pontos:\n${livro.licoes.map((l) => `Lição ${l.numero}: ${l.titulo} | ${l.pontos.map((p) => `ponto ${p.numero}: ${p.titulo}`).join("; ")}`).join("\n")}`
+      : 'LIVRO DO ESTUDO ("Seja Feliz para Sempre!"): a lista não está disponível agora.');
+  }
 
   let mensagem = blocoOrientacao(opcoes, ajuste, P) + blocos.join("\n\n") + lembreteFinal(opcoes, ajuste, P);
   if (anterior) {
@@ -5032,7 +5046,14 @@ NOMES INFORMADOS: escreva ${comNome.join(" e ")} no lugar do nome.` : ""),
 
     const palavras = falas.reduce((n, f) => n + contarPalavras(f.texto) + contarPalavras(f.leitura && f.leitura.texto), 0);
     const segundos = palavras ? Math.round((palavras / PALAVRAS_POR_MINUTO) * 60) : 0;
+    // A lição e o ponto escolhidos só valem se existirem na lista (nunca um número inventado).
+    const licaoEscolhida = livro && saida.estudo ? livro.licoes.find((l) => l.numero === saida.estudo.licao) : null;
+    const pontoEscolhido = licaoEscolhida ? licaoEscolhida.pontos.find((p) => p.numero === saida.estudo.ponto) : null;
+    const estudo = pontoEscolhido
+      ? { licao: licaoEscolhida.numero, licaoTitulo: licaoEscolhida.titulo, ponto: pontoEscolhido.numero, pontoTitulo: pontoEscolhido.titulo, url: licaoEscolhida.url }
+      : null;
     const avisos = [];
+    if (semMateria && saida.estudo && !estudo) avisos.push("Confira o número da lição e do ponto citados: não os achei no livro Seja Feliz para Sempre!.");
     if (segundos > minutos * 60) avisos.push("O diálogo pode passar do tempo: ensaie com o relógio e corte o que sobrar.");
     // Os pontos de uma parte com estudante orientam sobre o estudo: neles a palavra é esperada; nas falas do publicador, não.
     if (temExpressaoEvitada([...falas.filter((f) => f.quem === "publicador").map((f) => f.texto), ...(parte.modalidade === "discipulos" ? [] : pontos)])) {
@@ -5053,6 +5074,7 @@ NOMES INFORMADOS: escreva ${comNome.join(" e ")} no lugar do nome.` : ""),
         s38: Boolean(s38),
         licoes: fontes.licoes.length,
         outras: fontes.outras.length,
+        livro: livro ? livro.licoes.length : 0,
         versiculos: versiculos.length,
         total: Math.round((Date.now() - inicioPedido) / 100) / 10,
         entrada: resposta.usage?.input_tokens || 0,
@@ -5077,6 +5099,7 @@ NOMES INFORMADOS: escreva ${comNome.join(" e ")} no lugar do nome.` : ""),
         pontos,
         textos,
         licao: limparTextoGerado(saida.licao, 600),
+        estudo,
       },
       segundos,
       aviso: avisos.join(" ") || null,
