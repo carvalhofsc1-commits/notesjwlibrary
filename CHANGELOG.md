@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.84
+
+- O nome da seção passou a ser **Preparar para dirigir e apresentações**.
+
 ## 6.15.83
 
 - **Faça seu melhor no ministério**: cada parte mostra, numa moldura fina, o **título da lição** indicada (toque para abrir) e o **ponto designado** com o texto dele (sem IA). No discurso, aparece o título da lição do th.
