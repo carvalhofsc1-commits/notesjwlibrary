@@ -4983,7 +4983,7 @@ async function prepararDemonstracao(res, body, P) {
       `PARTE: ${parte.numero}. ${parte.titulo} (${minutos} min)\n` +
       `PALAVRAS FALADAS NO MÁXIMO: ${minutos * PALAVRAS_PEDIDAS_POR_MINUTO} (somando a leitura dos textos bíblicos)\n` +
       `INSTRUÇÃO DA APOSTILA: ${parte.instrucao}\n` +
-      `CENA: ${cena ? NOMES_CENA[cena] : parte.modalidade === "discipulos" ? "conversa sobre a Bíblia que já vem acontecendo" : "não indicada"}\n` +
+      `CENA: ${cena ? NOMES_CENA[cena] : parte.modalidade === "discipulos" ? 'estudo bíblico regular no livro "Seja Feliz para Sempre!", já em andamento' : "não indicada"}\n` +
       `QUEM FAZ: ${NOMES_DUPLA[dupla]} ("publicador" = ${papeis.publicador}; "outro" = ${papeis.outro})` +
       (comNome.length ? `
 NOMES INFORMADOS: escreva ${comNome.join(" e ")} no lugar do nome.` : ""),
@@ -5034,7 +5034,8 @@ NOMES INFORMADOS: escreva ${comNome.join(" e ")} no lugar do nome.` : ""),
     const segundos = palavras ? Math.round((palavras / PALAVRAS_POR_MINUTO) * 60) : 0;
     const avisos = [];
     if (segundos > minutos * 60) avisos.push("O diálogo pode passar do tempo: ensaie com o relógio e corte o que sobrar.");
-    if (temExpressaoEvitada([...falas.filter((f) => f.quem === "publicador").map((f) => f.texto), ...pontos])) {
+    // Os pontos de uma parte com estudante orientam sobre o estudo: neles a palavra é esperada; nas falas do publicador, não.
+    if (temExpressaoEvitada([...falas.filter((f) => f.quem === "publicador").map((f) => f.texto), ...(parte.modalidade === "discipulos" ? [] : pontos)])) {
       avisos.push("Confira o roteiro: ainda aparece uma expressão a evitar (estudo ou curso bíblico, estudar, ensinar você). Toque em Outra sugestão.");
     }
     if (fontes.falhas.length) avisos.push(`Não consegui ler ${fontes.falhas.join(", ")}; a preparação pode ficar menos precisa.`);

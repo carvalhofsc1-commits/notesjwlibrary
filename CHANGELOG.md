@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.92
+
+- Regra nas demonstrações do ministério (e no quadro Ame o ministério e na consideração para o serviço de campo): **estudo bíblico é sempre o estudo regular no livro Seja Feliz para Sempre!**; conversar sobre a Bíblia, mesmo toda semana, é **revisita**. Nas partes com estudante, o roteiro descreve a cena como esse estudo. Nas falas, o publicador continua sem dizer "estudo bíblico", "curso" ou "estudar" à pessoa.
+
 ## 6.15.91
 
 - Em **Faça seu melhor no ministério**, ao abrir o card de uma parte, **só ela fica na tela**; recolhendo, as outras voltam.

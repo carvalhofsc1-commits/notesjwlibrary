@@ -175,6 +175,18 @@ teste("nomes: a IA só sabe quem tem nome e escreve a marca; o nome nunca é env
   assert.ok(pedidos.at(-1).messages[0].content.includes("NOMES INFORMADOS: escreva {outro} no lugar do nome."));
 });
 
+teste("estudo bíblico é sempre o regular no livro Seja Feliz para Sempre (conversa é revisita)", async () => {
+  respostaDaIa = saida({ pontos: ["Confirmar onde vão continuar no próximo estudo bíblico."] });
+  const r = await chamar({ ...demo, parte: 5, formato: "pontos" });
+  const p = pedidos.at(-1);
+  for (const t of ["ESTUDO BÍBLICO E ESTUDANTE", 'estudo REGULAR no livro "Seja Feliz para Sempre!"', "é uma REVISITA, não um estudo"]) assert.ok(p.system.includes(t), t);
+  assert.ok(p.messages[0].content.includes('CENA: estudo bíblico regular no livro "Seja Feliz para Sempre!", já em andamento'));
+  assert.ok(!p.system.includes("conversa sobre a Bíblia que já vem acontecendo"));
+  assert.ok(!/expressão a evitar/.test(r.corpo.aviso || ""), "nas orientações dos pontos a palavra estudo é esperada");
+  respostaDaIa = saida({ falas: [{ quem: "publicador", texto: "Vamos estudar?", leitura: null }] });
+  assert.match((await chamar({ ...demo, parte: 5 })).corpo.aviso, /expressão a evitar/);
+});
+
 teste("só os pontos no estudo: sem cena e só duas irmãs ou dois irmãos; aviso da lição que não abriu", async () => {
   respostaDaIa = saida({ falas: [{ quem: "publicador", texto: "não deve ir", leitura: null }], pontos: ["Cumprimente.", "Pergunte."] });
   const r = await chamar({ ...demo, parte: 5, dupla: "familia", cena: "casa", formato: "pontos" });
