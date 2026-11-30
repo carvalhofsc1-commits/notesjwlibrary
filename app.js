@@ -3990,16 +3990,19 @@
     let iaNotaDados = null;
     try { iaNotaDados = JSON.parse(localStorage.getItem('ns-ia-nota') || 'null'); } catch (e) { /* sem armazenamento */ }
 
+    function iaNotaNoBotao(b, tipo) {
+      if (tipo.charAt(0) === '=') return b.setAttribute('data-ia-nota', tipo.slice(1));
+      const d = iaNotaDados && (iaNotaDados[tipo === 'esbocos' ? 'esbocos' : tipo === 'familia' ? 'familia' : 'geral'] || (tipo === 'familia' ? iaNotaDados.geral : null));
+      if (!d || !d.modelo) return b.removeAttribute('data-ia-nota');
+      b.setAttribute('data-ia-nota', 'Modelo: ' + d.modelo + (tipo !== 'modelo' && d.esforco ? ' · esforço: ' + d.esforco.toLowerCase() : ''));
+    }
     function iaNotaAplicar() {
       Object.keys(IA_NOTA_BOTOES).forEach(id => {
         const b = document.getElementById(id);
-        if (!b) return;
-        const tipo = IA_NOTA_BOTOES[id];
-        if (tipo.charAt(0) === '=') return b.setAttribute('data-ia-nota', tipo.slice(1));
-        const d = iaNotaDados && (iaNotaDados[tipo === 'esbocos' ? 'esbocos' : tipo === 'familia' ? 'familia' : 'geral'] || (tipo === 'familia' ? iaNotaDados.geral : null));
-        if (!d || !d.modelo) return b.removeAttribute('data-ia-nota');
-        b.setAttribute('data-ia-nota', 'Modelo: ' + d.modelo + (tipo !== 'modelo' && d.esforco ? ' · esforço: ' + d.esforco.toLowerCase() : ''));
+        if (b) iaNotaNoBotao(b, IA_NOTA_BOTOES[id]);
       });
+      // Os botões das demonstrações são criados a cada leitura da apostila (6.15.86): mesmo modelo dos esboços.
+      document.querySelectorAll('.min-preparar').forEach(b => iaNotaNoBotao(b, 'esbocos'));
       // Assistente de pesquisas: as duas IAs (a das buscas e a da resposta final), uma por linha.
       const pesquisaBtn = document.getElementById('pesquisaBtn');
       const p = iaNotaDados && iaNotaDados.pesquisa;
@@ -7965,7 +7968,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.85'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.86'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -19157,6 +19160,7 @@ function saveTemplatesToStorage() {
         ministerioAtalhosAtualizar();
         ministerioSalvasAtualizar();
         marcasIaAtualizar();
+        iaNotaAplicar(); // o modelo da IA sob o botão de cada demonstração
       }, 0);
     }
 

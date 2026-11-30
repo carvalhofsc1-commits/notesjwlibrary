@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.86
+
+- O botão **IA - Preparar a demonstração** informa o **modelo da IA** (e o esforço), como os outros botões da IA, antes e durante a preparação.
+
 ## 6.15.85
 
 - **Demonstrações do ministério** (e quadro Ame o ministério e consideração para o serviço de campo), com base em A Sentinela de setembro de 2025: nunca "estudo bíblico", "curso bíblico", "estudar" ou "eu vou ensinar você"; preferir "conversar", "falar um pouco mais" e "entender a Bíblia". Se a IA escapar numa demonstração, o app avisa.
