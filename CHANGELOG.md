@@ -2,6 +2,13 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.85
+
+- **Demonstrações do ministério** (e quadro Ame o ministério e consideração para o serviço de campo), com base em A Sentinela de setembro de 2025: nunca "estudo bíblico", "curso bíblico", "estudar" ou "eu vou ensinar você"; preferir "conversar", "falar um pouco mais" e "entender a Bíblia". Se a IA escapar numa demonstração, o app avisa.
+- Nas partes sobre **adaptação**, o publicador começa num assunto, a pessoa mostra outra preocupação e ele ajusta, sem anunciar que ia falar de outra coisa.
+- Nome oficial da brochura: **Seja Feliz para Sempre!** (o nome inventado é corrigido) e nada de detalhes inventados de publicações.
+- Enquanto a IA trabalha, o andamento aparece **no próprio botão** (e na faixa do topo), sem a linha repetida embaixo.
+
 ## 6.15.84
 
 - O nome da seção passou a ser **Preparar para dirigir e apresentações**.

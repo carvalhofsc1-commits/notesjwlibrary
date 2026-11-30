@@ -547,7 +547,7 @@ Regras do conteúdo:
 - A demonstração mostra, na prática e de modo claro, o que o ponto marcado da lição ensina. Não faça um discurso sobre a lição nem cite o nome ou o número dela na conversa.
 - Em "Iniciando conversas": compartilhe uma verdade bíblica simples, importante para a pessoa, e deixe um assunto para a próxima conversa (a não ser que a instrução diga outra coisa).
 - Em "Cultivando o interesse": comece retomando a conversa anterior, desenvolva o assunto e, quando fizer sentido, deixe um assunto para a próxima visita.
-- Em "Fazendo discípulos": é um trecho de um estudo bíblico que já começou; sem introdução nem conclusão, a não ser que a lição indicada trate disso. Não é preciso ler toda a matéria.
+- Em "Fazendo discípulos": é um trecho de uma conversa sobre a Bíblia que já vem acontecendo com o estudante; sem introdução nem conclusão, a não ser que a lição indicada trate disso. Não é preciso ler toda a matéria.
 - Em "Explicando suas crenças" (demonstração): responda à pergunta do tema com clareza e tato, com base na matéria citada.
 - Cenas: de casa em casa (inclui telefone, carta e a revisita de quem foi encontrado assim); testemunho informal (uma conversa normal, no trabalho, na escola, no bairro ou no transporte); testemunho público (carrinho, comércio, rua, parque). Adapte à realidade do Brasil, sem inventar nomes de pessoas, empresas ou notícias.
 - Vídeo ou publicação: se a instrução pedir ou fizer sentido, o publicador pode mencionar e falar sobre ele, mas o vídeo não é mostrado durante a parte.
@@ -1811,6 +1811,16 @@ const REGRA_FONTES_INTERNET = `FONTES DA INTERNET NA PESQUISA (regra fixa): as f
 
 const VOCABULARIO_FIXO = `VOCABULÁRIO (regra fixa, vale sempre): NUNCA use a palavra "culto" (nem "cultos") em nenhum texto que você escrever. Use sempre "reunião" ou "reuniões" (ex.: "durante a reunião", "nas reuniões da congregação"). Vale para respostas, resumos, perguntas, aplicações, explicações e comentários.`;
 
+// Regra fixa das conversas do ministério (pedido do usuário, 6.15.85), com base em A Sentinela de setembro de 2025, "Seja rápido em ajudar
+// quem mostra interesse" (par. 6). Vale nas demonstrações, no quadro Ame o ministério e na consideração para o serviço de campo.
+export const REGRA_CONVERSA_MINISTERIO = `CONVERSAS DO MINISTÉRIO (regra fixa, vale sempre; base: A Sentinela de setembro de 2025, artigo "Seja rápido em ajudar quem mostra interesse", parágrafo 6). Vale para tudo o que o publicador diz ou é orientado a dizer à pessoa:
+- PROIBIDO usar as expressões "estudo bíblico", "estudo da Bíblia", "curso bíblico", "curso da Bíblia", "estudar" e "eu vou ensinar você" (nem "vou te ensinar", "quero ensinar você" ou parecidas). Na demonstração, não as escreva em nenhum campo da resposta.
+- Prefira: "conversar", "falar um pouco mais" e "entender a Bíblia".
+- Para a pessoa querer continuar a conversa, use ideias como estas, com palavras naturais: a Bíblia responde às perguntas mais importantes da vida; ela não é só para quem é religioso, também dá bons conselhos para o dia a dia; não toma muito tempo (em 10 ou 15 minutos dá para aprender algo que faz diferença).
+- Não dê ideia de compromisso nem de obrigação de receber o publicador toda semana.
+- NUNCA faça o publicador dizer que estava pensando num assunto ou num texto, mas vai falar de outro (nem "eu ia falar sobre..., mas...", "vim falar de..., só que..."). Quando a parte, a instrução ou a lição tratar de ADAPTAÇÃO: o publicador simplesmente começa falando de um assunto; a resposta da pessoa mostra que a preocupação dela é totalmente diferente desse assunto; o publicador ajusta o assunto com naturalidade (mostra interesse, faz uma pergunta e usa um texto sobre essa preocupação), sem anunciar a troca.
+- PUBLICAÇÕES: cite só publicações que existem, pelo nome oficial em português, e não invente detalhes delas (número de páginas, de lições, duração). A brochura "Enjoy Life Forever!" chama-se "Seja Feliz para Sempre!"; "Aproveite a Vida para Sempre" não existe.`;
+
 // Ordem das partes na mensagem de cada pedido (o que fica entre aspas vem das partes editáveis).
 // Instrução fixa dos áudios carregados na Reunião ("🎙️ Importar parte gravada", 6.15.39, e "📁 Carregar gravação e resumir", 6.15.40);
 // vai no fim da mensagem do resumo da gravação.
@@ -1865,6 +1875,7 @@ export function travadosDe(limites) {
   return [
   { id: "fontes_prioridade", titulo: "Fontes: primeiro os arquivos do servidor; no wol.jw.org, sempre o mais recente", texto: REGRA_FONTES_PRIORIDADE },
   { id: "vocabulario_fixo", titulo: "Vocabulário: nunca \"culto\", sempre \"reunião\" ou \"reuniões\" (em todos os pedidos)", texto: VOCABULARIO_FIXO },
+  { id: "regra_conversa_ministerio", titulo: "Conversas do ministério: expressões proibidas, adaptação do assunto e nomes das publicações", texto: REGRA_CONVERSA_MINISTERIO },
   { id: "regras_fixas_formatacao", titulo: "Regras fixas da formatação (pergunta só em pergunta; parênteses no fim da frase anterior; fontes permitidas)", texto: REGRAS_FIXAS_FORMATACAO },
   { id: "prioridade_orientacao", titulo: "Prioridade da orientação do usuário (campo Instruções adicionais para a IA)", texto: PRIORIDADE_ORIENTACAO },
   { id: "formato_estudo", titulo: "Formato JSON das respostas do estudo (Opção 1)", texto: FORMATO_ESTUDO },
@@ -1991,7 +2002,7 @@ export function montarPrompts(overrides, limitesArmazenados) {
     sistemaVideoPesquisa: texto("pesquisa_video") + "\n\n" + VOCABULARIO_FIXO + "\n\n" + FORMATO_PESQUISA_VIDEO,
     sistemaVideoOuvir: texto("pesquisa_video_ouvir"),
     sistemaVideosSugerir: texto("pesquisa_videos_sugerir") + "\n\n" + FORMATO_VIDEOS_SUGERIDOS,
-    sistemaMinisterio: texto("ministerio_demonstracao") + "\n\n" + contexto + "\n\n" + VOCABULARIO_FIXO + "\n\n" + REGRA_FONTES_PRIORIDADE + "\n\n" + PRIORIDADE_ORIENTACAO + "\n\n" + FORMATO_MINISTERIO,
+    sistemaMinisterio: texto("ministerio_demonstracao") + "\n\n" + contexto + "\n\n" + VOCABULARIO_FIXO + "\n\n" + REGRA_FONTES_PRIORIDADE + "\n\n" + PRIORIDADE_ORIENTACAO + "\n\n" + REGRA_CONVERSA_MINISTERIO + "\n\n" + FORMATO_MINISTERIO,
     sistemaEbcDirigente: texto("ebc_dirigente") + "\n\n" + texto("regras_resposta") + "\n\n" + contexto + "\n\n" + VOCABULARIO_FIXO + "\n\n" + REGRA_FONTES_PRIORIDADE + "\n\n" + PRIORIDADE_ORIENTACAO + "\n\n" + FORMATO_EBC_DIRIGENTE,
     sistemaTesouros: texto("tesouros") + "\n\n" + texto("esboco_principios") + "\n\n" + REGRA_LEITURA_SEM_ADIANTAR + "\n\n" + contexto + "\n\n" + VOCABULARIO_FIXO + "\n\n" + PRIORIDADE_ORIENTACAO + "\n\n" + FORMATO_TESOUROS,
     sistemaDiscursoCurto: texto("discurso_curto") + "\n\n" + texto("esboco_principios") + "\n\n" + REGRA_LEITURA_SEM_ADIANTAR + "\n\n" + contexto + "\n\n" + VOCABULARIO_FIXO + "\n\n" + PRIORIDADE_ORIENTACAO + "\n\n" + FORMATO_DISCURSO_CURTO,
@@ -2003,7 +2014,7 @@ export function montarPrompts(overrides, limitesArmazenados) {
     sistemaRevisaoLinhas: texto("esboco_revisao") + "\n\n" + VOCABULARIO_FIXO + "\n\n" + PRIORIDADE_ORIENTACAO + "\n\n" + FORMATO_REVISAO_LINHAS,
     sistemaRevisaoProfunda: texto("esboco_revisao") + "\n\n" + contexto + "\n\n" + VOCABULARIO_FIXO + "\n\n" + PRIORIDADE_ORIENTACAO + "\n\n" + FORMATO_REVISAO_PROFUNDA,
     // Considerações para o serviço de campo (6.11.53).
-    sistemaCampo: texto("servico_campo") + "\n\n" + REGRA_LEITURA_SEM_ADIANTAR + "\n\n" + contexto + "\n\n" + VOCABULARIO_FIXO + "\n\n" + PRIORIDADE_ORIENTACAO + "\n\n" + FORMATO_CAMPO,
+    sistemaCampo: texto("servico_campo") + "\n\n" + REGRA_LEITURA_SEM_ADIANTAR + "\n\n" + contexto + "\n\n" + VOCABULARIO_FIXO + "\n\n" + PRIORIDADE_ORIENTACAO + "\n\n" + REGRA_CONVERSA_MINISTERIO + "\n\n" + FORMATO_CAMPO,
     sistemaCampoAssuntos: texto("servico_campo_assuntos") + "\n\n" + VOCABULARIO_FIXO + "\n\n" + FORMATO_CAMPO_ASSUNTOS,
     sistemaJoias: texto("joias") + "\n\n" + blocosResposta + "\n\n" + REGRA_TEXTOS_PERGUNTA + "\n\n" + contexto + "\n\n" + VOCABULARIO_FIXO + "\n\n" + REGRA_FONTES_PRIORIDADE + "\n\n" + PRIORIDADE_ORIENTACAO + "\n\n" + formatoJoias(limites.maxJoiasPorCapitulo),
     sistemaAnotacoesFormatar: texto("anotacoes_formatar") + "\n\n" + VOCABULARIO_FIXO,
@@ -2022,7 +2033,7 @@ export function montarPrompts(overrides, limitesArmazenados) {
       video: [texto("adoracao_q_base"), texto("adoracao_q_video"), VOCABULARIO_FIXO, REGRA_FONTES_PRIORIDADE, FORMATO_FAMILIA_QUADRO_VIDEO].join("\n\n"),
       criador: [texto("adoracao_q_base"), texto("adoracao_q_criador"), VOCABULARIO_FIXO, REGRA_FONTES_PRIORIDADE, FORMATO_FAMILIA_QUADRO_CRIADOR].join("\n\n"),
       saiba: [texto("adoracao_q_base"), texto("adoracao_q_saiba"), VOCABULARIO_FIXO, REGRA_FONTES_PRIORIDADE, FORMATO_FAMILIA_QUADRO_SAIBA].join("\n\n"),
-      ministerio: [texto("adoracao_q_base"), texto("adoracao_q_ministerio"), VOCABULARIO_FIXO, REGRA_FONTES_PRIORIDADE, FORMATO_FAMILIA_QUADRO_MINISTERIO].join("\n\n"),
+      ministerio: [texto("adoracao_q_base"), texto("adoracao_q_ministerio"), VOCABULARIO_FIXO, REGRA_FONTES_PRIORIDADE, REGRA_CONVERSA_MINISTERIO, FORMATO_FAMILIA_QUADRO_MINISTERIO].join("\n\n"),
       jogo: [texto("adoracao_q_base"), texto("adoracao_q_jogo"), VOCABULARIO_FIXO, REGRA_FONTES_PRIORIDADE, FORMATO_FAMILIA_QUADRO_JOGO].join("\n\n"),
       canticos: [texto("adoracao_q_base"), texto("adoracao_q_canticos"), VOCABULARIO_FIXO, REGRA_FONTES_PRIORIDADE, FORMATO_FAMILIA_QUADRO_CANTICOS].join("\n\n"),
     },

@@ -65,7 +65,7 @@ process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${ia.address().port}`;
 
 const wol = await import("../api/_wol.mjs");
 const fontes = await import("../api/_fontes.mjs");
-const { default: handler, papeisDaDemonstracao } = await import("../api/sugerir-formatacao.mjs");
+const { default: handler, papeisDaDemonstracao, semCulto, temExpressaoEvitada } = await import("../api/sugerir-formatacao.mjs");
 const chamar = async (corpo) => {
   const req = { method: "POST", headers: { origin: "http://localhost:8091", "x-forwarded-for": "10.0.0.11" }, body: { codigoAdmin: "admin-de-teste", ...corpo } }; // o administrador passa pelo cadastro do site; os códigos são conferidos à parte
   const res = { statusCode: 200, corpo: null, setHeader() {}, status(c) { this.statusCode = c; return this; }, json(d) { this.corpo = d; return this; } };
@@ -147,6 +147,18 @@ teste("diálogo: mensagem com S-38, lição marcada e limite; resposta limpa", a
   assert.equal(r.corpo.demonstracao.dicas.length, 5);
   assert.deepEqual(r.corpo.papeis, { publicador: "Publicador", outro: "Pessoa" });
   assert.ok(r.corpo.segundos > 0);
+});
+
+teste("regra das conversas: vai nas instruções; nome oficial da brochura; aviso das expressões a evitar", async () => {
+  const sistema = pedidos.at(-1).system;
+  for (const t of ["CONVERSAS DO MINISTÉRIO", "eu vou ensinar você", "entender a Bíblia", "ADAPTAÇÃO", "Seja Feliz para Sempre!"]) assert.ok(sistema.includes(t), t);
+  assert.equal(semCulto("Veja a brochura Aproveite a Vida para Sempre!, lição 1."), "Veja a brochura Seja Feliz para Sempre!, lição 1.");
+  assert.equal(semCulto("Aproveite a vida."), "Aproveite a vida.");
+  for (const t of ["Temos um curso bíblico.", "Quer um estudo da Bíblia?", "Vamos estudar?", "Eu vou ensinar você.", "Posso te ensinar."]) assert.ok(temExpressaoEvitada([t]), t);
+  for (const t of ["Podemos conversar mais um pouco?", "Ajuda a entender a Bíblia.", "Jesus gostava de ensinar.", "O estudante concorda."]) assert.ok(!temExpressaoEvitada([t]), t);
+  respostaDaIa = saida({ falas: [{ quem: "publicador", texto: "Oferecemos um curso bíblico.", leitura: null }] });
+  const r = await chamar({ ...demo, parte: 4 });
+  assert.match(r.corpo.aviso, /expressão a evitar/);
 });
 
 teste("só os pontos no estudo: sem cena e só duas irmãs ou dois irmãos; aviso da lição que não abriu", async () => {

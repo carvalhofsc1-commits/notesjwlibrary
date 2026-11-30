@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.84'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.85'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -16040,22 +16040,13 @@ function saveTemplatesToStorage() {
       aiResults.setAttribute('aria-busy', 'true');
       // Sem cartões fantasma: o botão, a barra de progresso e o contador de segundos já mostram o andamento.
 
+      // 6.15.85: o andamento aparece no próprio botão (padrão do app) e na faixa do topo, sem uma terceira linha embaixo do botão.
+      setAiStatus('', false);
       const startedAt = Date.now();
       const tick = () => {
         const seconds = Math.floor((Date.now() - startedAt) / 1000);
-        const tempo = tempoMmSs(seconds);
         showAiFloating(seconds, fraseFlutuante);
-        rotulo.textContent = rotuloBotao + ' ' + tempo;
-        setAiStatus(
-          soSite
-            ? (seconds < 12
-              ? 'Consultando o wol.jw.org… ' + tempo
-              : 'Ainda consultando o wol.jw.org… ' + tempo + '. Aguarde.')
-            : (seconds < 12
-              ? 'A IA está trabalhando… ' + tempo
-              : 'Ainda trabalhando… ' + tempo + ' (textos longos demoram mais). Aguarde.'),
-          false
-        );
+        rotulo.textContent = rotuloBotao + ' ' + tempoMmSs(seconds);
       };
       tick();
       aiLoadingTimer = setInterval(tick, 1000);

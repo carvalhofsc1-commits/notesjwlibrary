@@ -558,8 +558,14 @@ function mesmaCaixa(modelo, texto) {
   if (modelo.length > 1 && modelo === modelo.toUpperCase() && modelo !== modelo.toLowerCase()) return texto.toUpperCase();
   return modelo[0] !== modelo[0].toLowerCase() ? texto[0].toUpperCase() + texto.slice(1) : texto;
 }
-function semCulto(texto) {
-  return texto.replace(/(^|[^\p{L}])(?:(\p{L}+)(\s+))?(?:(\p{L}+)(\s+))?(cultos?)(?!\p{L})/giu, (todo, antes, p1, e1, p2, e2, culto) => {
+// Nome inventado pela IA para a brochura "Enjoy Life Forever!" (6.15.85): troca pelo oficial em português.
+const NOME_INVENTADO_DE_LFF = /(?:Aproveite|Desfrute) d?a Vida [Pp]ara [Ss]empre!?/g;
+// Expressões que não se usam na conversa com a pessoa (REGRA_CONVERSA_MINISTERIO). Se a IA escapar numa demonstração, o app avisa.
+const EXPRESSAO_EVITADA_NA_CONVERSA = /(?<!\p{L})(?:(?:estudos?|cursos?)\s+(?:b[íi]blicos?|da\s+b[íi]blia)|estudar|(?:te|lhe)\s+ensinar|(?:vou|quero|posso|gostaria\s+de)\s+ensinar|ensinar\s+voc[êe])(?!\p{L})/iu;
+export const temExpressaoEvitada = (textos) => textos.some((t) => EXPRESSAO_EVITADA_NA_CONVERSA.test(String(t || "")));
+
+export function semCulto(texto) {
+  return texto.replace(NOME_INVENTADO_DE_LFF, "Seja Feliz para Sempre!").replace(/(^|[^\p{L}])(?:(\p{L}+)(\s+))?(?:(\p{L}+)(\s+))?(cultos?)(?!\p{L})/giu, (todo, antes, p1, e1, p2, e2, culto) => {
     const feminino = (p) => (p && FEMININO_ANTES_DE_REUNIAO[p.toLowerCase()] ? mesmaCaixa(p, FEMININO_ANTES_DE_REUNIAO[p.toLowerCase()]) : p);
     const reuniao = mesmaCaixa(culto, culto.toLowerCase() === "cultos" ? "reuniões" : "reunião");
     return antes + (p1 ? feminino(p1) + e1 : "") + (p2 ? feminino(p2) + e2 : "") + reuniao;
@@ -4977,7 +4983,7 @@ async function prepararDemonstracao(res, body, P) {
       `PARTE: ${parte.numero}. ${parte.titulo} (${minutos} min)\n` +
       `PALAVRAS FALADAS NO MÁXIMO: ${minutos * PALAVRAS_PEDIDAS_POR_MINUTO} (somando a leitura dos textos bíblicos)\n` +
       `INSTRUÇÃO DA APOSTILA: ${parte.instrucao}\n` +
-      `CENA: ${cena ? NOMES_CENA[cena] : parte.modalidade === "discipulos" ? "estudo bíblico em andamento" : "não indicada"}\n` +
+      `CENA: ${cena ? NOMES_CENA[cena] : parte.modalidade === "discipulos" ? "conversa sobre a Bíblia que já vem acontecendo" : "não indicada"}\n` +
       `QUEM FAZ: ${NOMES_DUPLA[dupla]} ("publicador" = ${papeis.publicador}; "outro" = ${papeis.outro})`,
   ];
   if (s38) blocos.push(`INSTRUÇÕES PARA A REUNIÃO (S-38, parágrafos ${PARAGRAFOS_S38_DA_MODALIDADE[parte.modalidade].join(", ")}):\n${s38}`);
@@ -5026,6 +5032,9 @@ async function prepararDemonstracao(res, body, P) {
     const segundos = palavras ? Math.round((palavras / PALAVRAS_POR_MINUTO) * 60) : 0;
     const avisos = [];
     if (segundos > minutos * 60) avisos.push("O diálogo pode passar do tempo: ensaie com o relógio e corte o que sobrar.");
+    if (temExpressaoEvitada([...falas.filter((f) => f.quem === "publicador").map((f) => f.texto), ...pontos, saida.proximaConversa])) {
+      avisos.push("Confira o roteiro: ainda aparece uma expressão a evitar (estudo ou curso bíblico, estudar, ensinar você). Toque em Outra sugestão.");
+    }
     if (fontes.falhas.length) avisos.push(`Não consegui ler ${fontes.falhas.join(", ")}; a preparação pode ficar menos precisa.`);
 
     console.log(
