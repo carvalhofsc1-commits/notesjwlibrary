@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.83
+
+- **Faça seu melhor no ministério**: cada parte mostra, numa moldura fina, o **título da lição** indicada (toque para abrir) e o **ponto designado** com o texto dele (sem IA). No discurso, aparece o título da lição do th.
+
 ## 6.15.82
 
 - **Preparar para dirigir** passou a se chamar **Preparar para dirigir e apresentar** (botão em Reuniões, título da página, textos de Ajustes, extrato e tela de prompts). A linha de baixo agora diz **Vida e Ministério, Estudo Bíblico e A Sentinela**.

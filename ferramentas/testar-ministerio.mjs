@@ -122,6 +122,9 @@ teste("acesso: abre com o código de pesquisa ou com o do dirigente; sem nenhum,
   assert.equal(r.statusCode, 200, JSON.stringify(r.corpo));
   assert.equal(r.corpo.partes.length, 5);
   assert.deepEqual(r.corpo.partes[0].citadas, ["lmd lição 3 ponto 3"]);
+  assert.deepEqual(r.corpo.partes[0].licoes, [{ citacao: "lmd lição 3 ponto 3", numero: 3, titulo: "Bondade", trecho: "3. Tenha empatia.", url: "https://wol.jw.org/pt/wol/d/r5/lp-t/1102023303#h=2:0-3:0" }]);
+  assert.deepEqual(r.corpo.partes[1].licoes, [], "a lição que não abre fica de fora");
+  assert.equal(r.corpo.licoesLidas, false);
   const antes = pedidos.length;
   assert.equal((await chamar({ ...demo, codigo: "errado", parte: 4 })).statusCode, 403);
   assert.equal(pedidos.length, antes, "sem acesso a IA não é chamada");

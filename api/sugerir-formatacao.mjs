@@ -185,6 +185,7 @@ import {
   lerProgramaPublicacao,
   listarProgramas,
   lerMinisterio,
+  licoesDoMinisterio,
   lerFontesDaDemonstracao,
 } from "./_wol.mjs";
 
@@ -4918,10 +4919,12 @@ async function lerMinisterioDaSemana(res, body) {
   try {
     const dados = await lerMinisterio(url);
     if (!dados) return erro(res, 404, "Não encontrei a apostila dessa semana.");
+    const licoes = await licoesDoMinisterio(dados.partes); // o título e o ponto designado da lição de cada parte
     return res.status(200).json({
       semana: dados.semana,
       url: dados.url,
-      partes: dados.partes.map(({ citadas, referencias, ...parte }) => ({ ...parte, citadas: citadas.map((c) => c.citacao) })),
+      licoesLidas: licoes.completas,
+      partes: dados.partes.map(({ citadas, referencias, ...parte }, i) => ({ ...parte, citadas: citadas.map((c) => c.citacao), licoes: licoes.partes[i] })),
     });
   } catch (e) {
     console.error("Ministério: leitura falhou", e?.name, e?.message);

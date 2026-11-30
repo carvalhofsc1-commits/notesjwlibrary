@@ -19570,3 +19570,8 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 .min-parte .study-salva { margin: 0; }
 [data-min-status]:empty { display: none; }
 .min-parte .min-discurso { margin: 0; min-width: 0; }
+.min-licao { min-width: 0; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; background: var(--inicio-cinza); font-size: .9rem; line-height: 1.45; overflow-wrap: anywhere; }
+.min-licao p { margin: 0; }
+.min-licao p + p { margin-top: 6px; }
+.min-licao-titulo { font-weight: 800; }
+.min-licao-titulo a { color: var(--sv-azul-tx); text-decoration: none; }

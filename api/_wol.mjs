@@ -1531,18 +1531,43 @@ export async function lerMinisterio(urlReuniao, { timeoutMs = 8000 } = {}) {
   return dados;
 }
 
+const ehCitacaoDeLicao = (c) => /^(lmd|th)\s+li[cç][aã]o\b/i.test(c.citacao);
+
+const licoesMostradas = new Map(); // caminho da citação -> lição (título, ponto designado e endereço), só quando foi lida
+
+// A lição citada em cada parte (lmd ou th), para o app mostrar o título e o ponto designado, sem IA. Devolve, na ordem das partes,
+// { partes: [[{ citacao, numero, titulo, trecho, url }]], completas } (completas = false: alguma não deu para ler agora).
+export async function licoesDoMinisterio(partes, { timeoutMs = 8000 } = {}) {
+  let completas = true;
+  const ler = async (citada) => {
+    let lida = licoesMostradas.get(citada.caminho);
+    if (!lida) {
+      const licao = await lerLicaoComContexto(citada, timeoutMs).catch(() => null);
+      if (!licao || !licao.titulo) {
+        completas = false;
+        return null;
+      }
+      lida = { titulo: licao.titulo, trecho: licao.trecho.slice(0, 2500), url: licao.url };
+      licoesMostradas.set(citada.caminho, lida);
+      if (licoesMostradas.size > 200) licoesMostradas.delete(licoesMostradas.keys().next().value);
+    }
+    return { citacao: citada.citacao, numero: Number((citada.citacao.match(/li[cç][aã]o\s+(\d+)/i) || [])[1]) || null, ...lida };
+  };
+  const lidas = await Promise.all(partes.map(async (parte) => (await Promise.all(parte.citadas.filter(ehCitacaoDeLicao).slice(0, 2).map(ler))).filter(Boolean)));
+  return { partes: lidas, completas };
+}
+
 // As fontes de uma demonstração: as lições citadas (lmd e th, com o ponto indicado marcado com ">>>") e as outras matérias (até 3). O que
 // não der para ler vai em "falhas" (a preparação segue com o resto).
 export async function lerFontesDaDemonstracao(parte, { timeoutMs = 8000 } = {}) {
-  const ehLicao = (c) => /^(lmd|th)\s+li[cç][aã]o\b/i.test(c.citacao);
   const falhas = [];
   const tentar = async (citada, ler) => {
     const lida = await ler().catch(() => null);
     if (!lida) falhas.push(citada.citacao);
     return lida;
   };
-  const licoes = await Promise.all(parte.citadas.filter(ehLicao).slice(0, 2).map((c) => tentar(c, () => lerLicaoComContexto(c, timeoutMs))));
-  const outras = await Promise.all(parte.citadas.filter((c) => !ehLicao(c)).slice(0, 3).map((c) => tentar(c, () => lerDocumentoCitado(c, timeoutMs, MAX_CARACTERES_ARTIGO))));
+  const licoes = await Promise.all(parte.citadas.filter(ehCitacaoDeLicao).slice(0, 2).map((c) => tentar(c, () => lerLicaoComContexto(c, timeoutMs))));
+  const outras = await Promise.all(parte.citadas.filter((c) => !ehCitacaoDeLicao(c)).slice(0, 3).map((c) => tentar(c, () => lerDocumentoCitado(c, timeoutMs, MAX_CARACTERES_ARTIGO))));
   return { licoes: licoes.filter(Boolean), outras: outras.filter(Boolean), falhas };
 }
 
@@ -1570,6 +1595,7 @@ async function lerLicaoComContexto(citado, timeoutMs, maxCaracteres = MAX_CARACT
   return {
     citacao: citado.citacao,
     titulo,
+    url: destino.url + (destino.hash || ""), // com o ponto indicado
     trecho: indicadas.join("\n"),
     texto: todas.join("\n").slice(0, maxCaracteres),
     referencias: referenciasDe(brutos.join(" ")).slice(0, 40),

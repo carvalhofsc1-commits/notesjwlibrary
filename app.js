@@ -7965,7 +7965,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.82'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.83'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -19058,6 +19058,24 @@ function saveTemplatesToStorage() {
       return label;
     }
 
+    // A lição citada na parte, numa moldura fina: o título (abre a lição) e o ponto designado, com o enunciado em negrito.
+    function ministerioLicao(licao) {
+      const moldura = ministerioEl('div', 'min-licao');
+      const titulo = ministerioEl('p', 'min-licao-titulo');
+      const link = ministerioEl('a', '', '📘 ' + (licao.numero ? 'Lição ' + licao.numero + ': ' : '') + licao.titulo);
+      if (licao.url) jwlAbrirLinkDoc(link, licao.url);
+      titulo.appendChild(link);
+      moldura.appendChild(titulo);
+      String(licao.trecho || '').split('\n').filter(Boolean).forEach((linha, i) => {
+        const paragrafo = ministerioEl('p', 'min-licao-ponto');
+        const enunciado = i === 0 && linha.match(/^(\d+\.\s*[^.!?]*[.!?]+[”’"]*)\s*(.*)$/);
+        if (enunciado) paragrafo.append(ministerioEl('strong', '', enunciado[1]), enunciado[2] ? ' ' + enunciado[2] : '');
+        else paragrafo.textContent = linha;
+        moldura.appendChild(paragrafo);
+      });
+      return moldura;
+    }
+
     function ministerioQuadro(parte) {
       const quadro = ministerioEl('div', 'min-parte');
       quadro.dataset.parte = parte.numero;
@@ -19065,6 +19083,7 @@ function saveTemplatesToStorage() {
       const titulo = ministerioEl('p', 'min-parte-titulo', parte.numero + '. ' + parte.titulo + ' ');
       if (parte.minutos) titulo.appendChild(ministerioEl('small', '', '(' + parte.minutos + ' min)'));
       quadro.append(titulo, ministerioEl('p', 'min-parte-instrucao', parte.instrucao));
+      (parte.licoes || []).forEach(licao => quadro.appendChild(ministerioLicao(licao)));
       if (parte.tipo === 'demonstracao') {
         const salva = ministerioEscolhaSalva();
         const campos = ministerioEl('div', 'min-campos');
@@ -19178,7 +19197,8 @@ function saveTemplatesToStorage() {
     // As partes da semana (sem IA): ao abrir o card, uma vez por semana, guardadas no aparelho como as outras leituras.
     async function ministerioVerificar() {
       const chave = aiWeekYear + '-' + aiWeekNumber;
-      if (carregadoDe('ministerio') || ministerioVerificando === chave || ministerioAccessError()) return;
+      const guardada = carregadoDe('ministerio'); // sem as lições (guardada antes da 6.15.83 ou alguma não lida): lê de novo
+      if ((guardada && guardada.licoesLidas) || ministerioVerificando === chave || ministerioAccessError()) return;
       ministerioVerificando = chave;
       try {
         const result = await postStudy(ministerioPedido({ tarefa: 'ministerio-ler' }), 60000);
