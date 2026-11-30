@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.89
+
+- Nas demonstrações do ministério, os campos dos **nomes** ficam num card fino, recolhido; o título dele mostra os nomes preenchidos.
+
 ## 6.15.88
 
 - **Demonstrações do ministério**: campos opcionais para o **nome de quem faz** (publicador e morador, pessoa ou estudante); os nomes saem no roteiro. Eles ficam só no aparelho: a IA recebe apenas a indicação de que há nome.

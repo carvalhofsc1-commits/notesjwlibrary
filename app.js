@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.88'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.89'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -19145,10 +19145,22 @@ function saveTemplatesToStorage() {
       const pintar = () => lista.forEach(item => {
         item.rotulo.textContent = 'Nome ' + ministerioDeQuem(item.quem, parte.modalidade, valorDe('cena') || parte.cena, valorDe('dupla')) + ' (opcional)';
       });
-      lista.forEach(item => item.entrada.addEventListener('input', () => ministerioNomesGuardar(chave,
-        { publicador: ministerioNomeLimpo(lista[0].entrada.value), outro: ministerioNomeLimpo(lista[1].entrada.value) })));
+      // Os dois campos ficam num card fino, recolhido (6.15.89); o título dele mostra os nomes já preenchidos.
+      const caixa = ministerioEl('details', 'min-nomes');
+      const titulo = ministerioEl('summary');
+      caixa.append(titulo, ...lista.map(item => item.label));
+      const nomesDaTela = () => ({ publicador: ministerioNomeLimpo(lista[0].entrada.value), outro: ministerioNomeLimpo(lista[1].entrada.value) });
+      const pintarTitulo = () => {
+        const preenchidos = Object.values(nomesDaTela()).filter(Boolean);
+        titulo.textContent = preenchidos.length ? '👥 Nomes: ' + preenchidos.join(' e ') : '👥 Nomes (opcional)';
+      };
+      lista.forEach(item => item.entrada.addEventListener('input', () => {
+        ministerioNomesGuardar(chave, nomesDaTela());
+        pintarTitulo();
+      }));
       campos.addEventListener('change', pintar);
-      return { labels: lista.map(item => item.label), pintar };
+      pintarTitulo();
+      return { caixa, pintar };
     }
     function ministerioSelect(rotulo, nome, opcoes, valor) {
       const label = ministerioEl('label', '', rotulo);
@@ -19195,7 +19207,7 @@ function saveTemplatesToStorage() {
         campos.appendChild(ministerioSelect('Dupla', 'dupla', MINISTERIO_DUPLAS, salva.dupla));
         if (parte.modalidade !== 'discipulos' && (parte.cena || parte.modalidade !== 'explicando')) campos.appendChild(ministerioSelect('Cena', 'cena', MINISTERIO_CENAS, parte.cena || 'casa'));
         const nomes = ministerioCamposDosNomes(campos, parte);
-        campos.firstChild.after(...nomes.labels); // logo depois da dupla
+        campos.firstChild.after(nomes.caixa); // logo depois da dupla
         nomes.pintar();
         campos.appendChild(ministerioSelect('Formato', 'formato', MINISTERIO_FORMATOS, salva.formato));
         const detalhe = ministerioEl('label', 'min-detalhe', 'Detalhes da cena (opcional)');

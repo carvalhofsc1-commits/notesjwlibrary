@@ -19572,6 +19572,11 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 .min-campos label { display: flex; flex-direction: column; gap: 3px; min-width: 0; margin: 0; font-size: .82rem; font-weight: 700; }
 .min-parte .min-campos select, .min-parte .min-campos input { width: 100%; box-sizing: border-box; margin: 0; }
 .min-campos .min-detalhe { grid-column: 1 / -1; }
+/* 6.15.89: os nomes dos participantes num card fino, recolhido. */
+.min-parte .min-nomes { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 10px; background: var(--inicio-cinza); }
+.min-parte .min-nomes > summary { margin: 0; padding: 6px 0; font-size: .82rem; font-weight: 700; line-height: 1.3; cursor: pointer; overflow-wrap: anywhere; }
+.min-parte .min-nomes[open] { padding-bottom: 10px; }
+.min-parte .min-nomes > label + label { margin-top: 8px; }
 .min-parte.min-parte > button, .min-parte.min-parte .study-salva > button { width: 100%; margin: 0; }
 .min-parte .study-salva { margin: 0; }
 [data-min-status]:empty { display: none; }
