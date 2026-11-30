@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.90'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.91'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -19120,6 +19120,21 @@ function saveTemplatesToStorage() {
       Object.keys(todos).slice(0, -30).forEach(antiga => delete todos[antiga]); // só as 30 usadas por último
       safeSetItem(MINISTERIO_NOMES_KEY, JSON.stringify(todos));
     }
+    // O campo com a 🗑️ à frente dele, que o limpa (6.15.91). "descricao" dá o nome do botão para quem usa leitor de tela.
+    function ministerioComLixeira(label, entrada, descricao) {
+      const linha = ministerioEl('div', 'min-campo-linha');
+      const lixo = ministerioEl('button', 'secondary limpar-btn min-lixo', '🗑️');
+      lixo.type = 'button';
+      const nomear = () => { const texto = descricao(); lixo.title = texto; lixo.setAttribute('aria-label', texto); };
+      nomear();
+      lixo.addEventListener('focus', nomear);
+      lixo.addEventListener('click', () => {
+        entrada.value = '';
+        entrada.dispatchEvent(new Event('input', { bubbles: true })); // guarda e atualiza o título dos nomes
+      });
+      linha.append(label, lixo);
+      return linha;
+    }
     // "da publicadora", "do morador"…: segue a dupla, a cena e o tipo da parte.
     function ministerioDeQuem(quem, modalidade, cena, dupla) {
       const escolher = (feminino, masculino) => (dupla === 'irmaos' ? masculino : feminino);
@@ -19150,7 +19165,7 @@ function saveTemplatesToStorage() {
       // Os dois campos ficam num card fino, recolhido (6.15.89); o título dele mostra os nomes já preenchidos.
       const caixa = ministerioEl('details', 'min-nomes');
       const titulo = ministerioEl('summary');
-      caixa.append(titulo, ...lista.map(item => item.label));
+      caixa.append(titulo, ...lista.map(item => ministerioComLixeira(item.label, item.entrada, () => 'Limpar o nome ' + ministerioDeQuem(item.quem, parte.modalidade, valorDe('cena') || parte.cena, valorDe('dupla')))));
       const nomesDaTela = () => ({ publicador: ministerioNomeLimpo(lista[0].entrada.value), outro: ministerioNomeLimpo(lista[1].entrada.value) });
       const pintarTitulo = () => {
         const preenchidos = Object.values(nomesDaTela()).filter(Boolean);
@@ -19204,8 +19219,16 @@ function saveTemplatesToStorage() {
       if (parte.minutos) titulo.appendChild(ministerioEl('small', '', '(' + parte.minutos + ' min)'));
       const quadro = ministerioEl('div', 'min-parte-corpo');
       card.append(titulo, quadro);
-      // Recolher o card da parte "Discurso" recolhe o discurso curto (e tira o esboço dele do campo).
-      card.addEventListener('toggle', () => { if (!card.open && card.contains(ministerioDiscursoBox)) ministerioDiscursoBox.open = false; });
+      card.addEventListener('toggle', () => {
+        // Recolher o card da parte "Discurso" recolhe o discurso curto (e tira o esboço dele do campo).
+        if (!card.open && card.contains(ministerioDiscursoBox)) ministerioDiscursoBox.open = false;
+        // 6.15.91: a parte aberta fica sozinha na tela (as outras fecham e se escondem até ela ser recolhida).
+        if (card.open) {
+          ministerioPartesEl.querySelectorAll('.min-parte[open]').forEach(outra => { if (outra !== card) outra.open = false; });
+          requestAnimationFrame(() => titulo.scrollIntoView({ block: 'nearest' }));
+        }
+        ministerioParteExclusiva();
+      });
       quadro.appendChild(ministerioEl('p', 'min-parte-instrucao', parte.instrucao));
       (parte.licoes || []).forEach(licao => quadro.appendChild(ministerioLicao(licao)));
       if (parte.tipo === 'demonstracao') {
@@ -19225,7 +19248,9 @@ function saveTemplatesToStorage() {
         entrada.dataset.min = 'detalhe';
         entrada.placeholder = 'Ex.: colega preocupado com a saúde';
         detalhe.appendChild(entrada);
-        campos.appendChild(detalhe);
+        const linhaDetalhe = ministerioComLixeira(detalhe, entrada, () => 'Limpar os detalhes da cena');
+        linhaDetalhe.classList.add('min-detalhe');
+        campos.appendChild(linhaDetalhe);
         const salvaBox = ministerioEl('div', 'study-salva');
         salvaBox.hidden = true;
         const recuperar = ministerioEl('button', 'secondary', '📂 Recuperar a resposta salva');
@@ -19267,6 +19292,11 @@ function saveTemplatesToStorage() {
       });
     }
 
+    // Com uma parte aberta, a seção mostra só ela: o título da semana, o botão de recarregar e as outras partes se escondem (CSS).
+    function ministerioParteExclusiva() {
+      ministerioPartesEl.closest('section').classList.toggle('min-uma-aberta', Boolean(ministerioPartesEl.querySelector('.min-parte[open]')));
+    }
+
     function ministerioMostrar(dados) {
       const partes = dados && Array.isArray(dados.partes) ? dados.partes : [];
       ministerioTituloEl.textContent = '';
@@ -19291,6 +19321,7 @@ function saveTemplatesToStorage() {
       } else ministerioTituloEl.textContent = dados ? 'Esta semana não tem partes nesta seção' : 'Aguardando carregar matéria da semana';
       ministerioTituloEl.classList.toggle('study-tema', Boolean(partes.length));
       ministerioTituloEl.classList.toggle('study-aguardando', !partes.length);
+      ministerioParteExclusiva();
       const rotulo = dados ? '↻ Recarregar matéria da semana' : '📋 Carregar matéria da semana';
       if (ministerioCarregarBtn.dataset.label) ministerioCarregarBtn.dataset.label = rotulo;
       else ministerioCarregarBtn.textContent = rotulo;

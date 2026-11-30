@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.91
+
+- Em **Faça seu melhor no ministério**, ao abrir o card de uma parte, **só ela fica na tela**; recolhendo, as outras voltam.
+- **🗑️ à frente** dos campos de **nome** e de **Detalhes da cena**, para limpar cada um.
+
 ## 6.15.90
 
 - **Tesouros da Palavra de Deus (discurso de 10 min)** passou de Preparação de discursos e esboços para **Preparar para dirigir e apresentações → Reunião de meio de semana** (continua pedindo o código do dirigente).
