@@ -564,8 +564,6 @@ Preencha também:
 - "cenario": 1 ou 2 frases com a situação (onde estão, quem é a pessoa, o que está acontecendo).
 - "textos": as referências de todos os textos bíblicos usados.
 - "licao": 1 ou 2 frases mostrando em que momento da conversa o ponto marcado da lição aparece.
-- "proximaConversa": o assunto ou a pergunta deixada para a próxima vez, ou null quando não couber.
-- "dicas": até 3 dicas curtas de ensaio para a dupla (tom, naturalidade, tempo).
 
 Quando a mensagem trouxer "DEMONSTRAÇÃO JÁ SUGERIDA (JSON)", siga o PEDIDO que vem depois dela.
 
@@ -1679,7 +1677,7 @@ const FORMATO_NOSSA_VIDA_CRISTA = `FORMATO DAS RESPOSTAS DA NOSSA VIDA CRISTÃ (
 
 const FORMATO_TRANSCRICAO_VIDEO = `FORMATO DA TRANSCRIÇÃO FORMATADA (saída estruturada): {"secoes": [{"titulo": "...", "emoji": "..." ou null, "paragrafos": ["..."]}]}. As seções seguem a ordem do vídeo e, juntas, trazem TODA a fala, sem mudar as palavras. "titulo" em letras normais (o app o põe em maiúsculas e negrito, com o emoji ao lado). Em "paragrafos", o negrito vai entre ** e o itálico entre __ (o app os converte em negrito e itálico de verdade); nada de Markdown além disso (sem #, listas ou links) e nada de letras especiais Unicode.`;
 
-const FORMATO_MINISTERIO = `FORMATO DA DEMONSTRAÇÃO DE FAÇA SEU MELHOR NO MINISTÉRIO (saída estruturada): {"objetivo": "...", "cenario": "...", "falas": [{"quem": "publicador" ou "outro", "texto": "...", "leitura": "referência" ou null}], "pontos": ["..."], "textos": ["referência"], "licao": "...", "proximaConversa": "..." ou null, "dicas": ["..."]}. No DIÁLOGO COMPLETO, "pontos" fica []; em SÓ OS PONTOS, "falas" fica []. O texto dos versículos não vai na resposta: o app o copia da Bíblia.`;
+const FORMATO_MINISTERIO = `FORMATO DA DEMONSTRAÇÃO DE FAÇA SEU MELHOR NO MINISTÉRIO (saída estruturada): {"objetivo": "...", "cenario": "...", "falas": [{"quem": "publicador" ou "outro", "texto": "...", "leitura": "referência" ou null}], "pontos": ["..."], "textos": ["referência"], "licao": "..."}. No DIÁLOGO COMPLETO, "pontos" fica []; em SÓ OS PONTOS, "falas" fica []. O texto dos versículos não vai na resposta: o app o copia da Bíblia. NOMES DOS PARTICIPANTES: quando o pedido disser NOMES INFORMADOS, escreva exatamente {publicador} e {outro} (com as chaves), conforme o pedido, em todo lugar em que o nome dessa pessoa apareceria (falas, pontos, cenário e demais campos): o app troca pelo nome verdadeiro, que você não recebe. Use os nomes com naturalidade: o publicador pode se apresentar pelo nome, perguntar o nome da pessoa quando ainda não a conhece e depois chamá-la por ele, sem repetir o nome em toda fala. Quem não tiver nome informado fica sem nome: não invente.`;
 
 const FORMATO_EBC_DIRIGENTE = `FORMATO DAS PERGUNTAS ADICIONAIS DO ESTUDO BÍBLICO PARA O DIRIGENTE (saída estruturada): {"perguntas": [{"pergunta", "resposta"}], "textosBase": [{"referencia", "ponto"}]}. "perguntas" tem ATÉ 5 itens (menos se o relato e os textos não permitirem mais perguntas com resposta neles; não force para chegar a cinco), cada um com a pergunta e a resposta, sem aplicações práticas. "textosBase" fica [] quando o PEDIDO disser que o resumo dos textos-base está INATIVO. O usuário escolhe em "O que preparar" uma das duas tarefas ou as duas: quando o PEDIDO disser NÃO elabore perguntas adicionais, "perguntas" fica [] e a mensagem traz só os "TEXTOS-BASE JÁ SUGERIDOS (JSON)" (em "Outra resposta" ou "Melhorar"); os textos-base são trechos pequenos e significativos de "Leia o relato na Bíblia" para o dirigente ler.`;
 

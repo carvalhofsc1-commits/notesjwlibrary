@@ -4904,8 +4904,6 @@ const SaidaDemonstracao = z.object({
   pontos: z.array(z.string()),
   textos: z.array(z.string()),
   licao: z.string(),
-  proximaConversa: z.string().nullable(),
-  dicas: z.array(z.string()),
 });
 
 // Quem é cada um na conversa: o app mostra estes nomes antes das falas.
@@ -4959,6 +4957,8 @@ async function prepararDemonstracao(res, body, P) {
   const cena = Object.hasOwn(NOMES_CENA, body.cena) && parte.modalidade !== "discipulos" ? body.cena : parte.cena;
   const formato = body.formato === "pontos" ? "pontos" : "dialogo";
   const papeis = papeisDaDemonstracao(parte.modalidade, cena, dupla);
+  // Os nomes dos participantes ficam no aparelho (6.15.88): o app só diz quem tem nome, e a IA escreve a marca no lugar dele.
+  const comNome = ["publicador", "outro"].filter((quem) => body.comNome && body.comNome[quem] === true).map((quem) => "{" + quem + "}");
   const opcoes = validarOpcoes(body.opcoes);
   const ajuste = textoLivre(body.ajuste, MAX_AJUSTE);
   const modo = body.modo === "nova" || body.modo === "melhorar" ? body.modo : null;
@@ -4984,7 +4984,9 @@ async function prepararDemonstracao(res, body, P) {
       `PALAVRAS FALADAS NO MÁXIMO: ${minutos * PALAVRAS_PEDIDAS_POR_MINUTO} (somando a leitura dos textos bíblicos)\n` +
       `INSTRUÇÃO DA APOSTILA: ${parte.instrucao}\n` +
       `CENA: ${cena ? NOMES_CENA[cena] : parte.modalidade === "discipulos" ? "conversa sobre a Bíblia que já vem acontecendo" : "não indicada"}\n` +
-      `QUEM FAZ: ${NOMES_DUPLA[dupla]} ("publicador" = ${papeis.publicador}; "outro" = ${papeis.outro})`,
+      `QUEM FAZ: ${NOMES_DUPLA[dupla]} ("publicador" = ${papeis.publicador}; "outro" = ${papeis.outro})` +
+      (comNome.length ? `
+NOMES INFORMADOS: escreva ${comNome.join(" e ")} no lugar do nome.` : ""),
   ];
   if (s38) blocos.push(`INSTRUÇÕES PARA A REUNIÃO (S-38, parágrafos ${PARAGRAFOS_S38_DA_MODALIDADE[parte.modalidade].join(", ")}):\n${s38}`);
   for (const l of fontes.licoes) blocos.push(`LIÇÃO INDICADA (${l.citacao}) — ${l.titulo}. O ponto indicado está marcado com ">>>":\n${l.texto}`);
@@ -5032,7 +5034,7 @@ async function prepararDemonstracao(res, body, P) {
     const segundos = palavras ? Math.round((palavras / PALAVRAS_POR_MINUTO) * 60) : 0;
     const avisos = [];
     if (segundos > minutos * 60) avisos.push("O diálogo pode passar do tempo: ensaie com o relógio e corte o que sobrar.");
-    if (temExpressaoEvitada([...falas.filter((f) => f.quem === "publicador").map((f) => f.texto), ...pontos, saida.proximaConversa])) {
+    if (temExpressaoEvitada([...falas.filter((f) => f.quem === "publicador").map((f) => f.texto), ...pontos])) {
       avisos.push("Confira o roteiro: ainda aparece uma expressão a evitar (estudo ou curso bíblico, estudar, ensinar você). Toque em Outra sugestão.");
     }
     if (fontes.falhas.length) avisos.push(`Não consegui ler ${fontes.falhas.join(", ")}; a preparação pode ficar menos precisa.`);
@@ -5074,8 +5076,6 @@ async function prepararDemonstracao(res, body, P) {
         pontos,
         textos,
         licao: limparTextoGerado(saida.licao, 600),
-        proximaConversa: saida.proximaConversa ? limparTextoGerado(saida.proximaConversa, 400) : "",
-        dicas: saida.dicas.map((d) => limparTextoGerado(d, 300)).filter(Boolean).slice(0, 5),
       },
       segundos,
       aviso: avisos.join(" ") || null,

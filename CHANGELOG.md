@@ -2,6 +2,12 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.88
+
+- **Demonstrações do ministério**: campos opcionais para o **nome de quem faz** (publicador e morador, pessoa ou estudante); os nomes saem no roteiro. Eles ficam só no aparelho: a IA recebe apenas a indicação de que há nome.
+- Ao lado de cada **Copiar** do roteiro, o botão **📲 WhatsApp** envia só o texto daquela parte.
+- O roteiro não traz mais **Próxima conversa** nem **Dicas para ensaiar**.
+
 ## 6.15.87
 
 - **Todos os botões que acionam a IA** informam o **modelo** sob o título e, enquanto trabalham, mostram o **ícone girando e o relógio**: anotações (resumir, formatar, gravações, importar parte), transcrição, pesquisas e vídeos, esboços, serviço de campo, Adoração em Família, jogos, Outra sugestão e Melhorar.

@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.87'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.88'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -16640,7 +16640,7 @@ function saveTemplatesToStorage() {
       const borderTop = input.offsetTop + (parseFloat(style.borderTopWidth) || 0);
 
       located.forEach(({ entry, end }) => {
-        if (end < 0) { entry.btn.hidden = true; if (entry.jw) entry.jw.hidden = true; if (entry.linha) entry.linha.hidden = true; return; }
+        if (end < 0) { entry.btn.hidden = true; if (entry.jw) entry.jw.hidden = true; if (entry.zap) entry.zap.hidden = true; if (entry.linha) entry.linha.hidden = true; return; }
 
         // O texto até o fim desta resposta, no espelho: a altura dele (sem o espaço de baixo) é onde termina a última linha da resposta.
         mirror.value = text.slice(0, end);
@@ -16662,6 +16662,14 @@ function saveTemplatesToStorage() {
             entry.jw.style.height = btnHeight + 'px';
             entry.jw.style.top = (borderTop + top) + 'px';
             entry.jw.style.left = (left + entry.btn.offsetWidth + 8) + 'px';
+          }
+        }
+        if (entry.zap) { // o do WhatsApp logo à direita do Copiar (ou do JW Library)
+          entry.zap.hidden = entry.btn.hidden;
+          if (!entry.btn.hidden) {
+            entry.zap.style.height = btnHeight + 'px';
+            entry.zap.style.top = (borderTop + top) + 'px';
+            entry.zap.style.left = (left + entry.btn.offsetWidth + 8 + (entry.jw ? entry.jw.offsetWidth + 8 : 0)) + 'px';
           }
         }
         if (entry.linha) { // 6.13.33: a linha entre o fim dos botões e o começo da resposta seguinte (duas linhas depois do fim desta)
@@ -16725,6 +16733,17 @@ function saveTemplatesToStorage() {
           });
           answerCopyLayer.appendChild(jw);
         }
+        let zap = null;
+        if (part.zap) { // 6.15.88: ao lado do Copiar, enviar pelo WhatsApp só o texto desta parte (a pessoa escolhe o contato e envia)
+          zap = document.createElement('button');
+          zap.type = 'button';
+          zap.className = 'answer-copy-btn answer-zap-btn';
+          zap.textContent = '📲 WhatsApp';
+          zap.title = 'Enviar só este texto pelo WhatsApp';
+          zap.addEventListener('mousedown', event => event.preventDefault());
+          zap.addEventListener('click', () => window.open('https://wa.me/?text=' + encodeURIComponent(part.texto), '_blank', 'noopener'));
+          answerCopyLayer.appendChild(zap);
+        }
         // 6.13.33: uma linha fina separa esta resposta da seguinte (no espaço em branco, logo abaixo dos botões); a última não tem
         let linha = null;
         if (index < aiResumo.partes.length - 1) {
@@ -16733,7 +16752,7 @@ function saveTemplatesToStorage() {
           linha.setAttribute('aria-hidden', 'true');
           answerCopyLayer.appendChild(linha);
         }
-        answerCopyButtons.push({ btn, part, jw, linha });
+        answerCopyButtons.push({ btn, part, jw, zap, linha });
       });
 
       scheduleAnswerButtons();
@@ -19085,6 +19104,52 @@ function saveTemplatesToStorage() {
       if (texto) el.textContent = texto;
       return el;
     }
+    // Os nomes dos participantes (opcionais, 6.15.88) ficam só no aparelho, por semana e parte; não vão para a IA no pedido da demonstração:
+    // ela escreve {publicador} e {outro}, e o app troca pelos nomes ao montar o roteiro.
+    const MINISTERIO_NOMES_KEY = 'jwLibraryNoteAplicarMinisterioNomesV1';
+    const ministerioNomeLimpo = valor => String(valor || '').replace(/[{}\s]+/g, ' ').trim().slice(0, 40);
+    function ministerioNomesGuardados() {
+      try { return JSON.parse(localStorage.getItem(MINISTERIO_NOMES_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function ministerioNomesGuardar(chave, nomes) {
+      const todos = ministerioNomesGuardados();
+      delete todos[chave];
+      if (nomes.publicador || nomes.outro) todos[chave] = nomes;
+      Object.keys(todos).slice(0, -30).forEach(antiga => delete todos[antiga]); // só as 30 usadas por último
+      safeSetItem(MINISTERIO_NOMES_KEY, JSON.stringify(todos));
+    }
+    // "da publicadora", "do morador"…: segue a dupla, a cena e o tipo da parte.
+    function ministerioDeQuem(quem, modalidade, cena, dupla) {
+      const escolher = (feminino, masculino) => (dupla === 'irmaos' ? masculino : feminino);
+      if (quem === 'publicador') return escolher('da publicadora', 'do publicador');
+      if (modalidade === 'discipulos') return escolher('da estudante', 'do estudante');
+      return cena === 'casa' ? escolher('da moradora', 'do morador') : 'da pessoa';
+    }
+    function ministerioCamposDosNomes(campos, parte) {
+      const chave = aiWeekYear + '-' + aiWeekNumber + '-' + parte.numero;
+      const salvos = ministerioNomesGuardados()[chave] || {};
+      const lista = [['publicador', 'nomePublicador'], ['outro', 'nomeOutro']].map(([quem, nome]) => {
+        const label = ministerioEl('label', 'min-nome');
+        const rotulo = ministerioEl('span');
+        const entrada = ministerioEl('input');
+        entrada.type = 'text';
+        entrada.maxLength = 40;
+        entrada.autocomplete = 'off';
+        entrada.autocapitalize = 'words';
+        entrada.dataset.min = nome;
+        entrada.value = salvos[quem] || '';
+        label.append(rotulo, entrada);
+        return { quem, label, rotulo, entrada };
+      });
+      const valorDe = nome => (campos.querySelector('select[data-min="' + nome + '"]') || {}).value;
+      const pintar = () => lista.forEach(item => {
+        item.rotulo.textContent = 'Nome ' + ministerioDeQuem(item.quem, parte.modalidade, valorDe('cena') || parte.cena, valorDe('dupla')) + ' (opcional)';
+      });
+      lista.forEach(item => item.entrada.addEventListener('input', () => ministerioNomesGuardar(chave,
+        { publicador: ministerioNomeLimpo(lista[0].entrada.value), outro: ministerioNomeLimpo(lista[1].entrada.value) })));
+      campos.addEventListener('change', pintar);
+      return { labels: lista.map(item => item.label), pintar };
+    }
     function ministerioSelect(rotulo, nome, opcoes, valor) {
       const label = ministerioEl('label', '', rotulo);
       const select = ministerioEl('select');
@@ -19129,6 +19194,9 @@ function saveTemplatesToStorage() {
         const campos = ministerioEl('div', 'min-campos');
         campos.appendChild(ministerioSelect('Dupla', 'dupla', MINISTERIO_DUPLAS, salva.dupla));
         if (parte.modalidade !== 'discipulos' && (parte.cena || parte.modalidade !== 'explicando')) campos.appendChild(ministerioSelect('Cena', 'cena', MINISTERIO_CENAS, parte.cena || 'casa'));
+        const nomes = ministerioCamposDosNomes(campos, parte);
+        campos.firstChild.after(...nomes.labels); // logo depois da dupla
+        nomes.pintar();
         campos.appendChild(ministerioSelect('Formato', 'formato', MINISTERIO_FORMATOS, salva.formato));
         const detalhe = ministerioEl('label', 'min-detalhe', 'Detalhes da cena (opcional)');
         const entrada = ministerioEl('input');
@@ -19280,24 +19348,27 @@ function saveTemplatesToStorage() {
       if (document.getElementById('ministerioBox').open) ministerioVerificar();
     }
 
-    // O roteiro em texto: objetivo e cenário; a conversa (ou os pontos); a lição, os textos e as dicas. Cada parte com o botão de copiar.
-    function ministerioPartesDoTexto(dados) {
+    // O roteiro em texto: objetivo e cenário; a conversa (ou os pontos); a lição e os textos. Cada parte com os botões de copiar e do WhatsApp.
+    function ministerioPartesDoTexto(dados, nomes) {
       const d = dados.demonstracao;
-      const papel = quem => String((dados.papeis && dados.papeis[quem]) || (quem === 'outro' ? 'Pessoa' : 'Publicador(a)')).toUpperCase();
+      const nome = quem => (nomes && nomes[quem]) || '';
+      const comNomes = texto => String(texto || '').replace(/\{(publicador|outro)\}/gi, (marca, quem) => nome(quem.toLowerCase()) || '(nome)');
+      const funcao = quem => String((dados.papeis && dados.papeis[quem]) || (quem === 'outro' ? 'Pessoa' : 'Publicador(a)'));
+      const papel = quem => (nome(quem) || funcao(quem)).toUpperCase();
       const onde = [MINISTERIO_CENAS[dados.cena], MINISTERIO_DUPLAS[dados.dupla]].filter(Boolean).join(' · ');
-      const abertura = ['🎭 ' + dados.numero + '. ' + String(dados.titulo).toUpperCase() + ' (' + dados.minutos + ' min)\n' + onde,
-        d.objetivo && '🎯 OBJETIVO 👉 ' + d.objetivo, d.cenario && '📍 CENÁRIO 👉 ' + d.cenario].filter(Boolean).join('\n\n');
+      const quemFaz = ['publicador', 'outro'].filter(nome).map(quem => (quem === 'outro' ? '🙂 ' : '🙋 ') + funcao(quem) + ': ' + nome(quem)).join('\n');
+      const abertura = ['🎭 ' + dados.numero + '. ' + String(dados.titulo).toUpperCase() + ' (' + dados.minutos + ' min)\n' + onde + (quemFaz ? '\n' + quemFaz : ''),
+        d.objetivo && '🎯 OBJETIVO 👉 ' + comNomes(d.objetivo), d.cenario && '📍 CENÁRIO 👉 ' + comNomes(d.cenario)].filter(Boolean).join('\n\n');
       const conversa = d.falas.length
-        ? '💬 DEMONSTRAÇÃO\n\n' + d.falas.map(f => (f.quem === 'outro' ? '🙂 ' : '🙋 ') + papel(f.quem) + ': ' + f.texto
+        ? '💬 DEMONSTRAÇÃO\n\n' + d.falas.map(f => (f.quem === 'outro' ? '🙂 ' : '🙋 ') + papel(f.quem) + ': ' + comNomes(f.texto)
           + (f.leitura ? '\n📖 ' + f.leitura.referencia + (f.leitura.texto ? ' 👉 “' + f.leitura.texto + '”' : '') : '')).join('\n\n')
-        : '📝 PONTOS PARA ENSAIAR\n\n' + d.pontos.map((p, i) => (i + 1) + '. ' + p).join('\n\n');
+        : '📝 PONTOS PARA ENSAIAR\n\n' + d.pontos.map((p, i) => (i + 1) + '. ' + comNomes(p)).join('\n\n');
       const duracao = dados.segundos ? Math.floor(dados.segundos / 60) + ' min ' + String(dados.segundos % 60).padStart(2, '0') + ' s' : '';
-      const fim = [d.licao && '🎓 A LIÇÃO NA CONVERSA 👉 ' + d.licao,
-        d.proximaConversa && '➡️ PRÓXIMA CONVERSA 👉 ' + d.proximaConversa,
+      const fim = [d.licao && '🎓 A LIÇÃO NA CONVERSA 👉 ' + comNomes(d.licao),
         d.textos.length && '📖 TEXTOS\n' + d.textos.map(t => '• ' + t.referencia + ' 👉 “' + t.texto + '”').join('\n'),
-        d.dicas.length && '💡 DICAS PARA ENSAIAR\n' + d.dicas.map(t => '• ' + t).join('\n'),
         duracao && '⏱️ Cerca de ' + duracao + ' de fala (a parte tem ' + dados.minutos + ' min).'].filter(Boolean).join('\n\n');
-      return [{ paragrafos: 'Objetivo', texto: abertura }, { paragrafos: d.falas.length ? 'Demonstração' : 'Pontos', texto: conversa }, { paragrafos: 'Lição e dicas', texto: fim }].filter(p => p.texto);
+      return [{ paragrafos: 'Objetivo', texto: abertura }, { paragrafos: d.falas.length ? 'Demonstração' : 'Pontos', texto: conversa }, { paragrafos: 'Lição e textos', texto: fim }]
+        .filter(p => p.texto).map(p => Object.assign(p, { zap: true }));
     }
 
     async function requestMinisterio(numero, mode) {
@@ -19309,6 +19380,9 @@ function saveTemplatesToStorage() {
       const campo = nome => (quadro && quadro.querySelector('[data-min="' + nome + '"]')) || null;
       const valor = nome => (campo(nome) ? campo(nome).value.trim() : '');
       const escolha = refino || { dupla: valor('dupla'), cena: valor('cena'), formato: valor('formato'), detalhe: valor('detalhe'), ano: aiWeekYear, semana: aiWeekNumber };
+      // Os nomes: os dos campos da parte (se forem da mesma semana); senão, os do roteiro que está sendo refeito.
+      const daTela = quadro && escolha.ano === aiWeekYear && escolha.semana === aiWeekNumber;
+      const nomes = daTela ? { publicador: ministerioNomeLimpo(valor('nomePublicador')), outro: ministerioNomeLimpo(valor('nomeOutro')) } : (escolha.nomes || {});
       aiLastKind = 'ministerio';
       aiStatusKind = 'ministerio';
       ministerioStatusAtual = quadro ? quadro.querySelector('[data-min-status]') : null;
@@ -19346,6 +19420,7 @@ function saveTemplatesToStorage() {
         dupla: escolha.dupla,
         cena: escolha.cena,
         formato: escolha.formato,
+        comNome: { publicador: Boolean(nomes.publicador), outro: Boolean(nomes.outro) }, // só quem tem nome; os nomes ficam no aparelho
         opcoes: readAiOptions(),
         ajuste: [escolha.detalhe, iaExtra('ministerio', mode)].filter(Boolean).join('. ')
       };
@@ -19365,10 +19440,10 @@ function saveTemplatesToStorage() {
         const d = result.data.demonstracao;
         if (!d || !(d.falas.length || d.pontos.length)) return setAiStatus(result.data.erro || 'A IA não preparou a demonstração. Tente de novo.', true);
         aiSentinelaRaw = [d];
-        const parts = ministerioPartesDoTexto(result.data);
+        const parts = ministerioPartesDoTexto(result.data, nomes);
         aiResumo = { texto: parts.map(p => p.texto).join('\n\n\n'), partes: parts, done: false, kind: 'estudo', fonte: result.data.titulo || '' };
         appendToMainText(aiResumo.texto);
-        aiRefino = { kind: 'ministerio', parte, ano: payload.ano, semana: payload.semana, dupla: result.data.dupla, cena: result.data.cena, formato: result.data.formato, detalhe: escolha.detalhe };
+        aiRefino = { kind: 'ministerio', parte, ano: payload.ano, semana: payload.semana, dupla: result.data.dupla, cena: result.data.cena, formato: result.data.formato, detalhe: escolha.detalhe, nomes };
         historicoSalvar({ tipo: 'ministerio', sub: String(parte), titulo: '🎭 ' + result.data.numero + '. ' + result.data.titulo, ano: payload.ano, numSemana: payload.semana, partes: parts, refino: { ...aiRefino, itens: aiSentinelaRaw } });
         renderAiSuggestions();
         aiRefineBox.hidden = false;
@@ -24308,7 +24383,7 @@ function saveTemplatesToStorage() {
         : 'O texto do campo de texto será trocado por esta pesquisa salva (dá para desfazer). Continuar?';
       if (!silencioso && input.value.trim() && !(await askConfirm(aviso, item.tipo === 'nota' ? 'Abrir texto salvo' : 'Abrir pesquisa salva'))) return false;
       // 6.15.74: o que foi salvo antes, com a interrogação branca (❔) no começo da linha, abre com a vermelha (o guardado não muda).
-      const partes = (juntado ? juntado.partes : soPartes || item.partes || []).map(p => (item.tipo === 'nota' ? p : Object.assign({}, p, { texto: interrogacaoVermelha(p.texto) })));
+      const partes = (juntado ? juntado.partes : soPartes || item.partes || []).map(p => (item.tipo === 'nota' ? p : Object.assign({}, p, { texto: interrogacaoVermelha(p.texto) }, item.tipo === 'ministerio' ? { zap: true } : null)));
       const refino = item.tipo === 'nota' ? null : (juntado ? juntado.refino : historicoRefinoDe(item, soPartes));
       aiSentinelaRaw = refino ? refino.itens : [];
       aiRaw = [];

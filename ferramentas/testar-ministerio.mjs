@@ -76,7 +76,7 @@ const { exigirAcesso } = await import("../api/_acesso.mjs");
 const conferir = (body) => exigirAcesso({ setHeader() {}, status() { return this; }, json() { return this; } }, body);
 const semana = { ano: 2026, semana: 50 };
 const demo = { tarefa: "ministerio-demo", ...semana, codigo: "pesquisa-de-teste" };
-const saida = (extra) => ({ objetivo: "Mostrar empatia.", cenario: "Na porta.", falas: [], pontos: [], textos: [], licao: "Ao ouvir.", proximaConversa: null, dicas: ["a", "b", "c", "d", "e", "f"], ...extra });
+const saida = (extra) => ({ objetivo: "Mostrar empatia.", cenario: "Na porta.", falas: [], pontos: [], textos: [], licao: "Ao ouvir.", ...extra });
 
 let ok = 0;
 const testes = [];
@@ -144,7 +144,9 @@ teste("diálogo: mensagem com S-38, lição marcada e limite; resposta limpa", a
   assert.equal(r.corpo.demonstracao.falas.length, 3);
   assert.equal(r.corpo.demonstracao.falas[2].leitura.referencia, "Apocalipse 21:4");
   assert.deepEqual(r.corpo.demonstracao.pontos, []);
-  assert.equal(r.corpo.demonstracao.dicas.length, 5);
+  assert.ok(!("dicas" in r.corpo.demonstracao) && !("proximaConversa" in r.corpo.demonstracao), "sem próxima conversa nem dicas");
+  assert.ok(!p.system.includes("proximaConversa") && !p.system.includes('"dicas"'));
+  assert.ok(!msg.includes("NOMES INFORMADOS"), "sem nomes, nada é pedido");
   assert.deepEqual(r.corpo.papeis, { publicador: "Publicador", outro: "Pessoa" });
   assert.ok(r.corpo.segundos > 0);
 });
@@ -159,6 +161,18 @@ teste("regra das conversas: vai nas instruções; nome oficial da brochura; avis
   respostaDaIa = saida({ falas: [{ quem: "publicador", texto: "Oferecemos um curso bíblico.", leitura: null }] });
   const r = await chamar({ ...demo, parte: 4 });
   assert.match(r.corpo.aviso, /expressão a evitar/);
+});
+
+teste("nomes: a IA só sabe quem tem nome e escreve a marca; o nome nunca é enviado a ela", async () => {
+  respostaDaIa = saida({ falas: [{ quem: "publicador", texto: "Eu sou a {publicador}. Prazer, {outro}.", leitura: null }] });
+  const r = await chamar({ ...demo, parte: 4, comNome: { publicador: true, outro: true }, nomes: { publicador: "Fulana" } });
+  const p = pedidos.at(-1);
+  assert.ok(p.messages[0].content.includes("NOMES INFORMADOS: escreva {publicador} e {outro} no lugar do nome."));
+  assert.ok(p.system.includes("NOMES DOS PARTICIPANTES"));
+  assert.ok(!JSON.stringify(p).includes("Fulana"));
+  assert.equal(r.corpo.demonstracao.falas[0].texto, "Eu sou a {publicador}. Prazer, {outro}.");
+  await chamar({ ...demo, parte: 4, comNome: { outro: true } });
+  assert.ok(pedidos.at(-1).messages[0].content.includes("NOMES INFORMADOS: escreva {outro} no lugar do nome."));
 });
 
 teste("só os pontos no estudo: sem cena e só duas irmãs ou dois irmãos; aviso da lição que não abriu", async () => {
