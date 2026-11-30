@@ -1559,7 +1559,7 @@ export const CATEGORIAS = [
     emoji: "📜",
     titulo: "ESBOÇOS E DISCURSOS",
     cor: "#f59e0b",
-    descricao: "Preparação de discursos e esboços: o discurso de 10 minutos de Tesouros da Palavra de Deus e o discurso curto de Faça seu melhor no ministério (apostila Vida e Ministério). o discurso público (esboço do S-34), Outros esboços (tema livre: necessidade local, evento especial) e as Considerações para o serviço de campo (a consideração antes de sair para pregar).",
+    descricao: "Esboços com IA. Em Preparar para dirigir e apresentações: o discurso de 10 minutos de Tesouros da Palavra de Deus e o discurso curto de Faça seu melhor no ministério (apostila Vida e Ministério). Em Preparação de discursos e esboços: o discurso público (esboço do S-34), Outros esboços (tema livre: necessidade local, evento especial) e as Considerações para o serviço de campo (a consideração antes de sair para pregar).",
     partes: ["esboco_principios", "tesouros", "discurso_curto", "discurso_publico", "discurso_publico_importado", "canticos_publico", "outros_esbocos", "esboco_revisao", "servico_campo", "servico_campo_assuntos"],
   },
   {

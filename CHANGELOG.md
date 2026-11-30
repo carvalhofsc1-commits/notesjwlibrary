@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.90
+
+- **Tesouros da Palavra de Deus (discurso de 10 min)** passou de Preparação de discursos e esboços para **Preparar para dirigir e apresentações → Reunião de meio de semana** (continua pedindo o código do dirigente).
+- Em **Faça seu melhor no ministério**, cada parte fica num **card recolhível**.
+
 ## 6.15.89
 
 - Nas demonstrações do ministério, os campos dos **nomes** ficam num card fino, recolhido; o título dele mostra os nomes preenchidos.

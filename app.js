@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.89'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.90'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -17725,7 +17725,7 @@ function saveTemplatesToStorage() {
         updateAiControls();
         comentariosAuto = { chave: '', texto: '', ids: [] };
       }
-      if (!['sentinelaBox', 'ebcBox', 'consideracaoBox', 'nvcBox', 'joiasBox', 'apostilaImgBox', 'dirigenteBox', 'ebcDirBox', 'ministerioBox'].some(b => document.getElementById(b).open)) document.body.classList.remove('texto-chegou');
+      if (!['sentinelaBox', 'ebcBox', 'consideracaoBox', 'nvcBox', 'joiasBox', 'apostilaImgBox', 'dirigenteBox', 'ebcDirBox', 'ministerioBox', 'tesourosBox'].some(b => document.getElementById(b).open)) document.body.classList.remove('texto-chegou');
       studyPickers.forEach(showStudySaved);
       recuperarSalvasAtualizar();
     }
@@ -17912,7 +17912,7 @@ function saveTemplatesToStorage() {
       const caixa = boxId ? document.getElementById(boxId) : null;
       const opcao = cfg.kind === 'outros' ? document.getElementById(OUTROS_MODOS[outrosModo].caixa) : null; // a opção do card em que o esboço aparece
       const noMinisterio = cfg.kind === 'discurso'; // 6.15.80: o discurso curto fica em Preparar para dirigir
-      const vista = noMinisterio ? 'dirigir' : 'discursos';
+      const vista = noMinisterio || cfg.kind === 'tesouros' ? 'dirigir' : 'discursos';
       const naTela = !document.hidden && currentScreen() === 'reunioes' && reunioesVistaAtual() === vista && caixa && caixa.open && (!opcao || opcao.open)
         && (!noMinisterio || document.getElementById('ministerioBox').open);
       if (naTela) return;
@@ -17932,6 +17932,8 @@ function saveTemplatesToStorage() {
         showScreen('reunioes');
         reunioesIr(vista);
         if (noMinisterio) document.getElementById('ministerioBox').open = true;
+        const parte = caixa && caixa.closest('details.min-parte'); // o card da parte "Discurso", onde fica o discurso curto
+        if (parte) parte.open = true;
         if (caixa) caixa.open = true;
         if (opcao) opcao.open = true;
         setTimeout(() => {
@@ -19194,12 +19196,17 @@ function saveTemplatesToStorage() {
     }
 
     function ministerioQuadro(parte) {
-      const quadro = ministerioEl('div', 'min-parte');
-      quadro.dataset.parte = parte.numero;
-      quadro.dataset.tipo = parte.tipo;
-      const titulo = ministerioEl('p', 'min-parte-titulo', parte.numero + '. ' + parte.titulo + ' ');
+      // 6.15.90: cada parte é um card recolhível; o título é o resumo e o conteúdo fica no corpo.
+      const card = ministerioEl('details', 'min-parte');
+      card.dataset.parte = parte.numero;
+      card.dataset.tipo = parte.tipo;
+      const titulo = ministerioEl('summary', 'min-parte-titulo', parte.numero + '. ' + parte.titulo + ' ');
       if (parte.minutos) titulo.appendChild(ministerioEl('small', '', '(' + parte.minutos + ' min)'));
-      quadro.append(titulo, ministerioEl('p', 'min-parte-instrucao', parte.instrucao));
+      const quadro = ministerioEl('div', 'min-parte-corpo');
+      card.append(titulo, quadro);
+      // Recolher o card da parte "Discurso" recolhe o discurso curto (e tira o esboço dele do campo).
+      card.addEventListener('toggle', () => { if (!card.open && card.contains(ministerioDiscursoBox)) ministerioDiscursoBox.open = false; });
+      quadro.appendChild(ministerioEl('p', 'min-parte-instrucao', parte.instrucao));
       (parte.licoes || []).forEach(licao => quadro.appendChild(ministerioLicao(licao)));
       if (parte.tipo === 'demonstracao') {
         const salva = ministerioEscolhaSalva();
@@ -19248,7 +19255,7 @@ function saveTemplatesToStorage() {
         });
         quadro.appendChild(ir);
       }
-      return quadro;
+      return card;
     }
 
     // A consideração pede o código de pesquisa: sem ele, o botão fica travado e diz que falta.
@@ -19263,6 +19270,10 @@ function saveTemplatesToStorage() {
     function ministerioMostrar(dados) {
       const partes = dados && Array.isArray(dados.partes) ? dados.partes : [];
       ministerioTituloEl.textContent = '';
+      // Redesenhando a mesma semana (por exemplo, ao recarregar a matéria), os cards abertos continuam abertos.
+      const semana = (dados && dados.url) || '';
+      const abertas = new Set(ministerioPartesEl.dataset.semana === semana ? [...ministerioPartesEl.querySelectorAll('.min-parte[open]')].map(card => card.dataset.parte) : []);
+      ministerioPartesEl.dataset.semana = semana;
       ministerioDiscursoGuarda.appendChild(ministerioDiscursoBox); // sai antes de os quadros serem apagados
       ministerioPartesEl.textContent = '';
       ministerioStatusAtual = null;
@@ -19274,8 +19285,9 @@ function saveTemplatesToStorage() {
         jwlBotaoDoDocumento(ministerioTituloEl, dados.url);
         partes.forEach(parte => ministerioPartesEl.appendChild(ministerioQuadro(parte)));
         const quadroDiscurso = ministerioPartesEl.querySelector('.min-parte[data-tipo="discurso"]');
-        if (quadroDiscurso) quadroDiscurso.appendChild(ministerioDiscursoBox);
+        if (quadroDiscurso) quadroDiscurso.querySelector('.min-parte-corpo').appendChild(ministerioDiscursoBox);
         else if (dados) ministerioDiscursoBox.open = false;
+        ministerioPartesEl.querySelectorAll('.min-parte').forEach(card => { card.open = abertas.has(card.dataset.parte); });
       } else ministerioTituloEl.textContent = dados ? 'Esta semana não tem partes nesta seção' : 'Aguardando carregar matéria da semana';
       ministerioTituloEl.classList.toggle('study-tema', Boolean(partes.length));
       ministerioTituloEl.classList.toggle('study-aguardando', !partes.length);
@@ -20598,9 +20610,9 @@ function saveTemplatesToStorage() {
     // o cartão Texto original some (como já acontece nos cards de Comentários).
     const ESBOCO_BOXES = { tesourosBox: 'tesouros', discursoBox: 'discurso', publicoBox: 'publico', outrosBox: 'outros', campoBox: 'campo' };
     function esbocosAoRecolher(idFechado) {
-      // Fechar o grupo de discursos (ao ir para Preparar para dirigir) não leva o esboço do discurso curto, que não é dele.
-      if (!idFechado && aiLastKind === 'discurso' && document.getElementById('discursoBox').open) return;
-      // O discurso curto fica em Preparar para dirigir (dentro de Faça seu melhor no ministério); os outros, em discursos e esboços.
+      // Fechar o grupo de discursos (ao ir para Preparar para dirigir) não leva o esboço de Tesouros nem o do discurso curto, que não são dele.
+      if (!idFechado && (aiLastKind === 'discurso' || aiLastKind === 'tesouros') && document.getElementById(aiLastKind + 'Box').open) return;
+      // Tesouros e o discurso curto (este dentro de Faça seu melhor no ministério) ficam em Preparar para dirigir; os outros, em discursos e esboços.
       const abertos = Object.keys(ESBOCO_BOXES).filter(id => { const caixa = document.getElementById(id); return caixa.open && caixa.closest('details.reunioes-grupo').open; });
       const ligado = historicoLigado && historicoLer().find(i => i.id === historicoLigado.id);
       const esbocoNoCampo = Boolean(input.value.trim()) && (Object.values(ESBOCO_BOXES).includes(aiLastKind) || Boolean(ligado && ligado.tipo === 'esboco'));
@@ -25600,10 +25612,10 @@ function saveTemplatesToStorage() {
       const dirigente = Boolean(codigoDirigenteSalvo());
       const motivoDirigir = dirigente ? '' : 'dirigente';
       travarGrupo('grupoComentarios', pesquisa ? '' : 'pesquisa');
-      // Preparar para dirigir (6.15.78): abre com o de pesquisa ou o do dirigente; A Sentinela e o Estudo Bíblico continuam só do dirigente.
+      // Preparar para dirigir (6.15.78): abre com o de pesquisa ou o do dirigente; Tesouros, A Sentinela e o Estudo Bíblico continuam só do dirigente.
       const motivoAbrirDirigir = pesquisa || dirigente ? '' : 'pesquisaOuDirigente';
       travarGrupo('grupoDirigir', motivoAbrirDirigir);
-      ['dirigenteBox', 'ebcDirBox'].forEach(id => {
+      ['tesourosBox', 'dirigenteBox', 'ebcDirBox'].forEach(id => {
         const caixa = document.getElementById(id);
         caixa.classList.toggle('dirigir-bloqueado', !dirigente);
         const trava = caixa.querySelector(':scope > summary > .grupo-trava');
@@ -25664,7 +25676,7 @@ function saveTemplatesToStorage() {
     publicoBox.querySelector(':scope > summary').addEventListener('click', event => {
       if (publicoBox.classList.contains('s34-bloqueado')) event.preventDefault();
     });
-    ['dirigenteBox', 'ebcDirBox'].forEach(id => {
+    ['tesourosBox', 'dirigenteBox', 'ebcDirBox'].forEach(id => {
       const caixa = document.getElementById(id);
       caixa.querySelector(':scope > summary').addEventListener('click', event => {
         if (caixa.classList.contains('dirigir-bloqueado')) event.preventDefault();
