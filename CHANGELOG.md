@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.95
+
+- Novo desenho das tábuas (marrom) na seção **Os escritos de Moisés** e também no grupo **Pentateuco**, no lugar do 📜.
+
 ## 6.15.94
 
 - **Leitura da Bíblia:** a seção **Os escritos de Moisés** ganhou um desenho próprio (as duas tábuas de pedra) no lugar do 📜.
