@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.94
+
+- **Leitura da Bíblia:** a seção **Os escritos de Moisés** ganhou um desenho próprio (as duas tábuas de pedra) no lugar do 📜.
+
 ## 6.15.93
 
 - **Fazendo discípulos** sem matéria citada na apostila: a IA escolhe, no livro **Seja Feliz para Sempre!**, a lição e o ponto que combinam com o assunto e cita os dois números; o roteiro mostra a linha **📘 Estudo** com os títulos. A lista de lições e pontos é lida da Biblioteca On-line e o servidor só aceita números que existem.
