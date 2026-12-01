@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.96
+
+- **Leitura da Bíblia:** desenhos novos em **Israel entra na Terra Prometida** (paisagem com a vinha, sem moldura) e em **Livros de cânticos e de sabedoria prática** (Davi com a harpa), este também no grupo **Poesia e sabedoria**.
+
 ## 6.15.95
 
 - Novo desenho das tábuas (marrom) na seção **Os escritos de Moisés** e também no grupo **Pentateuco**, no lugar do 📜.

@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.95'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.96'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -35201,7 +35201,7 @@ function saveTemplatesToStorage() {
     const BIBLIA_PROG = window.PROGRAMA_LEITURA_BIBLIA || { secoes: [], total: 0, instrucoes: '' };
     const BIBLIA_KEY = 'jwLibraryNoteAplicarLeituraBibliaV1';
     const BIBLIA_ICONES = { moises: '📜', terra: '🏞️', reis: '👑', exilio: '⛓️', canticos: '🎶', profetas: '📣', jesus: '🧔🏽', atos: '🌍', paulo: '✉️', outros: '🔥' };
-    const BIBLIA_IMAGENS = { moises: 'icone-moises.png?v=2', exilio: 'icone-exilio.png?v=1', jesus: 'icone-jesus.png?v=1' }; // 6.14.82: seções com desenho próprio no lugar do emoji
+    const BIBLIA_IMAGENS = { moises: 'icone-moises.png?v=2', terra: 'icone-terra.png?v=1', canticos: 'icone-canticos.png?v=1', exilio: 'icone-exilio.png?v=1', jesus: 'icone-jesus.png?v=1' }; // 6.14.82: seções com desenho próprio no lugar do emoji
     function bibliaIconePor(el, id) {
       if (!BIBLIA_IMAGENS[id]) { el.textContent = BIBLIA_ICONES[id] || '📖'; return; }
       const img = document.createElement('img');
@@ -37232,7 +37232,7 @@ function saveTemplatesToStorage() {
         const icone = document.createElement('span');
         icone.className = 'biblia-gl-icone';
         icone.setAttribute('aria-hidden', 'true');
-        if (g.id === 'evangelhos') bibliaIconePor(icone, 'jesus'); else if (g.id === 'pentateuco') bibliaIconePor(icone, 'moises'); else icone.textContent = g.icone; // 6.14.83: o mesmo desenho da seção sobre Jesus; 6.15.95: Pentateuco com as tábuas dos escritos de Moisés
+        if (g.id === 'evangelhos') bibliaIconePor(icone, 'jesus'); else if (g.id === 'pentateuco') bibliaIconePor(icone, 'moises'); else if (g.id === 'poesia') bibliaIconePor(icone, 'canticos'); else icone.textContent = g.icone; // 6.14.83: o mesmo desenho da seção sobre Jesus; 6.15.95–96: Pentateuco e Poesia e sabedoria com o desenho das seções equivalentes
         titulo.append(icone, g.nome);
         const cont = document.createElement('span');
         cont.className = 'biblia-grupo-cont';

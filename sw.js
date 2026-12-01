@@ -49,6 +49,8 @@ const PRECACHE = [
   'icone-exilio.png?v=1',
   'icone-jesus.png?v=1',
   'icone-moises.png?v=2',
+  'icone-terra.png?v=1',
+  'icone-canticos.png?v=1',
   'icone-voz.png?v=1'
 ];
 
