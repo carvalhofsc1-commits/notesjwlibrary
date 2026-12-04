@@ -17231,7 +17231,7 @@ body[data-screen="salvas"] #secaoHistorico { display: block !important; margin: 
 @media (min-width: 1180px) {
   html:not(.nav-sticky) header.app-topbar { min-height: 56px; padding-top: 0; padding-bottom: 0; }
   html:not(.nav-sticky) header.app-topbar::after { display: none; }
-  html:not(.nav-sticky) .brand-title { justify-content: flex-end; }
+  html:not(.nav-sticky) .brand-title { justify-content: flex-start; } /* 6.16.01: a marca fica à esquerda, ao lado do ☰ */
   html:not(.nav-sticky) .app-nav {
     position: fixed;
     top: 0;

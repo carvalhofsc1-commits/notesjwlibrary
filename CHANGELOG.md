@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.01
+
+- Computador (tela larga): a marca **NoteStyle** passou para a esquerda da barra do topo, ao lado do ícone do menu. No celular continua no centro.
+
 ## 6.16.00
 
 - Tela de prompts: os botões **Salvar para todos**, **Voltar à versão anterior** e **Restaurar todos os padrões** ocupam a largura toda do cartão (dividem a linha; no celular, um por linha).
