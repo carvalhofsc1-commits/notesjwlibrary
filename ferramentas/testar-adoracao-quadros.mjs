@@ -19,10 +19,10 @@ const testes = [];
 const teste = (nome, fn) => testes.push([nome, fn]);
 
 // ---------- Fase 1: prioridades ----------
-teste("PRIORIDADES_APLICACAO: 10 itens numerados de 1 a 10, ids únicos, congelados, com a 10ª nova", () => {
-  assert.equal(PRIORIDADES_APLICACAO.length, 10);
-  assert.deepEqual(PRIORIDADES_APLICACAO.map((p) => p.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.equal(new Set(PRIORIDADES_APLICACAO.map((p) => p.id)).size, 10);
+teste("PRIORIDADES_APLICACAO: 15 itens numerados de 1 a 15, ids únicos, congelados (os itens 11 a 15 vieram do prompt do texto diário)", () => {
+  assert.equal(PRIORIDADES_APLICACAO.length, 15);
+  assert.deepEqual(PRIORIDADES_APLICACAO.map((p) => p.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  assert.equal(new Set(PRIORIDADES_APLICACAO.map((p) => p.id)).size, 15);
   assert.ok(PRIORIDADES_APLICACAO.every((p) => p.texto && p.curto && !/culto/i.test(p.texto + p.curto)));
   assert.ok(Object.isFrozen(PRIORIDADES_APLICACAO) && Object.isFrozen(PRIORIDADES_APLICACAO[0]));
   assert.equal(PRIORIDADES_APLICACAO[9].texto, "tratar com amor e respeito os irmãos na congregação e ser perdoador");
@@ -31,11 +31,11 @@ teste("PRIORIDADES_APLICACAO: 10 itens numerados de 1 a 10, ids únicos, congela
 
 teste("formatos da lista: uma por linha, na mesma linha e nomes curtos", () => {
   const linhas = prioridadesEmLista().split("\n");
-  assert.equal(linhas.length, 10);
+  assert.equal(linhas.length, 15);
   assert.match(linhas[0], /^1\. dirigir pelo menos 1 estudo bíblico;$/);
-  assert.match(linhas[9], /^10\. tratar com amor e respeito os irmãos na congregação e ser perdoador\.$/);
+  assert.match(linhas[9], /^10\. tratar com amor e respeito os irmãos na congregação e ser perdoador;$/);
   assert.match(prioridadesEmLinha(), /^1\) dirigir .*; 9\) ter equilíbrio .*\(redes sociais, séries, aplicativos de vídeo\); 10\) tratar com amor/);
-  assert.equal(prioridadesCurtas().split(", ").length, 10);
+  assert.equal(prioridadesCurtas().split(", ").length, 15);
 });
 
 const montados = prompts.montarPrompts({}, {});
@@ -47,7 +47,7 @@ const usos = {
   "Resumo da leitura: base": montados.frases.pedidos["Resumo da leitura: base"],
 };
 
-teste("os 3 usos têm as 10 prioridades e nenhum resto de \"9 hábitos\"", () => {
+teste("os 3 usos têm as 15 prioridades e nenhum resto de \"9 hábitos\"", () => {
   assert.ok(montados.sistemaTextoDiario.startsWith(padraoTextoDiario), "o sistema do texto diário começa pelo padrão da parte");
   for (const [nome, t] of Object.entries(usos)) {
     assert.ok(typeof t === "string" && t.length > 200, nome + " vazio");
@@ -57,45 +57,46 @@ teste("os 3 usos têm as 10 prioridades e nenhum resto de \"9 hábitos\"", () =>
   }
   for (const nome of ["texto diário (sistemaTextoDiario)", "Resumo da leitura: aplicações práticas"]) {
     for (const p of PRIORIDADES_APLICACAO) assert.ok(usos[nome].includes(p.texto), `${nome}: falta "${p.texto}"`);
-    assert.match(usos[nome], /destes 10 hábitos/, nome);
-    assert.match(usos[nome], /item 10/, nome + ": exemplo do item 10");
+    assert.match(usos[nome], nome.startsWith("texto") ? /destes hábitos da vida cristã/ : /estes 15 hábitos/, nome);
+    if (!nome.startsWith("texto")) assert.match(usos[nome], /item 15/, nome + ": exemplo do item 15");
   }
-  assert.match(usos["Resumo da leitura: base"], /reforce os 10 hábitos listados/);
+  assert.match(usos["Resumo da leitura: base"], /reforce os 15 hábitos listados/);
   for (const p of PRIORIDADES_APLICACAO) assert.ok(usos["Resumo da leitura: base"].includes(p.curto), `base: falta "${p.curto}"`);
 });
 
 teste("texto diário: comportamento de antes mantido (lista numerada, regras de escolha e de fidelidade)", () => {
   const t = usos["texto diário (sistemaTextoDiario)"];
-  assert.match(t, /APLICAÇÕES PRIORITÁRIAS \(sempre que o assunto do texto de hoje permitir, sem forçar\)/);
+  assert.match(t, /SEM FORÇAR - IDEIAS PARA APLICAÇÕES \(sempre que o assunto do texto de hoje permitir, sem forçar\)/);
+  assert.match(t, /principalmente mas não se restringindo a: na família, no ministério/);
   assert.match(t, /\n1\. dirigir pelo menos 1 estudo bíblico;\n2\. sempre fazer revisitas;/);
-  assert.match(t, /Em 4 comentários, use hábitos DIFERENTES entre si/);
+  assert.match(t, /não use o mesmo hábito em dois comentários seguidos/);
   assert.match(t, /NUNCA force o texto para encaixar um item/);
 });
 
 teste("o padrão mostrado na tela de prompts (PARTES) é o mesmo texto montado", () => {
   const parte = prompts.PARTES.find((p) => p.id === "texto_diario");
   assert.ok(parte.padrao.includes(prioridadesEmLista()));
-  assert.match(parte.descricao, /amor e perdão com os irmãos/);
+  assert.match(parte.descricao, /lista de 15/);
 });
 
-teste("prioridadesAplicaveis: casal fica com as 10; sem cônjuge saem a 7 e a 8; convidados deixam as perguntas gerais", () => {
+teste("prioridadesAplicaveis: casal fica com as 15; sem cônjuge saem a 7 e a 8; convidados deixam as perguntas gerais", () => {
   const casal = prioridadesAplicaveis({ formacao: "Casal com filhos", membros: [{ papel: "Pai" }, { papel: "Mãe" }], convidados: { membros: [] } });
-  assert.equal(casal.itens.length, 10);
+  assert.equal(casal.itens.length, 15);
   assert.equal(casal.perguntasGerais, false);
   assert.match(casal.texto, /^PRIORIDADES APLICÁVEIS/);
   assert.doesNotMatch(casal.texto, /não tem casal|convidados/);
 
   const porPapel = prioridadesAplicaveis({ formacao: "", membros: [{ papel: "Marido" }, { papel: "Filho" }] });
-  assert.equal(porPapel.itens.length, 10);
-  assert.equal(prioridadesAplicaveis({ formacao: "Família", membros: [], anosCasados: 12 }).itens.length, 10);
+  assert.equal(porPapel.itens.length, 15);
+  assert.equal(prioridadesAplicaveis({ formacao: "Família", membros: [], anosCasados: 12 }).itens.length, 15);
 
   const sozinho = prioridadesAplicaveis({ formacao: "Mora sozinho", membros: [{ papel: "Irmão" }] });
-  assert.deepEqual(sozinho.itens.map((p) => p.n), [1, 2, 3, 4, 5, 6, 9, 10]);
+  assert.deepEqual(sozinho.itens.map((p) => p.n), [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15]);
   assert.match(sozinho.texto, /não faça perguntas sobre o cônjuge/);
   assert.doesNotMatch(sozinho.texto, /cônjuge com amor|comunicar-se bem com o cônjuge/);
 
   const maeEFilhos = prioridadesAplicaveis({ formacao: "Mãe e filhos", membros: [{ papel: "Mãe" }, { papel: "Filha" }] });
-  assert.equal(maeEFilhos.itens.length, 8);
+  assert.equal(maeEFilhos.itens.length, 13);
 
   const comConvidados = prioridadesAplicaveis({ formacao: "Casal", membros: [], convidados: { membros: [{ apelido: "Lia" }] } });
   assert.equal(comConvidados.perguntasGerais, true);
@@ -103,7 +104,7 @@ teste("prioridadesAplicaveis: casal fica com as 10; sem cônjuge saem a 7 e a 8;
   assert.equal(prioridadesAplicaveis({ convidados: { anotacoes: "vizinhos" } }).perguntasGerais, true);
 
   const vazio = prioridadesAplicaveis();
-  assert.equal(vazio.itens.length, 8);
+  assert.equal(vazio.itens.length, 13);
   assert.equal(vazio.perguntasGerais, false);
 });
 
@@ -112,22 +113,22 @@ teste("prioridadesAplicaveis: a formação explícita manda (sozinhos nunca têm
   const paiEMae = [{ papel: "Pai" }, { papel: "Mãe" }];
   // Os membros Pai e Mãe que o app pré-cria não podem virar casal numa formação sem casal (nem com anos de casados).
   for (const formacao of ["Mãe ou pai sozinho", "Quem mora sozinho", "Família monoparental"]) {
-    assert.equal(n({ formacao, membros: paiEMae }), 8, formacao + " com Pai e Mãe");
-    assert.equal(n({ formacao, membros: [{ papel: "Esposa" }], anosCasados: 10 }), 8, formacao + " com esposa e anos de casados");
+    assert.equal(n({ formacao, membros: paiEMae }), 13, formacao + " com Pai e Mãe");
+    assert.equal(n({ formacao, membros: [{ papel: "Esposa" }], anosCasados: 10 }), 13, formacao + " com esposa e anos de casados");
     assert.match(prioridadesAplicaveis({ formacao, membros: paiEMae }).texto, /não tem casal/);
   }
   // "Casal com filhos" e "Casal sem filhos": sempre casal, mesmo sem membros cadastrados.
   for (const formacao of ["Casal com filhos", "Casal sem filhos"]) {
-    assert.equal(n({ formacao, membros: [] }), 10, formacao + " sem membros");
-    assert.equal(n({ formacao, membros: [{ papel: "Filho" }] }), 10, formacao + " só com filho");
+    assert.equal(n({ formacao, membros: [] }), 15, formacao + " sem membros");
+    assert.equal(n({ formacao, membros: [{ papel: "Filho" }] }), 15, formacao + " só com filho");
   }
   // "Família com avós ou outros": decidida pelos membros.
   const avos = "Família com avós ou outros";
-  assert.equal(n({ formacao: avos, membros: paiEMae }), 10, "avós com Pai e Mãe");
-  assert.equal(n({ formacao: avos, membros: [{ papel: "Marido" }, { papel: "Avó" }] }), 10, "avós com marido");
-  assert.equal(n({ formacao: avos, membros: [], anosCasados: 3 }), 10, "avós com anos de casados");
-  assert.equal(n({ formacao: avos, membros: [{ papel: "Mãe" }, { papel: "Avó" }, { papel: "Filho" }] }), 8, "avós sem casal");
-  assert.equal(n({ formacao: avos, membros: [] }), 8, "avós sem membros");
+  assert.equal(n({ formacao: avos, membros: paiEMae }), 15, "avós com Pai e Mãe");
+  assert.equal(n({ formacao: avos, membros: [{ papel: "Marido" }, { papel: "Avó" }] }), 15, "avós com marido");
+  assert.equal(n({ formacao: avos, membros: [], anosCasados: 3 }), 15, "avós com anos de casados");
+  assert.equal(n({ formacao: avos, membros: [{ papel: "Mãe" }, { papel: "Avó" }, { papel: "Filho" }] }), 13, "avós sem casal");
+  assert.equal(n({ formacao: avos, membros: [] }), 13, "avós sem membros");
 });
 
 // ---------- Fase 2: catálogo dos quadros, migração, tela e o que saiu (FunPlayB, papel e lápis) ----------

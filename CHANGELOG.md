@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.99
+
+- **O prompt dos comentários adicionais do texto diário virou o padrão do app** (era uma alteração do administrador, guardada só no armazenamento; agora está no código, em `api/_prompts.mjs`). Ele vale para todos os usuários, pois é lido no servidor a cada pedido.
+- **Mesmo modelo de aplicação em todo o app:** nova parte editável **Aplicações práticas: áreas e hábitos** (família, ministério, congregação, trabalho ou escola, decisões e sentimentos, mas só quando têm relação direta com a matéria; senão, outros aspectos da vida cristã; e a lista de 15 hábitos como ideias, sem forçar). Entra nas respostas do estudo, de A Sentinela, do Estudo Bíblico, da consideração e da Nossa vida cristã, nas perguntas do dirigente, nas Joias espirituais e no resumo da leitura da Bíblia, na aplicação dos textos e no dirigente do Estudo Bíblico. A lista de hábitos passou de 10 para 15 (também na Adoração em Família) e o resumo da leitura (aplicações práticas) segue o mesmo modelo.
+
 ## 6.15.98
 
 - **Gráfico de som novo** em todo o app onde um áudio toca (player da Leitura da Bíblia, leituras em voz do texto diário, Leitura em voz alta e comentários, e o topo dos cartões recolhidos): 24 barras verde-água que sobem e descem só com CSS, no mesmo tamanho do gráfico anterior. Congela na pausa (Bíblia) ou desce (leituras em voz). O gráfico da gravação pelo microfone continua o mesmo.
