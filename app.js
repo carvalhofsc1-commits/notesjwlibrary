@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.03'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.04'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -25670,16 +25670,36 @@ function saveTemplatesToStorage() {
       let sup = IA.suporte();
       let trabalhando = false;
       const gb = mb => (mb >= 1000 ? (mb / 1000).toFixed(1).replace('.', ',') + ' GB' : mb + ' MB');
-      IA.MODELOS.forEach(m => el.modelo.add(new Option(m.nome + ' · ~' + gb(m.mb), m.id)));
+      IA.MODELOS.forEach(m => el.modelo.add(new Option(m.nome + ' · ~' + gb(m.mb) + (IA.falhou(m.id) ? ' · travou neste aparelho' : ''), m.id)));
       el.modelo.value = IA.modeloEscolhido().id;
+      // O que a pessoa escreveu fica guardado: se o sistema fechar o app por falta de memória, os campos voltam como estavam.
+      const CAMPOS_KEY = 'jwLibraryNoteAplicarIaLocalCamposV1';
+      const salvarCampos = () => { try { localStorage.setItem(CAMPOS_KEY, JSON.stringify({ tarefa: el.tarefa.value, pergunta: el.pergunta.value, texto: el.texto.value, resultado: el.resultado.value })); } catch (e) { /* sem espaço */ } };
+      try {
+        const c = JSON.parse(localStorage.getItem(CAMPOS_KEY) || 'null');
+        if (c) {
+          if (c.tarefa && IA.TAREFAS[c.tarefa]) el.tarefa.value = c.tarefa;
+          el.pergunta.value = c.pergunta || '';
+          el.texto.value = c.texto || '';
+          if (c.resultado) { el.resultado.value = c.resultado; el.resultado.hidden = false; el.acoes.hidden = false; }
+        }
+      } catch (e) { /* campos antigos inválidos */ }
+      el.perguntaLinha.hidden = el.tarefa.value !== 'responder';
+      [el.pergunta, el.texto].forEach(c => c.addEventListener('input', salvarCampos));
+      el.tarefa.addEventListener('change', salvarCampos);
       Object.entries(IA.TAREFAS).forEach(([chave, t]) => el.tarefa.add(new Option(t.nome, chave)));
-      const pintarSuporte = () => { el.suporte.textContent = sup.ok ? '✅ Este aparelho tem WebGPU.' : '⚠️ ' + sup.motivo; };
+      const queda = IA.quedaDetectada();
+      const pintarSuporte = () => {
+        el.suporte.textContent = (sup.ok ? '✅ Este aparelho tem WebGPU.' : '⚠️ ' + sup.motivo)
+          + (queda ? ' ⚠️ Da última vez o app foi fechado pelo aparelho (falta de memória) ao carregar o modelo “' + ((IA.MODELOS.find(m => m.id === queda) || {}).nome || queda) + '”. Troquei para o modelo leve.' : '');
+      };
       pintarSuporte();
       el.suporte.hidden = false;
       el.ativar.hidden = true; // só aparece depois de conferir a placa de vídeo
 
       async function pintar() {
         const m = IA.modeloEscolhido();
+        el.modelo.value = m.id;
         const pronto = sup.ok && await IA.baixado(m.id);
         el.ativar.hidden = !sup.ok || pronto || trabalhando;
         el.remover.hidden = !pronto || trabalhando;
@@ -25753,6 +25773,7 @@ function saveTemplatesToStorage() {
             aoTexto: parcial => { el.resultado.value = parcial; }
           });
           el.resultado.value = texto;
+          salvarCampos();
           el.acoes.hidden = false;
           el.progresso.textContent = '✅ Pronto.';
         } catch (e) {

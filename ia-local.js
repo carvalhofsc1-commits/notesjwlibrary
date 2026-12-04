@@ -10,9 +10,27 @@
   // Modelos oferecidos (ids do WebLLM). mb = tamanho aproximado do download.
   const MODELOS = [
     { id: 'Qwen3-1.7B-q4f16_1-MLC', nome: 'Qwen3 1.7B (recomendado)', mb: 1100, padrao: true },
-    { id: 'Qwen3-0.6B-q4f16_1-MLC', nome: 'Qwen3 0.6B (leve, qualidade menor)', mb: 400 }
+    { id: 'Qwen3-0.6B-q4f16_1-MLC', nome: 'Qwen3 0.6B (leve, qualidade menor)', mb: 400, leve: true }
   ];
   const CHAVE_MODELO = 'jwLibraryNoteAplicarIaLocalModeloV1';
+  // Se o aparelho fica sem memória ao carregar o modelo, o sistema fecha o app sem aviso. Por isso o app marca "carregando" antes de
+  // carregar e apaga a marca quando termina: se a marca ainda estiver aí na abertura seguinte, aquele modelo derrubou o app neste aparelho.
+  const CHAVE_CARREGANDO = 'jwLibraryNoteAplicarIaLocalCarregandoV1';
+  const CHAVE_FALHOU = 'jwLibraryNoteAplicarIaLocalFalhouV1';
+  let quedaDetectada = '';
+  try {
+    const c = localStorage.getItem(CHAVE_CARREGANDO);
+    if (c) {
+      quedaDetectada = c;
+      localStorage.removeItem(CHAVE_CARREGANDO);
+      const f = JSON.parse(localStorage.getItem(CHAVE_FALHOU) || '[]');
+      if (!f.includes(c)) f.push(c);
+      localStorage.setItem(CHAVE_FALHOU, JSON.stringify(f));
+    }
+  } catch (e) { /* sem localStorage */ }
+  const falhou = (id) => { try { return JSON.parse(localStorage.getItem(CHAVE_FALHOU) || '[]').includes(id); } catch (e) { return false; } };
+  const limparFalha = (id) => { try { localStorage.setItem(CHAVE_FALHOU, JSON.stringify(JSON.parse(localStorage.getItem(CHAVE_FALHOU) || '[]').filter(x => x !== id))); } catch (e) { /* ok */ } };
+  const ehCelular = () => /android|iphone|ipad|ipod|mobile/i.test((raiz.navigator && raiz.navigator.userAgent) || '') || Boolean(raiz.navigator && raiz.navigator.deviceMemory && raiz.navigator.deviceMemory <= 4);
   const AVISO_FINAL = 'Gerado pela IA offline';
   const TAMANHO_PARTE = 4200; // caracteres por parte (a janela do modelo é de 4096 tokens, com a resposta junto)
 
@@ -45,7 +63,11 @@
   function modeloEscolhido() {
     let id = '';
     try { id = localStorage.getItem(CHAVE_MODELO) || ''; } catch (e) { id = ''; }
-    return MODELOS.find(m => m.id === id) || MODELOS.find(m => m.padrao);
+    const escolhido = MODELOS.find(m => m.id === id);
+    // Escolha da pessoa vale, a não ser que esse modelo tenha derrubado o app neste aparelho; sem escolha, o celular começa pelo leve.
+    if (escolhido && !falhou(escolhido.id)) return escolhido;
+    if (escolhido || ehCelular()) return MODELOS.find(m => m.leve);
+    return MODELOS.find(m => m.padrao);
   }
   function escolherModelo(id) {
     if (!MODELOS.some(m => m.id === id)) return;
@@ -72,9 +94,15 @@
       if (raiz.navigator.storage && raiz.navigator.storage.persist) raiz.navigator.storage.persist().catch(() => {});
     } catch (e) { /* sem permissão: o navegador decide */ }
     const worker = new Worker('ia-local-worker.js', { type: 'module' });
-    motor = await web.CreateWebWorkerMLCEngine(worker, id, {
-      initProgressCallback: (p) => { if (aoProgresso) aoProgresso({ texto: String(p.text || ''), fracao: Number(p.progress) || 0 }); }
-    });
+    try { localStorage.setItem(CHAVE_CARREGANDO, id); } catch (e) { /* sem localStorage */ }
+    try {
+      motor = await web.CreateWebWorkerMLCEngine(worker, id, {
+        initProgressCallback: (p) => { if (aoProgresso) aoProgresso({ texto: String(p.text || ''), fracao: Number(p.progress) || 0 }); }
+      });
+    } finally {
+      try { localStorage.removeItem(CHAVE_CARREGANDO); } catch (e) { /* ok */ }
+    }
+    limparFalha(id); // carregou: este modelo cabe no aparelho
     modeloCarregado = id;
     return motor;
   }
@@ -218,6 +246,6 @@
     }
   }
 
-  raiz.IaLocal = { MODELOS, TAREFAS, AVISO_FINAL, suporte, suporteReal,modeloEscolhido, escolherModelo, baixado, carregar, remover, cancelar, gerar, dividir, processar, limpar,
+  raiz.IaLocal = { MODELOS, TAREFAS, AVISO_FINAL, suporte, suporteReal, quedaDetectada: () => quedaDetectada, falhou, modeloEscolhido, escolherModelo, baixado, carregar, remover, cancelar, gerar, dividir, processar, limpar,
     _definirGerador: (f) => { geradorDeTeste = f; }, estaCarregado: (id) => Boolean(motor && modeloCarregado === id), ocupada: () => ocupado };
 })(typeof window !== 'undefined' ? window : globalThis);
