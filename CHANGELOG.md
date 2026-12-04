@@ -2,10 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
-## 6.16.03 (branch ia-offline, ainda não publicada)
+## 6.16.03
 
 - **IA offline, fase 1** (opcional, em Ajustes → 🧠 IA offline): um modelo pequeno (Qwen3 1.7B, ou o leve 0.6B) roda no próprio aparelho com WebLLM e WebGPU, sem enviar texto a servidores. O modelo é baixado uma única vez, só quando a pessoa toca em **Ativar** (use o Wi-Fi); dá para **remover** e ver o espaço liberado. A pessoa cola a matéria e escolhe **Resumir**, **Responder a pergunta** ou **Esboço de discurso**; matérias longas são divididas em partes (com "parte 2 de 5" e botão **Cancelar**); o resultado termina com "Gerado pela IA offline" e pode ser levado ao campo de texto.
-- Novos: `ia-local.js` (suporte, download, geração, divisão, cancelar), `ia-local-worker.js` (roda o modelo fora da tela), `vendor/web-llm/` (WebLLM 0.2.89, Apache-2.0; carregado só ao usar). Sem WebGPU o app avisa e não oferece o download.
+- Novos: `ia-local.js` (suporte, download, geração, divisão, cancelar), `ia-local-worker.js` (roda o modelo fora da tela), `vendor/web-llm/` (WebLLM 0.2.89, Apache-2.0; carregado só ao usar). Sem WebGPU, ou com WebGPU mas sem placa de vídeo utilizável (conferida de verdade), o app avisa e não oferece o download. Teste automático: `ferramentas/testar-ia-local.mjs`.
 
 ## 6.16.02
 

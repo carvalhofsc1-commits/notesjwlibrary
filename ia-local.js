@@ -29,6 +29,19 @@
     return { ok: true, motivo: '' };
   }
 
+  // Confere também se existe uma placa de vídeo utilizável (há navegadores que têm navigator.gpu mas nenhum adaptador).
+  async function suporteReal() {
+    const s = suporte();
+    if (!s.ok) return s;
+    try {
+      const adaptador = await raiz.navigator.gpu.requestAdapter();
+      if (!adaptador) return { ok: false, motivo: 'Este aparelho não tem uma placa de vídeo compatível com a IA offline (WebGPU sem adaptador). Tente em outro aparelho ou navegador, com os drivers atualizados.' };
+    } catch (e) {
+      return { ok: false, motivo: 'Não consegui acessar a placa de vídeo para a IA offline.' };
+    }
+    return { ok: true, motivo: '' };
+  }
+
   function modeloEscolhido() {
     let id = '';
     try { id = localStorage.getItem(CHAVE_MODELO) || ''; } catch (e) { id = ''; }
@@ -50,7 +63,7 @@
 
   // Baixa (se preciso) e carrega o modelo. aoProgresso({ texto, fracao }) é chamado durante o download.
   async function carregar(id, aoProgresso) {
-    const s = suporte();
+    const s = await suporteReal();
     if (!s.ok) throw new Error(s.motivo);
     if (motor && modeloCarregado === id) return motor;
     const web = await carregarModulo();
@@ -78,7 +91,9 @@
   }
 
   // O ponto único de geração: manda o pedido ao modelo e devolve o texto (mostrando o que chega por aoTexto).
+  let geradorDeTeste = null; // só para os testes automáticos (sem placa de vídeo)
   async function gerar({ sistema, usuario, maxTokens = 500, temperatura = 0.3, aoTexto }) {
+    if (geradorDeTeste) return limpar(await geradorDeTeste({ sistema, usuario, maxTokens, aoTexto, cancelado: () => cancelado }));
     if (!motor) throw new Error('A IA offline ainda não está carregada.');
     const fluxo = await motor.chat.completions.create({
       messages: [{ role: 'system', content: sistema }, { role: 'user', content: usuario }],
@@ -203,6 +218,6 @@
     }
   }
 
-  raiz.IaLocal = { MODELOS, TAREFAS, AVISO_FINAL, suporte, modeloEscolhido, escolherModelo, baixado, carregar, remover, cancelar, gerar, dividir, processar, limpar,
-    estaCarregado: (id) => Boolean(motor && modeloCarregado === id), ocupada: () => ocupado };
+  raiz.IaLocal = { MODELOS, TAREFAS, AVISO_FINAL, suporte, suporteReal,modeloEscolhido, escolherModelo, baixado, carregar, remover, cancelar, gerar, dividir, processar, limpar,
+    _definirGerador: (f) => { geradorDeTeste = f; }, estaCarregado: (id) => Boolean(motor && modeloCarregado === id), ocupada: () => ocupado };
 })(typeof window !== 'undefined' ? window : globalThis);

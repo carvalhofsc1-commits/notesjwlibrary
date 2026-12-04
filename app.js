@@ -25667,14 +25667,16 @@ function saveTemplatesToStorage() {
       const el = { suporte: $('iaLocalSuporte'), modelo: $('iaLocalModelo'), estado: $('iaLocalEstado'), barra: $('iaLocalBarra'), ativar: $('iaLocalAtivarBtn'), remover: $('iaLocalRemoverBtn'),
         uso: $('iaLocalUso'), tarefa: $('iaLocalTarefa'), perguntaLinha: $('iaLocalPerguntaLinha'), pergunta: $('iaLocalPergunta'), texto: $('iaLocalTexto'), gerar: $('iaLocalGerarBtn'),
         cancelar: $('iaLocalCancelarBtn'), progresso: $('iaLocalProgresso'), resultado: $('iaLocalResultado'), acoes: $('iaLocalAcoes'), levar: $('iaLocalLevarBtn'), copiar: $('iaLocalCopiarBtn') };
-      const sup = IA.suporte();
+      let sup = IA.suporte();
       let trabalhando = false;
       const gb = mb => (mb >= 1000 ? (mb / 1000).toFixed(1).replace('.', ',') + ' GB' : mb + ' MB');
       IA.MODELOS.forEach(m => el.modelo.add(new Option(m.nome + ' · ~' + gb(m.mb), m.id)));
       el.modelo.value = IA.modeloEscolhido().id;
       Object.entries(IA.TAREFAS).forEach(([chave, t]) => el.tarefa.add(new Option(t.nome, chave)));
-      el.suporte.textContent = sup.ok ? '✅ Este aparelho tem WebGPU.' : '⚠️ ' + sup.motivo;
+      const pintarSuporte = () => { el.suporte.textContent = sup.ok ? '✅ Este aparelho tem WebGPU.' : '⚠️ ' + sup.motivo; };
+      pintarSuporte();
       el.suporte.hidden = false;
+      el.ativar.hidden = true; // só aparece depois de conferir a placa de vídeo
 
       async function pintar() {
         const m = IA.modeloEscolhido();
@@ -25772,7 +25774,7 @@ function saveTemplatesToStorage() {
         appendToMainText(el.resultado.value);
         el.progresso.textContent = '✅ Texto colado no campo de texto (tela Formatar).';
       });
-      pintar();
+      IA.suporteReal().then(real => { sup = real; pintarSuporte(); pintar(); });
     })();
 
     const acessos = {
