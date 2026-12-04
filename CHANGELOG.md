@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.15.98
+
+- **Gráfico de som novo** em todo o app onde um áudio toca (player da Leitura da Bíblia, leituras em voz do texto diário, Leitura em voz alta e comentários, e o topo dos cartões recolhidos): 24 barras verde-água que sobem e descem só com CSS, no mesmo tamanho do gráfico anterior. Congela na pausa (Bíblia) ou desce (leituras em voz). O gráfico da gravação pelo microfone continua o mesmo.
+
 ## 6.15.97
 
 - **Leitura da Bíblia:** desenhos novos em **As cartas de Paulo** (rolo aberto) e em **Escritos de outros apóstolos e discípulos** (folhas com tinteiro), também nos grupos **Cartas de Paulo** e **Outras cartas**.

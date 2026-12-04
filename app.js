@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.15.97'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.15.98'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -36304,12 +36304,11 @@ function saveTemplatesToStorage() {
     }
 
     // O gráfico de barras do áudio (o mesmo no cabeçalho do grupo/livro e dentro do player do painel).
-    function bibliaEqCriar() { // 24 barras finas, do azul ao vermelho; só aparece dentro do player do painel do capítulo
+    function bibliaEqCriar() { // 24 barras finas (verde-água) que se mexem só com CSS (6.15.98); "pausado" as congela e "parado" as deixa baixas
       const eq = document.createElement('span');
       eq.className = 'biblia-eq';
       eq.setAttribute('aria-hidden', 'true');
-      const n = 24;
-      for (let i = 0; i < n; i++) { const b = document.createElement('i'); b.style.setProperty('--h', Math.round(215 - (210 * i) / (n - 1))); b.style.setProperty('--d', (i * 0.05).toFixed(2) + 's'); eq.appendChild(b); }
+      for (let i = 0; i < 24; i++) eq.appendChild(document.createElement('i'));
       return eq;
     }
 
@@ -36317,78 +36316,23 @@ function saveTemplatesToStorage() {
     function bibliaAudioPintar() {
       bibliaCelulasPintar();
       document.querySelectorAll('#bibliaCard .biblia-painel:not([hidden])').forEach(p => p._pintar());
-      bibliaEqTopoPintar();
-      bibliaEqIniciar();
     }
-    // As barras do gráfico simulam as ondas sonoras da voz: sobem e descem como num equalizador, num ritmo de sílabas e com pausas curtas; as graves (esquerda) e as
-    // médias têm mais força que as agudas. Não é a análise do áudio de verdade (o áudio vem de outro site e o navegador não deixa medi-lo), mas acompanha o tocar:
-    // anda enquanto toca e fica parado na pausa.
-    let bibliaEqQuadro = 0;
-    let bibliaEqUltimo = 0;
-    const bibliaEqVoz = { nivel: 0.5, agudo: 0.4, proxSilaba: 0, proxAgudo: 0, pausaAte: 0, proxPausa: 0 };
-    function bibliaEqIniciar() {
-      if (!bibliaEqQuadro && bibliaAudioAtual && bibliaAudioAtual.estado === 'tocando') bibliaEqQuadro = requestAnimationFrame(bibliaEqLoop);
-    }
-    function bibliaEqLoop(ts) {
-      bibliaEqQuadro = 0;
-      if (!bibliaAudioAtual || bibliaAudioAtual.estado !== 'tocando') return;
-      if (ts - bibliaEqUltimo >= 75) { bibliaEqUltimo = ts; bibliaEqPasso(ts); }
-      bibliaEqQuadro = requestAnimationFrame(bibliaEqLoop);
-    }
-    function bibliaEqPasso(ts) {
-      const v = bibliaEqVoz;
-      if (ts >= v.proxPausa) { v.pausaAte = ts + 160 + Math.random() * 240; v.proxPausa = ts + 1500 + Math.random() * 2500; }
-      // O silêncio de verdade que o app consegue saber: a respiração entre um versículo e outro (logo antes de cada marcador do áudio) e quando o áudio está carregando.
-      const a = bibliaAudioAtual;
-      const daBiblia = Boolean(a) && Boolean(bibliaAudio) && a.estado === 'tocando';
-      let silencio = daBiblia && bibliaAudio.readyState < 3;
-      if (!silencio && daBiblia) {
-        const t = bibliaAudio.currentTime;
-        const prox = (a.marcas || []).find(m => m.t > t);
-        silencio = Boolean(prox) && prox.t - t < 0.4;
-      }
-      const mudo = silencio || ts < v.pausaAte;
-      if (ts >= v.proxSilaba) { v.nivel = mudo ? 0.06 : 0.35 + Math.random() * 0.65; v.proxSilaba = ts + 90 + Math.random() * 140; }
-      // as faixas agudas (direita, zona vermelha) têm o seu próprio ritmo: chiados (s, f, x) vêm em rajadas, independentes das sílabas
-      if (ts >= v.proxAgudo) { v.agudo = mudo ? 0.05 : (Math.random() < 0.3 ? 0.15 : 0.45 + Math.random() * 0.55); v.proxAgudo = ts + 60 + Math.random() * 110; }
-      document.querySelectorAll('#bibliaCard .biblia-eq, #vozBar .biblia-eq').forEach(eq => {
-        if (!eq.offsetParent) return; // escondido
-        const barras = eq.children;
-        const alto = Math.max(8, eq.clientHeight - 1);
-        for (let i = 0; i < barras.length; i++) {
-          const w = barras.length > 1 ? i / (barras.length - 1) : 0; // 0 = graves (esquerda) ... 1 = agudos (direita)
-          const forma = 0.7 + 0.3 * Math.exp(-Math.pow((i - 6) / 8.5, 2)); // a voz tem mais energia nas faixas baixas e médias, mas as agudas também se mexem
-          const alvo = ((1 - w) * v.nivel + w * v.agudo) * forma * (0.35 + 0.65 * Math.random());
-          const b = barras[i];
-          const atual = b._v || 0;
-          b._v = atual + (alvo - atual) * (alvo > atual ? 0.7 : 0.35); // sobe depressa e desce devagar
-          const janela = Math.pow(Math.sin(Math.PI * (i + 0.5) / barras.length), 1.4); // as pontas quase não se mexem; quanto mais ao meio, maior a oscilação
-          b.style.height = (3 + b._v * janela * (alto - 3)).toFixed(1) + 'px';
-        }
-      });
-    }
+    // O gráfico de som não mede o áudio (o áudio vem de outro site e o navegador não deixa medi-lo): as barras só se mexem enquanto toca. Na Bíblia, a classe
+    // "pausado" congela as barras (bibliaAudioPintar e o topo do cartão); nas leituras em voz, "parado" as deixa baixas.
     // O mesmo gráfico no player das leituras em voz (texto diário, Leitura, comentários): fica entre a situação e a barra de andamento, aparece com a barra
-    // e se mexe enquanto o áudio toca; na pausa as barras param e, ao terminar, voltam a ficar baixas.
+    // e se mexe enquanto o áudio toca; na pausa as barras descem e, ao terminar, ficam baixas.
     const vozEq = bibliaEqCriar();
-    vozEq.classList.add('voz-eq');
+    vozEq.classList.add('voz-eq', 'parado');
     vozEq.hidden = true;
     // Pequeno, à direita da situação ("Lendo… 67%"), no mesmo padrão do player da leitura da Bíblia, e não numa linha toda.
     const vozStatusLinha = document.createElement('div');
     vozStatusLinha.className = 'voz-status-linha';
     vozStatus.before(vozStatusLinha);
     vozStatusLinha.append(vozStatus, vozEq);
-    let vozEqQuadro = 0;
-    let vozEqUltimo = 0;
-    function vozEqLoop(ts) {
-      vozEqQuadro = 0;
-      if (vozAudio.paused || vozAudio.ended || vozBar.hidden) return;
-      if (ts - vozEqUltimo >= 75) { vozEqUltimo = ts; bibliaEqPasso(ts); }
-      vozEqQuadro = requestAnimationFrame(vozEqLoop);
-    }
-    function vozEqAbaixar() { Array.from(vozEq.children).forEach(b => { b._v = 0; b.style.height = '3px'; }); }
-    vozAudio.addEventListener('playing', () => { if (!vozEqQuadro) vozEqQuadro = requestAnimationFrame(vozEqLoop); });
+    function vozEqAbaixar() { vozEq.classList.add('parado'); }
+    vozAudio.addEventListener('playing', () => vozEq.classList.remove('parado'));
     vozAudio.addEventListener('ended', vozEqAbaixar);
-    new MutationObserver(() => { vozEq.hidden = vozProgresso.hidden; if (vozEq.hidden) vozEqAbaixar(); }).observe(vozProgresso, { attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(() => { vozEq.hidden = vozProgresso.hidden; if (vozEq.hidden || vozAudio.paused || vozAudio.ended) vozEqAbaixar(); else vozEq.classList.remove('parado'); }).observe(vozProgresso, { attributes: true, attributeFilter: ['hidden'] });
     // O gráfico acompanha o áudio, mas o mesmo som não toca durante a pausa: ao pausar, as barras descem devagar.
     vozAudio.addEventListener('pause', () => { if (!vozAudio.ended) setTimeout(() => { if (vozAudio.paused) vozEqAbaixar(); }, 0); });
 

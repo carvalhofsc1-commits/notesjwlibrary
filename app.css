@@ -14153,20 +14153,31 @@ body.biblia-resumo-aberto { overflow: hidden; }
   margin-left: auto;
   margin-right: 2px;
 }
+/* 6.15.98: o gráfico de som de todo o app (player da Bíblia, leituras em voz e topo dos cartões): 24 barras verde-água que sobem e descem só com CSS
+   (transform), cada uma com o seu atraso. "pausado" congela as barras onde estão; "parado" as deixa baixas. */
 .biblia-eq i {
   display: block;
   width: 4px;
-  height: 5px;
-  border-radius: 2px;
-  background: hsl(var(--h, 215) 85% 48%);
-  animation: biblia-eq 0.9s ease-in-out infinite;
-  animation-delay: var(--d, 0s);
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #3ead48, #2dd4bf);
+  transform-origin: center;
+  opacity: 0.75;
+  animation: biblia-eq 1.5s ease-in-out infinite;
 }
+.biblia-eq i:nth-child(6n + 1) { animation-delay: -0.1s; }
+.biblia-eq i:nth-child(6n + 2) { animation-delay: -0.45s; }
+.biblia-eq i:nth-child(6n + 3) { animation-delay: -0.8s; }
+.biblia-eq i:nth-child(6n + 4) { animation-delay: -0.25s; }
+.biblia-eq i:nth-child(6n + 5) { animation-delay: -1.05s; }
+.biblia-eq i:nth-child(6n) { animation-delay: -0.6s; }
 .biblia-eq.pausado i { animation-play-state: paused; }
+.biblia-eq.parado i { animation: none; transform: scaleY(0.12); }
 @keyframes biblia-eq {
-  0%, 100% { height: 5px; }
-  50% { height: 36px; }
+  0%, 100% { transform: scaleY(0.2); }
+  50% { transform: scaleY(0.95); }
 }
+@media (prefers-reduced-motion: reduce) { .biblia-eq i { animation: none; transform: scaleY(0.5); } }
 .biblia-eq-v { /* versículo em andamento ao lado das barras de áudio */
   margin-left: 6px;
   min-width: 7.6em;
@@ -14472,17 +14483,13 @@ body.biblia-resumo-aberto { overflow: hidden; }
 .voz-bar .voz-status-linha #vozStatus { flex: 1 1 auto; min-width: 128px; }
 .voz-bar .biblia-eq.voz-eq { display: flex; flex: 0 1 150px; width: auto; min-width: 100px; height: 26px; margin: 0; gap: 3.2px; justify-content: space-between; }
 .voz-bar .biblia-eq.voz-eq[hidden] { display: none; }
-.voz-bar .biblia-eq.voz-eq i { flex: 1 1 0; width: auto; min-width: 0; height: 3px; border-radius: 1.5px; animation: none; transition: height .08s linear; }
+.voz-bar .biblia-eq.voz-eq i { flex: 1 1 0; width: auto; min-width: 0; }
 .biblia-player .bp-eq { flex: 0 0 auto; margin: 0; height: 34px; }
 .biblia-player .bp-eq[hidden] { display: none; }
 /* O gráfico do player: 24 barras finas em até 150 px de largura e 26 px de altura. */
 .biblia-player .bp-eq { flex: 0 1 150px; min-width: 100px; height: 26px; gap: 3.2px; justify-content: space-between; }
 .biblia-player .bp-status-linha .bp-status { min-width: 128px; } /* a situação não quebra em duas linhas: o gráfico é que encolhe */
-.biblia-player .bp-eq i { flex: 1 1 0; width: auto; min-width: 0; height: 3px; border-radius: 1.5px; animation: none; transition: height .08s linear; } /* a altura é movida pelo app, como num equalizador */
-@keyframes biblia-eq-player {
-  0%, 100% { height: 3.2px; }
-  50% { height: 23.6px; }
-}
+.biblia-player .bp-eq i { flex: 1 1 0; width: auto; min-width: 0; }
 
 /* O texto do versículo que está sendo lido, sob a barra de andamento do player (só com o código de resumo). */
 .biblia-player .bp-versiculo { font-style: italic; margin: 2px 0 6px; padding: 7px 10px; border-radius: 10px; background: rgba(120, 120, 140, 0.12); font-size: 0.92rem; line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
@@ -14506,7 +14513,7 @@ body.biblia-resumo-aberto { overflow: hidden; }
 
 /* O gráfico no topo do cartão recolhido (grupo de capítulos ou livro) que tem o capítulo tocando. */
 .biblia-eq.biblia-eq-topo { width: 76px; height: 24px; gap: 2px; justify-content: space-between; margin-left: auto; margin-right: 6px; }
-.biblia-eq.biblia-eq-topo i { flex: 1 1 0; width: auto; min-width: 0; height: 3px; border-radius: 1px; animation: none; transition: height .08s linear; }
+.biblia-eq.biblia-eq-topo i { flex: 1 1 0; width: auto; min-width: 0; }
 
 /* O vídeo de introdução ao livro, no cartão do livro (ou do grupo com o capítulo 1). */
 .biblia-video { margin: 0 0 10px; }
