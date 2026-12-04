@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.00
+
+- Tela de prompts: os botões **Salvar para todos**, **Voltar à versão anterior** e **Restaurar todos os padrões** ocupam a largura toda do cartão (dividem a linha; no celular, um por linha).
+
 ## 6.15.99
 
 - **O prompt dos comentários adicionais do texto diário virou o padrão do app** (era uma alteração do administrador, guardada só no armazenamento; agora está no código, em `api/_prompts.mjs`). Ele vale para todos os usuários, pois é lido no servidor a cada pedido.

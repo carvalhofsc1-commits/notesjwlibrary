@@ -19604,3 +19604,7 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 .min-licao p + p { margin-top: 6px; }
 .min-licao-titulo { font-weight: 800; }
 .min-licao-titulo a { color: var(--sv-azul-tx); text-decoration: none; }
+
+/* 6.16.00: Salvar para todos, Voltar à versão anterior e Restaurar todos os padrões ocupam a largura toda do cartão de prompts (dividem a linha; no celular, um por linha). */
+.prompts-sticky.button-row { display: flex; flex-wrap: wrap; }
+.prompts-sticky.button-row > button { flex: 1 1 170px; width: auto; min-width: 0; margin: 0; }
