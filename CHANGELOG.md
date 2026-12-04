@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.05
+
+- IA offline: quando algo falha, a tela passa a mostrar o **detalhe do erro** (antes só "Não foi possível gerar agora") e o erro de inicialização do trabalhador da IA não deixa mais o carregamento pendurado.
+
 ## 6.16.04
 
 - **IA offline: correção da queda.** Em celulares o modelo 1.7B podia deixar o aparelho sem memória e o sistema fechava o app ao carregar. Agora o app marca "carregando" antes de carregar o modelo; se ele for fechado no meio, na abertura seguinte avisa, marca aquele modelo como "travou neste aparelho" e troca para o leve (0.6B). Sem escolha da pessoa, o celular já começa pelo modelo leve. O que foi escrito nos campos (matéria, pergunta e resultado) fica guardado e volta se o app for fechado.

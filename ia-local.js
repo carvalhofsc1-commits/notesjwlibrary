@@ -96,9 +96,13 @@
     const worker = new Worker('ia-local-worker.js', { type: 'module' });
     try { localStorage.setItem(CHAVE_CARREGANDO, id); } catch (e) { /* sem localStorage */ }
     try {
-      motor = await web.CreateWebWorkerMLCEngine(worker, id, {
-        initProgressCallback: (p) => { if (aoProgresso) aoProgresso({ texto: String(p.text || ''), fracao: Number(p.progress) || 0 }); }
+      // Se o Worker não conseguir nem iniciar (arquivo, módulo ou memória), o erro vem como evento e o carregamento ficaria pendurado.
+      const falhaDoWorker = new Promise((_, rejeitar) => {
+        worker.addEventListener('error', (ev) => rejeitar(new Error('Erro no trabalhador da IA offline: ' + (ev && ev.message ? ev.message : 'não consegui iniciá-lo') + (ev && ev.filename ? ' (' + String(ev.filename).split('/').pop() + ':' + ev.lineno + ')' : ''))));
       });
+      motor = await Promise.race([web.CreateWebWorkerMLCEngine(worker, id, {
+        initProgressCallback: (p) => { if (aoProgresso) aoProgresso({ texto: String(p.text || ''), fracao: Number(p.progress) || 0 }); }
+      }), falhaDoWorker]);
     } finally {
       try { localStorage.removeItem(CHAVE_CARREGANDO); } catch (e) { /* ok */ }
     }
@@ -138,6 +142,18 @@
       if (cancelado) break;
     }
     return limpar(texto);
+  }
+
+  // O texto de um erro de qualquer tipo (o WebLLM e o Worker às vezes lançam texto, evento ou objeto sem "message").
+  function detalheErro(e) {
+    if (e === undefined || e === null) return 'sem detalhe';
+    if (typeof e === 'string') return e;
+    if (e.message) return (e.name && e.name !== 'Error' ? e.name + ': ' : '') + e.message;
+    if (e.name) return e.name;
+    try {
+      const j = JSON.stringify(e, Object.getOwnPropertyNames(e));
+      return j && j !== '{}' ? j.slice(0, 300) : Object.prototype.toString.call(e) + (e.type ? ' (' + e.type + ')' : '');
+    } catch (x) { return String(e); }
   }
 
   // Tira restos do modelo (etiquetas de raciocínio) e troca palavras que o app nunca usa.
@@ -246,6 +262,6 @@
     }
   }
 
-  raiz.IaLocal = { MODELOS, TAREFAS, AVISO_FINAL, suporte, suporteReal, quedaDetectada: () => quedaDetectada, falhou, modeloEscolhido, escolherModelo, baixado, carregar, remover, cancelar, gerar, dividir, processar, limpar,
+  raiz.IaLocal = { MODELOS, TAREFAS, AVISO_FINAL, suporte, suporteReal, detalheErro, quedaDetectada: () => quedaDetectada, falhou, modeloEscolhido, escolherModelo, baixado, carregar, remover, cancelar, gerar, dividir, processar, limpar,
     _definirGerador: (f) => { geradorDeTeste = f; }, estaCarregado: (id) => Boolean(motor && modeloCarregado === id), ocupada: () => ocupado };
 })(typeof window !== 'undefined' ? window : globalThis);
