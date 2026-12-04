@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.04
+
+- **IA offline: correção da queda.** Em celulares o modelo 1.7B podia deixar o aparelho sem memória e o sistema fechava o app ao carregar. Agora o app marca "carregando" antes de carregar o modelo; se ele for fechado no meio, na abertura seguinte avisa, marca aquele modelo como "travou neste aparelho" e troca para o leve (0.6B). Sem escolha da pessoa, o celular já começa pelo modelo leve. O que foi escrito nos campos (matéria, pergunta e resultado) fica guardado e volta se o app for fechado.
+
 ## 6.16.03
 
 - **IA offline, fase 1** (opcional, em Ajustes → 🧠 IA offline): um modelo pequeno (Qwen3 1.7B, ou o leve 0.6B) roda no próprio aparelho com WebLLM e WebGPU, sem enviar texto a servidores. O modelo é baixado uma única vez, só quando a pessoa toca em **Ativar** (use o Wi-Fi); dá para **remover** e ver o espaço liberado. A pessoa cola a matéria e escolhe **Resumir**, **Responder a pergunta** ou **Esboço de discurso**; matérias longas são divididas em partes (com "parte 2 de 5" e botão **Cancelar**); o resultado termina com "Gerado pela IA offline" e pode ser levado ao campo de texto.
