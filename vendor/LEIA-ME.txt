@@ -7,3 +7,5 @@ Bibliotecas de terceiros usadas pelo NoteStyle (cópias idênticas às publicada
 
 Usos: JSZip e sql.js abrem o backup do JW Library (.jwlibrary) no aparelho; PDF.js lê o texto de PDFs na tela Leitura em voz alta; o qrcode-generator desenha o QR code do PIX em Ajustes → Consumo de IA e faturamento.
 Nada disso envia arquivos a servidores: tudo roda no aparelho.
+
+- WebLLM 0.2.89 (web-llm/web-llm.js) - Apache-2.0, MLC AI. https://github.com/mlc-ai/web-llm (pacote npm @mlc-ai/web-llm). Roda modelos de linguagem no aparelho (WebGPU) para a IA offline; só é carregado quando a pessoa usa a IA offline. Os modelos (Qwen3, Apache-2.0) são baixados do Hugging Face para o aparelho uma única vez, quando ela toca em "Ativar".

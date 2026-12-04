@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.02'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.03'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -25657,6 +25657,123 @@ function saveTemplatesToStorage() {
       sincPintar();
     });
     sincIniciar();
+
+    // ---------- Ajustes → IA offline (6.16.03, fase 1) ----------
+    // Opcional: nada abaixo carrega o motor nem o modelo antes de a pessoa tocar em "Ativar" (ia-local.js só tem funções; o WebLLM é importado só ao usar).
+    (function iaLocalIniciar() {
+      if (!window.IaLocal) return;
+      const IA = window.IaLocal;
+      const $ = id => document.getElementById(id);
+      const el = { suporte: $('iaLocalSuporte'), modelo: $('iaLocalModelo'), estado: $('iaLocalEstado'), barra: $('iaLocalBarra'), ativar: $('iaLocalAtivarBtn'), remover: $('iaLocalRemoverBtn'),
+        uso: $('iaLocalUso'), tarefa: $('iaLocalTarefa'), perguntaLinha: $('iaLocalPerguntaLinha'), pergunta: $('iaLocalPergunta'), texto: $('iaLocalTexto'), gerar: $('iaLocalGerarBtn'),
+        cancelar: $('iaLocalCancelarBtn'), progresso: $('iaLocalProgresso'), resultado: $('iaLocalResultado'), acoes: $('iaLocalAcoes'), levar: $('iaLocalLevarBtn'), copiar: $('iaLocalCopiarBtn') };
+      const sup = IA.suporte();
+      let trabalhando = false;
+      const gb = mb => (mb >= 1000 ? (mb / 1000).toFixed(1).replace('.', ',') + ' GB' : mb + ' MB');
+      IA.MODELOS.forEach(m => el.modelo.add(new Option(m.nome + ' · ~' + gb(m.mb), m.id)));
+      el.modelo.value = IA.modeloEscolhido().id;
+      Object.entries(IA.TAREFAS).forEach(([chave, t]) => el.tarefa.add(new Option(t.nome, chave)));
+      el.suporte.textContent = sup.ok ? '✅ Este aparelho tem WebGPU.' : '⚠️ ' + sup.motivo;
+      el.suporte.hidden = false;
+
+      async function pintar() {
+        const m = IA.modeloEscolhido();
+        const pronto = sup.ok && await IA.baixado(m.id);
+        el.ativar.hidden = !sup.ok || pronto || trabalhando;
+        el.remover.hidden = !pronto || trabalhando;
+        el.modelo.disabled = trabalhando;
+        el.uso.hidden = !pronto;
+        if (!sup.ok) el.estado.textContent = 'A IA offline não pode ser ativada neste aparelho.';
+        else if (!trabalhando) el.estado.textContent = pronto ? '✅ Modelo baixado e pronto para usar, mesmo sem internet.' : 'Modelo ainda não baixado (cerca de ' + gb(m.mb) + ').';
+      }
+      el.modelo.addEventListener('change', () => { IA.escolherModelo(el.modelo.value); pintar(); });
+      el.tarefa.addEventListener('change', () => { el.perguntaLinha.hidden = el.tarefa.value !== 'responder'; });
+
+      async function prepararModelo() {
+        const m = IA.modeloEscolhido();
+        el.barra.hidden = false;
+        el.barra.value = 0;
+        await IA.carregar(m.id, p => {
+          el.barra.value = p.fracao;
+          el.estado.textContent = p.texto ? p.texto.replace(/^Fetching param cache\[/, 'Baixando [').replace(/^Loading model from cache\[/, 'Carregando [') : 'Preparando…';
+        });
+        el.barra.hidden = true;
+      }
+
+      el.ativar.addEventListener('click', async () => {
+        if (trabalhando) return;
+        const m = IA.modeloEscolhido();
+        const sim = await askConfirm('O app vai baixar o modelo “' + m.nome + '” (cerca de ' + gb(m.mb) + ') para este aparelho, uma única vez. Use o Wi-Fi e deixe a tela aberta até terminar. Baixar agora?', '🧠 Ativar a IA offline', { ok: 'Baixar', cancel: 'Agora não' });
+        if (!sim) return;
+        trabalhando = true;
+        pintar();
+        try {
+          await prepararModelo();
+          trabalhando = false;
+          await pintar();
+          el.estado.textContent = '✅ Pronto. A IA offline está ativada neste aparelho.';
+        } catch (e) {
+          trabalhando = false;
+          el.barra.hidden = true;
+          await pintar();
+          el.estado.textContent = '⚠️ Não consegui baixar ou carregar o modelo: ' + ((e && e.message) || 'erro desconhecido') + ' Tente de novo no Wi-Fi ou escolha o modelo leve.';
+        }
+      });
+
+      el.remover.addEventListener('click', async () => {
+        const m = IA.modeloEscolhido();
+        const sim = await askConfirm('O modelo “' + m.nome + '” será apagado deste aparelho e libera cerca de ' + gb(m.mb) + '. Dá para baixar de novo depois. Remover?', '🗑️ Remover o modelo', { ok: 'Remover', cancel: 'Cancelar' });
+        if (!sim) return;
+        try { await IA.remover(m.id); } catch (e) { el.estado.textContent = '⚠️ Não consegui remover agora.'; return; }
+        await pintar();
+        el.estado.textContent = 'Modelo removido. Espaço liberado: cerca de ' + gb(m.mb) + '.';
+      });
+
+      el.gerar.addEventListener('click', async () => {
+        if (trabalhando) return;
+        const tarefa = el.tarefa.value;
+        const materia = el.texto.value.trim();
+        const pergunta = el.pergunta.value.trim();
+        if (!materia) { el.progresso.textContent = 'Cole primeiro a matéria no campo acima.'; return; }
+        if (tarefa === 'responder' && !pergunta) { el.progresso.textContent = 'Escreva a pergunta que a IA deve responder.'; return; }
+        trabalhando = true;
+        el.gerar.disabled = true;
+        el.cancelar.hidden = false;
+        el.resultado.hidden = false;
+        el.resultado.value = '';
+        el.acoes.hidden = true;
+        el.progresso.textContent = 'Preparando o modelo…';
+        try {
+          if (!IA.estaCarregado(IA.modeloEscolhido().id)) await prepararModelo();
+          const texto = await IA.processar({
+            tarefa, matéria: materia, extra: pergunta,
+            aoProgresso: p => { el.progresso.textContent = (p.total > 1 ? '(' + p.passo + ' de ' + p.total + ') ' : '') + p.texto; },
+            aoTexto: parcial => { el.resultado.value = parcial; }
+          });
+          el.resultado.value = texto;
+          el.acoes.hidden = false;
+          el.progresso.textContent = '✅ Pronto.';
+        } catch (e) {
+          el.progresso.textContent = e && e.cancelado ? 'Cancelado.' : '⚠️ ' + ((e && e.message) || 'Não foi possível gerar agora.');
+          if (!el.resultado.value) el.resultado.hidden = true;
+        } finally {
+          trabalhando = false;
+          el.gerar.disabled = false;
+          el.cancelar.hidden = true;
+          el.barra.hidden = true;
+        }
+      });
+      el.cancelar.addEventListener('click', () => { IA.cancelar(); el.progresso.textContent = 'Cancelando…'; });
+      el.copiar.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(el.resultado.value); el.progresso.textContent = '✅ Copiado.'; } catch (e) { el.progresso.textContent = 'Não consegui copiar. Selecione o texto e copie.'; }
+      });
+      el.levar.addEventListener('click', () => {
+        if (!el.resultado.value.trim()) return;
+        appendToMainText(el.resultado.value);
+        el.progresso.textContent = '✅ Texto colado no campo de texto (tela Formatar).';
+      });
+      pintar();
+    })();
 
     const acessos = {
       master: {

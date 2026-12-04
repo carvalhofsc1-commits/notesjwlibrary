@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.03 (branch ia-offline, ainda não publicada)
+
+- **IA offline, fase 1** (opcional, em Ajustes → 🧠 IA offline): um modelo pequeno (Qwen3 1.7B, ou o leve 0.6B) roda no próprio aparelho com WebLLM e WebGPU, sem enviar texto a servidores. O modelo é baixado uma única vez, só quando a pessoa toca em **Ativar** (use o Wi-Fi); dá para **remover** e ver o espaço liberado. A pessoa cola a matéria e escolhe **Resumir**, **Responder a pergunta** ou **Esboço de discurso**; matérias longas são divididas em partes (com "parte 2 de 5" e botão **Cancelar**); o resultado termina com "Gerado pela IA offline" e pode ser levado ao campo de texto.
+- Novos: `ia-local.js` (suporte, download, geração, divisão, cancelar), `ia-local-worker.js` (roda o modelo fora da tela), `vendor/web-llm/` (WebLLM 0.2.89, Apache-2.0; carregado só ao usar). Sem WebGPU o app avisa e não oferece o download.
+
 ## 6.16.02
 
 - **Sincronizar entre aparelhos** (opcional, em Ajustes): cria um código de 25 caracteres e, com ele, o mesmo conjunto de **pesquisas salvas, esboços e Leitura da Bíblia** (lidos, resumos, anotações e marcador) aparece em outro celular ou computador. Os dados saem cifrados (AES-GCM, chave do código); o servidor guarda só o pacote (`api/sync.mjs`, `sincronia/<id>.json`). Exige um código de pesquisa, de leitura ou a senha de administrador. A junção é registro a registro (vale a mudança mais recente; nada se perde ao juntar). Gravações de voz, códigos e esboços importados ficam só no aparelho. Desligada por padrão: nada muda no app até a pessoa ativar.

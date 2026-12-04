@@ -19615,3 +19615,10 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 #sincSection .sinc-linha > button { flex: 1 1 140px; margin: 0; }
 #sincSection .sinc-codigo { font-family: ui-monospace, Consolas, monospace; font-size: 1.05rem; letter-spacing: .04em; text-align: center; word-break: break-all; padding: 10px; border: 1px solid var(--border, #cbd5e1); border-radius: 10px; background: #f8fafc; }
 #sincSection #sincCodigoEntrada { width: 100%; box-sizing: border-box; text-transform: uppercase; }
+
+/* 6.16.03: Ajustes → IA offline (botões na largura toda do card) */
+#iaLocalSection .ia-largo { width: 100%; margin-top: 8px; }
+#iaLocalSection .ia-linha { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+#iaLocalSection .ia-linha > button { flex: 1 1 140px; margin: 0; }
+#iaLocalSection textarea, #iaLocalSection input[type="text"], #iaLocalSection select { width: 100%; box-sizing: border-box; }
+#iaLocalSection #iaLocalResultado { margin-top: 8px; }

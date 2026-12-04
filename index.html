@@ -1722,6 +1722,40 @@
             </div>
           </div>
         </details>
+        <!-- 6.16.03: IA offline (fase 1, opcional): um modelo pequeno roda no próprio aparelho, sem enviar nada a servidores. -->
+        <details class="subsection sub-tint-3" id="iaLocalSection">
+          <summary>🧠 IA offline</summary>
+          <div class="subsection-body">
+            <p class="hint">Opcional. Um modelo de IA pequeno que roda no próprio aparelho, sem internet e sem enviar o texto a nenhum servidor. É mais simples que a IA normal: resume uma matéria, responde a uma pergunta ou monta o esboço de um discurso curto a partir do texto que você colar. Para ativar, o app baixa o modelo uma única vez (use o Wi-Fi). Precisa de WebGPU (Chrome ou Edge atualizados) e de um aparelho com memória de sobra.</p>
+            <p id="iaLocalSuporte" class="hint"></p>
+            <label for="iaLocalModelo">Modelo</label>
+            <select id="iaLocalModelo"></select>
+            <p id="iaLocalEstado" class="hint" role="status" aria-live="polite"></p>
+            <progress id="iaLocalBarra" max="1" value="0" hidden style="width:100%"></progress>
+            <button id="iaLocalAtivarBtn" class="primary ia-largo" type="button">⬇️ Ativar a IA offline (baixar o modelo)</button>
+            <button id="iaLocalRemoverBtn" class="secondary ia-largo" type="button" hidden>🗑️ Remover o modelo do aparelho</button>
+            <div id="iaLocalUso" hidden>
+              <label for="iaLocalTarefa">O que fazer</label>
+              <select id="iaLocalTarefa"></select>
+              <div id="iaLocalPerguntaLinha" hidden>
+                <label for="iaLocalPergunta">Pergunta</label>
+                <input id="iaLocalPergunta" type="text" maxlength="300" autocomplete="off">
+              </div>
+              <label for="iaLocalTexto">Matéria (cole o texto aqui)</label>
+              <textarea id="iaLocalTexto" rows="8" spellcheck="false"></textarea>
+              <div class="ia-linha">
+                <button id="iaLocalGerarBtn" class="primary" type="button">🧠 Gerar</button>
+                <button id="iaLocalCancelarBtn" class="secondary" type="button" hidden>✋ Cancelar</button>
+              </div>
+              <p id="iaLocalProgresso" class="hint" role="status" aria-live="polite"></p>
+              <textarea id="iaLocalResultado" rows="10" readonly hidden></textarea>
+              <div id="iaLocalAcoes" class="ia-linha" hidden>
+                <button id="iaLocalLevarBtn" class="secondary" type="button">✍️ Levar para o campo de texto</button>
+                <button id="iaLocalCopiarBtn" class="secondary" type="button">📋 Copiar</button>
+              </div>
+            </div>
+          </div>
+        </details>
         <details class="subsection sub-tint-4" id="meusDadosSection">
           <summary>👤 Meus dados</summary>
           <div class="subsection-body">
@@ -3862,6 +3896,7 @@
   <script src="leitura-biblia-programa.js"></script>
   <script src="biblia-versiculos.js"></script>
   <script src="sincronia.js"></script>
+  <script src="ia-local.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
