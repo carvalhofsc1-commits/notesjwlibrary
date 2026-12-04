@@ -100,8 +100,9 @@ export async function put(caminho, conteudo, opcoes = {}) {
   const nome = nomeDe(caminho);
   if (modo() === "gcp") {
     const idade = Number.isFinite(opcoes.cacheControlMaxAge) ? opcoes.cacheControlMaxAge : 0;
+    const arquivo = (await bucket()).file(nome);
     try {
-      await (await bucket()).file(nome).save(conteudo, {
+      await arquivo.save(conteudo, {
         resumable: false,
         contentType: opcoes.contentType || "application/octet-stream",
         metadata: { cacheControl: idade > 0 ? `private, max-age=${idade}` : "no-store" },
@@ -112,19 +113,20 @@ export async function put(caminho, conteudo, opcoes = {}) {
       if (opcoes.seVersao && e && (e.code === 412 || e.code === 429)) throw conflito();
       throw e;
     }
-    return { pathname: nome, url: nome };
+    return { pathname: nome, url: nome, versao: String((arquivo.metadata && arquivo.metadata.generation) || "") };
   }
   if (modo() === "local") {
     const arquivo = caminhoLocal(nome);
     await emFilaLocal(nome, async () => {
       if (opcoes.seVersao) {
         const atual = await readFile(arquivo).catch(() => null);
-        if (!atual || versaoLocal(atual) !== opcoes.seVersao) throw conflito();
+        // "0" = só grava se o arquivo ainda não existe (como ifGenerationMatch=0 no Cloud Storage)
+        if (opcoes.seVersao === "0" ? Boolean(atual) : (!atual || versaoLocal(atual) !== opcoes.seVersao)) throw conflito();
       }
       await mkdir(dirname(arquivo), { recursive: true });
       await writeFile(arquivo, conteudo);
     });
-    return { pathname: nome, url: nome };
+    return { pathname: nome, url: nome, versao: versaoLocal(Buffer.from(conteudo)) };
   }
 }
 

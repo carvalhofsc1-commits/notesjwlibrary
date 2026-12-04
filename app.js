@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.01'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.02'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -23926,6 +23926,11 @@ function saveTemplatesToStorage() {
 
     // Quem leu sem os itens internos (historicoLer()) grava sem eles: eles voltam na frente, para não se perderem nem saírem primeiro quando falta espaço.
     function historicoGravar(lista) {
+      const gravou = historicoGravarBase(lista);
+      if (gravou) sincAgendar(); // 6.16.02: só faz algo se a sincronização entre aparelhos estiver ligada
+      return gravou;
+    }
+    function historicoGravarBase(lista) {
       if (!lista.some(historicoInterno)) lista = [...historicoCache.filter(historicoInterno), ...lista];
       if (temBanco) {
         try { historicoCache = structuredClone(lista.slice(0, HISTORICO_MAX)); } catch (e) { return false; }
@@ -24760,7 +24765,7 @@ function saveTemplatesToStorage() {
       }
       try { (await navigator.serviceWorker.getRegistrations()).forEach(r => r.unregister()); } catch (e) { /* sem service worker */ }
       try { for (const nome of await caches.keys()) if (nome.startsWith('jw-notas-')) await caches.delete(nome); } catch (e) { /* sem cache */ }
-      await Promise.all(['./', 'index.html', 'app.css', 'app.js', 'leitura-biblia-programa.js', 'biblia-versiculos.js', 'exportar-pagina.js', 'defaults.json']
+      await Promise.all(['./', 'index.html', 'app.css', 'app.js', 'leitura-biblia-programa.js', 'biblia-versiculos.js', 'sincronia.js', 'exportar-pagina.js', 'defaults.json']
         .map(url => fetch(url, { cache: 'reload' }).catch(() => null)));
       try { sessionStorage.setItem(ATUALIZACAO_MANUAL_KEY, JSON.stringify({ de: APP_VERSION, para: latest })); } catch (e) { /* sem sessionStorage */ }
       applyUpdate();
@@ -25398,6 +25403,260 @@ function saveTemplatesToStorage() {
         alvo.focus({ preventScroll: true });
       });
     }
+
+    // ---------- Ajustes → Sincronizar entre aparelhos (6.16.02) ----------
+    // Opcional: enquanto não for ligada nesta tela, nada abaixo faz nada. Sincroniza as pesquisas salvas e os esboços (a lista do histórico, sem os itens
+    // internos) e a Leitura da Bíblia (capítulos lidos, resumos, anotações e o marcador). A junção é registro a registro (sincronia.js): vale a mudança mais
+    // recente de cada um, então nada é apagado ao juntar dois aparelhos. Tudo sai cifrado com a chave do código; o servidor só guarda o pacote.
+    const SINC_KEY = 'jwLibraryNoteAplicarSincronizacaoV1';
+    const SINC_COLECOES = ['historico', 'leitura'];
+    var sincEstado = null; // { codigo, meta, versao, ultima, pendente } quando ligada neste aparelho (var: é lida antes desta linha na abertura do app)
+    var sincOcupado = false;
+    var sincAplicando = false;
+    var sincTimer = 0;
+    var sincErro = '';
+    var sincUltimaChecagem = 0;
+    var sincCodigoVisivel = false;
+    function sincLerEstado() {
+      try {
+        const e = JSON.parse(localStorage.getItem(SINC_KEY) || 'null');
+        return e && window.NoteSinc && window.NoteSinc.normalizarCodigo(e.codigo) ? { codigo: e.codigo, meta: e.meta || {}, versao: e.versao || '', ultima: e.ultima || 0, pendente: Boolean(e.pendente) } : null;
+      } catch (e) { return null; }
+    }
+    function sincGravarEstado() {
+      try {
+        if (sincEstado) localStorage.setItem(SINC_KEY, JSON.stringify(sincEstado));
+        else localStorage.removeItem(SINC_KEY);
+      } catch (e) { /* sem localStorage */ }
+    }
+    // Chamado depois de gravar as pesquisas ou a leitura: sincroniza 2,5 s depois da última mudança.
+    function sincAgendar() {
+      if (!sincEstado || sincAplicando) return;
+      sincEstado.pendente = true;
+      sincGravarEstado();
+      clearTimeout(sincTimer);
+      sincTimer = setTimeout(() => sincronizar(), 2500);
+    }
+    function sincColetar() {
+      const historico = historicoCache.filter(g => g && g.id && !historicoInterno(g));
+      const leitura = [];
+      let b = {};
+      try { b = JSON.parse(localStorage.getItem(BIBLIA_KEY) || 'null') || {}; } catch (e) { b = {}; }
+      Object.entries(b.itens || {}).forEach(([k, v]) => leitura.push({ id: 'i:' + k, v }));
+      Object.entries(b.resumos || {}).forEach(([k, v]) => { if (String(v || '').trim()) leitura.push({ id: 'r:' + k, v }); });
+      Object.entries(b.notas || {}).forEach(([k, v]) => leitura.push({ id: 'n:' + k, v }));
+      if (b.marcador && typeof b.marcador === 'object' && b.marcador.livro) leitura.push({ id: 'marcador', v: { livro: b.marcador.livro, n: b.marcador.n, vista: b.marcador.vista, itemId: b.marcador.itemId || '' } });
+      return { historico, leitura };
+    }
+    const sincPorId = lista => lista.slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    function sincDadosDiferem(a, b) {
+      return SINC_COLECOES.some(n => window.NoteSinc.impressao(sincPorId(a[n] || [])) !== window.NoteSinc.impressao(sincPorId(b[n] || [])));
+    }
+    // Põe neste aparelho o resultado da junção (sem disparar nova sincronização).
+    function sincAplicar(dados) {
+      sincAplicando = true;
+      try {
+        const internos = historicoCache.filter(g => g && historicoInterno(g));
+        const lista = dados.historico.map(g => structuredClone(g)).sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+        historicoGravar([...internos, ...lista]);
+        let atual = {};
+        try { atual = JSON.parse(localStorage.getItem(BIBLIA_KEY) || 'null') || {}; } catch (e) { atual = {}; }
+        const itens = {}, resumos = {}, notas = {};
+        let marcador = null;
+        dados.leitura.forEach(r => {
+          const k = r.id.slice(2);
+          if (r.id.startsWith('i:')) itens[k] = r.v;
+          else if (r.id.startsWith('r:')) resumos[k] = r.v;
+          else if (r.id.startsWith('n:')) notas[k] = r.v;
+          else if (r.id === 'marcador') marcador = r.v;
+        });
+        atual.itens = itens; atual.resumos = resumos; atual.notas = notas; atual.marcador = marcador;
+        safeSetItem(BIBLIA_KEY, JSON.stringify(atual));
+        try {
+          bibliaEstado.marcador = null;
+          bibliaLerEstado();
+          if (bibliaPronto) bibliaAtualizarTudo();
+        } catch (e) { /* a leitura da Bíblia ainda não foi aberta: lê o que foi gravado quando abrir */ }
+        try { historicoRender(); esbocosSalvosAtualizar(); recuperarSalvasAtualizar(); studyPickers.forEach(showStudySaved); } catch (e) { /* ainda iniciando */ }
+      } finally {
+        sincAplicando = false;
+      }
+    }
+    async function sincChamar(acao, id, extra) {
+      const codigo = codigoAcessoSalvo() || codigoLeituraSalvo();
+      if (!codigo) throw new Error('Para sincronizar, salve um código de pesquisa, de leitura ou a senha de administrador em Ajustes → Autorização de acessos.');
+      let resp;
+      try {
+        resp = await fetch(apiUrl('/api/sync'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao, id, codigo, aparelhoId: aparelhoId(), ...(extra || {}) }) });
+      } catch (e) {
+        const falha = new Error('Sem conexão com a internet.');
+        falha.offline = true;
+        throw falha;
+      }
+      let j = {};
+      try { j = await resp.json(); } catch (e) { j = {}; }
+      if (!resp.ok) {
+        const falha = new Error(j.erro || 'Não foi possível sincronizar agora (' + resp.status + ').');
+        falha.status = resp.status;
+        throw falha;
+      }
+      return j;
+    }
+    // Lê a nuvem, junta com este aparelho, grava o que mudou lá e aplica o que mudou aqui. Repete se outro aparelho gravou ao mesmo tempo.
+    async function sincronizar() {
+      if (!sincEstado || sincOcupado || !window.NoteSinc) return false;
+      sincOcupado = true;
+      sincErro = '';
+      clearTimeout(sincTimer);
+      sincPintar();
+      try {
+        const ch = await window.NoteSinc.chaves(sincEstado.codigo);
+        for (let tentativa = 0; tentativa < 4; tentativa++) {
+          const local = sincColetar();
+          const car = window.NoteSinc.carimbar(local, sincEstado.meta, SINC_COLECOES, Date.now());
+          const r = await sincChamar('ler', ch.id, {});
+          const remoto = r.existe ? await window.NoteSinc.decifrar(r.conteudo, ch) : { dados: { historico: [], leitura: [] }, meta: {} };
+          const m = window.NoteSinc.mesclar({ dados: local, meta: car.meta }, remoto, SINC_COLECOES);
+          let versao = r.existe ? r.versao : '';
+          if (m.mudouRemoto || !r.existe) {
+            const conteudo = await window.NoteSinc.cifrar({ v: 1, dados: m.dados, meta: m.meta }, ch);
+            try {
+              const g = await sincChamar('gravar', ch.id, { conteudo, versao: r.existe ? r.versao : '0' });
+              versao = g.versao || '';
+            } catch (e) {
+              if (e.status === 409) continue; // outro aparelho gravou no meio: lê de novo
+              throw e;
+            }
+          }
+          if (sincDadosDiferem(local, m.dados)) {
+            // Se o usuário mexeu nos dados enquanto a conversa com a nuvem acontecia, não sobrescreve: a próxima rodada junta tudo.
+            if (window.NoteSinc.carimbar(sincColetar(), car.meta, SINC_COLECOES, Date.now()).mudou) {
+              sincEstado.meta = car.meta;
+              sincGravarEstado();
+              sincTimer = setTimeout(() => sincronizar(), 1000);
+              break;
+            }
+            sincAplicar(m.dados);
+          }
+          sincEstado.meta = m.meta;
+          sincEstado.versao = versao;
+          sincEstado.ultima = Date.now();
+          sincEstado.pendente = false;
+          sincGravarEstado();
+          break;
+        }
+        return true;
+      } catch (e) {
+        sincErro = e.offline ? 'Sem internet: as mudanças seguem quando voltar.' : (e.message || 'Falha ao sincronizar.');
+        if (sincEstado) { sincEstado.pendente = true; sincGravarEstado(); }
+        return false;
+      } finally {
+        sincOcupado = false;
+        sincUltimaChecagem = Date.now();
+        sincPintar();
+      }
+    }
+    // Só olha o número da versão na nuvem (barato); se outro aparelho gravou, ou se há mudança pendente, sincroniza.
+    async function sincConferir(forcar) {
+      if (!sincEstado || sincOcupado || !navigator.onLine) return;
+      if (!forcar && Date.now() - sincUltimaChecagem < 15000) return;
+      sincUltimaChecagem = Date.now();
+      try {
+        const ch = await window.NoteSinc.chaves(sincEstado.codigo);
+        const r = await sincChamar('versao', ch.id, {});
+        if (sincEstado.pendente || !r.existe || r.versao !== sincEstado.versao) sincronizar();
+      } catch (e) { /* tenta de novo na próxima conferência */ }
+    }
+    function sincPintar() {
+      const status = document.getElementById('sincStatus');
+      if (!status) return;
+      const ligada = Boolean(sincEstado);
+      document.getElementById('sincDesligado').hidden = ligada;
+      document.getElementById('sincLigado').hidden = !ligada;
+      if (!ligada) { status.textContent = 'Desligada neste aparelho.'; return; }
+      const hora = sincEstado.ultima ? new Date(sincEstado.ultima).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      status.textContent = sincOcupado ? '🔄 Sincronizando…' : sincErro ? '⚠️ ' + sincErro : (sincEstado.pendente ? '⏳ Mudanças aguardando para enviar.' : '✅ Sincronizado' + (hora ? ' em ' + hora : '') + '.');
+      document.getElementById('sincCodigoTexto').textContent = sincCodigoVisivel ? sincEstado.codigo : '•••••-•••••-•••••-•••••-•••••';
+      document.getElementById('sincVerBtn').textContent = sincCodigoVisivel ? 'Ocultar o código' : 'Mostrar o código';
+      document.getElementById('sincAgoraBtn').disabled = sincOcupado;
+    }
+    var sincEscutando = false;
+    function sincIniciar() {
+      sincEstado = sincEstado || sincLerEstado();
+      sincPintar();
+      if (!sincEstado || sincEscutando) return;
+      sincEscutando = true;
+      setTimeout(() => sincConferir(true), 4000);
+      setInterval(() => { if (document.visibilityState === 'visible') sincConferir(false); }, 60000);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincConferir(false); });
+      window.addEventListener('online', () => sincConferir(true));
+    }
+    async function sincLigar(codigo, aviso) {
+      sincEstado = { codigo, meta: {}, versao: '', ultima: 0, pendente: true };
+      sincGravarEstado();
+      sincCodigoVisivel = true;
+      sincPintar();
+      const ok = await sincronizar();
+      if (!sincEstado) return;
+      if (!sincEstado.ultima) { sincEstado = null; sincGravarEstado(); sincCodigoVisivel = false; sincPintar(); document.getElementById('sincStatus').textContent = '⚠️ ' + (sincErro || 'Não consegui ligar a sincronização.'); return; }
+      sincIniciar();
+      if (aviso) await showAlert(aviso, '🔄 Sincronização ligada');
+    }
+    document.getElementById('sincCriarBtn').addEventListener('click', async () => {
+      if (!window.NoteSinc) return;
+      const sim = await askConfirm('Vai ser criado um código de sincronização. Anote-o: com ele você liga outros aparelhos, e quem o tiver vê as pesquisas, os esboços e a leitura da Bíblia sincronizados. Os dados ficam cifrados na nuvem. Ativar?', '🔄 Sincronizar entre aparelhos', { ok: 'Ativar', cancel: 'Agora não' });
+      if (!sim) return;
+      await sincLigar(window.NoteSinc.gerarCodigo(), 'Pronto. O código está na tela: anote-o ou copie, e use-o nos outros aparelhos em “Já tenho um código de sincronização”.');
+    });
+    document.getElementById('sincEntrarBtn').addEventListener('click', async () => {
+      if (!window.NoteSinc) return;
+      const campo = document.getElementById('sincCodigoEntrada');
+      const codigo = window.NoteSinc.normalizarCodigo(campo.value);
+      if (!codigo) { await showAlert('Esse código não está certo. Ele tem 25 letras e números, em cinco grupos de cinco.', 'Código inválido'); return; }
+      try {
+        const ch = await window.NoteSinc.chaves(codigo);
+        const r = await sincChamar('versao', ch.id, {});
+        if (!r.existe) { await showAlert('Não encontrei nenhuma sincronização com esse código. Confira o código e tente de novo.', 'Código não encontrado'); return; }
+      } catch (e) {
+        await showAlert(e.offline ? 'Sem internet agora. Tente de novo quando voltar.' : (e.message || 'Não foi possível conferir o código.'), 'Sincronização');
+        return;
+      }
+      const sim = await askConfirm('Este aparelho vai se juntar a esse conjunto: as pesquisas, os esboços e a leitura daqui e de lá serão reunidos (nada é apagado; se o mesmo item mudou nos dois, vale a mudança mais recente). Continuar?', '🔄 Entrar com o código', { ok: 'Entrar', cancel: 'Cancelar' });
+      if (!sim) return;
+      campo.value = '';
+      await sincLigar(codigo, 'Este aparelho está sincronizado.');
+    });
+    document.getElementById('sincAgoraBtn').addEventListener('click', () => { sincronizar(); });
+    document.getElementById('sincVerBtn').addEventListener('click', () => { sincCodigoVisivel = !sincCodigoVisivel; sincPintar(); });
+    document.getElementById('sincCopiarBtn').addEventListener('click', async () => {
+      if (!sincEstado) return;
+      try { await navigator.clipboard.writeText(sincEstado.codigo); document.getElementById('sincStatus').textContent = '✅ Código copiado.'; }
+      catch (e) { sincCodigoVisivel = true; sincPintar(); document.getElementById('sincStatus').textContent = 'Não consegui copiar: o código está na tela.'; }
+    });
+    document.getElementById('sincDesvincularBtn').addEventListener('click', async () => {
+      if (!sincEstado) return;
+      const sim = await askConfirm('Este aparelho deixa de sincronizar. Os dados daqui continuam aqui e os da nuvem continuam lá (os outros aparelhos seguem sincronizando). Desvincular?', 'Desvincular este aparelho', { ok: 'Desvincular', cancel: 'Cancelar' });
+      if (!sim) return;
+      clearTimeout(sincTimer);
+      sincEstado = null; sincGravarEstado(); sincCodigoVisivel = false; sincErro = '';
+      sincPintar();
+    });
+    document.getElementById('sincApagarBtn').addEventListener('click', async () => {
+      if (!sincEstado) return;
+      const sim = await askConfirm('Os dados sincronizados serão apagados da nuvem e este aparelho será desvinculado. Os dados daqui continuam aqui. Os outros aparelhos ligados vão recriar a nuvem na próxima sincronização, a não ser que sejam desvinculados também. Apagar da nuvem?', '🗑️ Apagar da nuvem', { ok: 'Apagar', cancel: 'Cancelar' });
+      if (!sim) return;
+      try {
+        const ch = await window.NoteSinc.chaves(sincEstado.codigo);
+        await sincChamar('apagar', ch.id, {});
+      } catch (e) {
+        await showAlert(e.offline ? 'Sem internet agora. Tente de novo quando voltar.' : (e.message || 'Não foi possível apagar agora.'), 'Sincronização');
+        return;
+      }
+      clearTimeout(sincTimer);
+      sincEstado = null; sincGravarEstado(); sincCodigoVisivel = false; sincErro = '';
+      sincPintar();
+    });
+    sincIniciar();
 
     const acessos = {
       master: {
@@ -35391,6 +35650,7 @@ function saveTemplatesToStorage() {
         resumos: bibliaEstado.resumos,
         notas: bibliaEstado.notas
       }));
+      sincAgendar(); // 6.16.02: só faz algo se a sincronização entre aparelhos estiver ligada
     }
 
     function bibliaTodosItens() {

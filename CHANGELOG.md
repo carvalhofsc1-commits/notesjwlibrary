@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.02
+
+- **Sincronizar entre aparelhos** (opcional, em Ajustes): cria um código de 25 caracteres e, com ele, o mesmo conjunto de **pesquisas salvas, esboços e Leitura da Bíblia** (lidos, resumos, anotações e marcador) aparece em outro celular ou computador. Os dados saem cifrados (AES-GCM, chave do código); o servidor guarda só o pacote (`api/sync.mjs`, `sincronia/<id>.json`). Exige um código de pesquisa, de leitura ou a senha de administrador. A junção é registro a registro (vale a mudança mais recente; nada se perde ao juntar). Gravações de voz, códigos e esboços importados ficam só no aparelho. Desligada por padrão: nada muda no app até a pessoa ativar.
+- Novos: `sincronia.js` (cifra e junção), `api/sync.mjs`, teste `ferramentas/testar-sincronia.mjs`. O armazenamento aceita gravar "só se ainda não existe" também na pasta local.
+
 ## 6.16.01
 
 - Computador (tela larga): a marca **NoteStyle** passou para a esquerda da barra do topo, ao lado do ícone do menu. No celular continua no centro.

@@ -1696,6 +1696,32 @@
             </details>
           </div>
         </details>
+        <!-- 6.16.02: sincronização opcional entre aparelhos, por código (como no NoteFin). Desligada, nada muda no app. -->
+        <details class="subsection sub-tint-2" id="sincSection">
+          <summary>🔄 Sincronizar entre aparelhos</summary>
+          <div class="subsection-body">
+            <p class="hint">Opcional. Continue a leitura da Bíblia, as pesquisas salvas e os esboços em outro celular ou computador. Os dados saem deste aparelho já cifrados e só abrem com o código de sincronização: quem tiver o código vê tudo. Gravações de voz, códigos de acesso e esboços importados ficam só neste aparelho. Precisa de um código de pesquisa, de leitura ou da senha de administrador salvo em Autorização de acessos.</p>
+            <p id="sincStatus" class="hint" role="status" aria-live="polite"></p>
+            <div id="sincDesligado">
+              <button id="sincCriarBtn" class="primary sinc-largo" type="button">🔄 Ativar neste aparelho (criar código)</button>
+              <label for="sincCodigoEntrada">Já tenho um código de sincronização</label>
+              <input id="sincCodigoEntrada" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" maxlength="40">
+              <button id="sincEntrarBtn" class="secondary sinc-largo" type="button">➡️ Entrar com este código</button>
+            </div>
+            <div id="sincLigado" hidden>
+              <div id="sincCodigoTexto" class="sinc-codigo" aria-live="polite"></div>
+              <div class="sinc-linha">
+                <button id="sincVerBtn" class="secondary" type="button">Mostrar o código</button>
+                <button id="sincCopiarBtn" class="secondary" type="button">📋 Copiar o código</button>
+              </div>
+              <button id="sincAgoraBtn" class="primary sinc-largo" type="button">🔄 Sincronizar agora</button>
+              <div class="sinc-linha">
+                <button id="sincDesvincularBtn" class="secondary" type="button">Desvincular este aparelho</button>
+                <button id="sincApagarBtn" class="secondary" type="button">🗑️ Apagar da nuvem</button>
+              </div>
+            </div>
+          </div>
+        </details>
         <details class="subsection sub-tint-4" id="meusDadosSection">
           <summary>👤 Meus dados</summary>
           <div class="subsection-body">
@@ -3835,6 +3861,7 @@
 
   <script src="leitura-biblia-programa.js"></script>
   <script src="biblia-versiculos.js"></script>
+  <script src="sincronia.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

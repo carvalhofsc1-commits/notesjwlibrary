@@ -30,6 +30,7 @@ const PRECACHE = [
   'app.js',
   'leitura-biblia-programa.js',
   'biblia-versiculos.js',
+  'sincronia.js',
   'exportar-pagina.js',
   'barra-topo.js',
   'defaults.json',
