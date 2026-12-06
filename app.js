@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.05'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.06'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -15843,7 +15843,7 @@ function saveTemplatesToStorage() {
     const AI_DEFAULT_OPTIONS = {
       usarModelos: true, negrito: true, italico: false, negritoItalico: false, maiusculas: false, variarFontes: false,
       emoji: false, usarListas: false, separarIdeias: false, separarFrases: false, resumo: false, intensidade: 'moderada', instrucao: '', categoria: 'all', resumoTamanho: 'medio',
-      consultarBiblia: false, transcreverSemCitar: false, citarTextos: false, explicarTextos: false, perguntasTextos: false, perguntasEntendimento: true,
+      consultarBiblia: false, transcreverSemCitar: false, citarTextos: false, explicarTextos: false, soTextoPergunta: false, perguntasTextos: false, perguntasEntendimento: true,
       perguntasComplementares: true, perguntasAplicativas: true
     };
 
@@ -16145,8 +16145,23 @@ function saveTemplatesToStorage() {
       renderAiCategoryOptions(String(options.categoria || 'all'));
       aiSummarySize.value = ['curto', 'medio', 'detalhado'].includes(options.resumoTamanho) ? options.resumoTamanho : 'medio';
       aiOptionInputs.forEach(el => { el.checked = !!options[el.dataset.aiOpt]; });
+      aiSincronizarSoTextoPergunta();
       aiIntensity.value = ['poucas', 'moderada', 'muitas'].includes(options.intensidade) ? options.intensidade : 'moderada';
       aiInstruction.value = String(options.instrucao || '').slice(0, 300);
+    }
+
+    // "Explicar e aplicar só o texto da pergunta" (6.16.06): marcada, as outras formas de usar os textos bíblicos
+    // ficam desmarcadas e inativas. (Lista própria, para funcionar mesmo antes de AI_BIBLE_MODES existir.)
+    function aiSincronizarSoTextoPergunta() {
+      const ativo = aiOptionInputs.some(el => el.dataset.aiOpt === 'soTextoPergunta' && el.checked);
+      aiOptionInputs
+        .filter(el => ['consultarBiblia', 'transcreverSemCitar', 'citarTextos', 'explicarTextos'].includes(el.dataset.aiOpt))
+        .forEach(el => {
+          if (ativo) el.checked = false;
+          el.disabled = ativo;
+          const rotulo = el.closest('label');
+          if (rotulo) rotulo.classList.toggle('ai-check-inativo', ativo);
+        });
     }
 
     function readAiOptions() {
@@ -16415,7 +16430,7 @@ function saveTemplatesToStorage() {
     // As caixas dos textos bíblicos existem em mais de uma área e valem para todas: marcar uma marca as iguais. As quatro
     // formas de usar os textos (transcrever e citar, transcrever sem citar, só citar, explicar e aplicar) não se combinam:
     // marcar uma desmarca as outras.
-    const AI_BIBLE_MODES = ['consultarBiblia', 'transcreverSemCitar', 'citarTextos', 'explicarTextos'];
+    const AI_BIBLE_MODES = ['consultarBiblia', 'transcreverSemCitar', 'citarTextos', 'explicarTextos', 'soTextoPergunta'];
     AI_BIBLE_MODES.forEach(name => {
       const boxes = aiOptionInputs.filter(el => el.dataset.aiOpt === name);
       boxes.forEach(box => box.addEventListener('change', () => {
@@ -16425,14 +16440,16 @@ function saveTemplatesToStorage() {
             .filter(el => AI_BIBLE_MODES.includes(el.dataset.aiOpt) && el.dataset.aiOpt !== name)
             .forEach(el => { el.checked = false; });
         }
+        aiSincronizarSoTextoPergunta();
         saveAiOptions();
       }));
     });
+    aiSincronizarSoTextoPergunta();
 
     // Usar os textos bíblicos leva um pouco mais de tempo (o servidor busca os versículos e a IA escreve a aplicação).
     function aiUsesSources() {
       const options = readAiOptions();
-      return !!(options.consultarBiblia || options.transcreverSemCitar || options.explicarTextos);
+      return !!(options.consultarBiblia || options.transcreverSemCitar || options.explicarTextos || options.soTextoPergunta);
     }
 
     // O negrito e o itálico das respostas da IA vêm da fonte principal escolhida no editor. Regra do usuário: as respostas NUNCA usam as

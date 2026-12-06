@@ -923,6 +923,11 @@
       cursor: pointer;
     }
 
+    .ai-check.ai-check-inativo {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
     .ai-check:hover {
       background: var(--soft);
     }

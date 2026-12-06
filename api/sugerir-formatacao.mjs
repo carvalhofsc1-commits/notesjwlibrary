@@ -433,11 +433,15 @@ function validarOpcoes(opcoes) {
     // Quatro formas de usar os textos bíblicos nas respostas, uma por vez: explicar e aplicar (sem transcrever nem citar
     // na resposta) > transcrever sem citar na resposta > só citar 1 ou 2 na resposta (sem transcrever) > transcrever e
     // citar na resposta (consultarBiblia).
-    explicarTextos: o.explicarTextos === true,
-    transcreverSemCitar: o.transcreverSemCitar === true && o.explicarTextos !== true,
-    citarTextos: o.citarTextos === true && o.explicarTextos !== true && o.transcreverSemCitar !== true,
+    // Acima de todas (6.16.06): "só o texto da pergunta" explica e aplica na resposta apenas o texto citado na pergunta
+    // (transcrito logo depois); com ela marcada nenhum outro texto entra e as demais formas ficam desligadas.
+    soTextoPergunta: o.soTextoPergunta === true,
+    explicarTextos: o.explicarTextos === true && o.soTextoPergunta !== true,
+    transcreverSemCitar: o.transcreverSemCitar === true && o.explicarTextos !== true && o.soTextoPergunta !== true,
+    citarTextos:
+      o.citarTextos === true && o.explicarTextos !== true && o.transcreverSemCitar !== true && o.soTextoPergunta !== true,
     consultarBiblia:
-      o.consultarBiblia === true && o.citarTextos !== true && o.explicarTextos !== true && o.transcreverSemCitar !== true,
+      o.consultarBiblia === true && o.citarTextos !== true && o.explicarTextos !== true && o.transcreverSemCitar !== true && o.soTextoPergunta !== true,
     // A consulta ao Perspicaz está desligada por enquanto (a opção saiu da tela); o código e os arquivos continuam prontos
     // para quando ela voltar: basta trocar para `o.consultarPerspicaz === true` e recolocar a caixa na tela.
     consultarPerspicaz: false,
@@ -685,7 +689,7 @@ function chaveDeBusca(texto) {
 
 function consultaPedida(opcoes) {
   return Boolean(
-    opcoes.consultarBiblia || opcoes.transcreverSemCitar || opcoes.citarTextos || opcoes.explicarTextos || opcoes.consultarPerspicaz
+    opcoes.consultarBiblia || opcoes.transcreverSemCitar || opcoes.citarTextos || opcoes.explicarTextos || opcoes.soTextoPergunta || opcoes.consultarPerspicaz
   );
 }
 
@@ -695,7 +699,8 @@ function descreverFontes(opcoes, P, paraTexto) {
   const f = P.frases.textos;
   const alvo = paraTexto ? "Resumo" : "Respostas";
   let linhaBiblia;
-  if (opcoes.explicarTextos) linhaBiblia = f[`${alvo}: explicar e aplicar`];
+  if (opcoes.soTextoPergunta) linhaBiblia = paraTexto ? f["Nenhuma opção marcada"] : f["Respostas: só o texto da pergunta"];
+  else if (opcoes.explicarTextos) linhaBiblia = f[`${alvo}: explicar e aplicar`];
   else if (opcoes.transcreverSemCitar) linhaBiblia = f[`${alvo}: transcrever sem citar`];
   else if (opcoes.citarTextos) linhaBiblia = f[`${alvo}: só citar`];
   else if (opcoes.consultarBiblia) linhaBiblia = f["Transcrever e citar"] + "\n" + (paraTexto ? P.instrucoes.bibliaResumo : P.instrucoes.bibliaRelevantes);
@@ -722,7 +727,7 @@ const SaidaAplicacao = z.object({
 // Grava item.textos = [{ referencia, texto, aplicacao }] e item.perspicaz = { volume, verbete, explicacao } | null.
 //
 // REGRA FIXA (pedido do usuário): todo texto bíblico citado na PERGUNTA, no meio dela ou entre parênteses no fim, é
-// sempre mencionado na resposta (a IA faz isso) e sempre transcrito e explicado logo depois dela, seja qual for a opção
+// sempre explicado e aplicado DENTRO da resposta (a IA faz isso) e transcrito logo depois dela, sem nova explicação (6.16.06), seja qual for a opção
 // marcada. As opções valem só para os demais textos:
 //   transcrever (com ou sem citar na resposta): os relevantes também são transcritos e explicados;
 //   só citar: os demais ficam só mencionados na resposta (nada além dos da pergunta é transcrito);
@@ -755,7 +760,7 @@ async function completarFontes(itens, opcoes, P, orientacao) {
         const outros = (await buscarVersiculos(p.outros, P.limites.maxTextos, { numerado: true })).filter((t) => !vistos.has(t.referencia));
         return {
           // semTexto: só a referência e a explicação (opção "explicar e aplicar", nunca para os da pergunta)
-          textos: [...daPergunta.map((t) => ({ ...t, semTexto: false })), ...outros.map((t) => ({ ...t, semTexto: modo === "explicar" }))],
+          textos: [...daPergunta.map((t) => ({ ...t, semTexto: false, daPergunta: true })), ...outros.map((t) => ({ ...t, semTexto: modo === "explicar" }))],
           verbete: p.verbetes.length ? await buscarVerbete(p.verbetes) : null,
         };
       })
@@ -765,12 +770,14 @@ async function completarFontes(itens, opcoes, P, orientacao) {
       // Os versículos transcritos já entram (texto exato); a explicação chega na etapa seguinte. Os "só explicar" só
       // entram se a explicação vier.
       itens[indice].textos = a.textos.filter((t) => !t.semTexto).map((t) => ({ referencia: t.referencia, texto: t.textoNumerado, aplicacao: "" }));
-      if (!a.textos.length && !a.verbete) return;
+      // Os textos da pergunta só são transcritos: a explicação e a aplicação deles já estão na resposta (regra de 6.16.06).
+      const paraExplicar = a.textos.filter((t) => !t.daPergunta);
+      if (!paraExplicar.length && !a.verbete) return;
       lista.push({
         indice,
         contexto: String(itens[indice].contexto || "").slice(0, 3000),
         explicar: true,
-        textos: a.textos.map((t) => ({ referencia: t.referencia, texto: t.texto })),
+        textos: paraExplicar.map((t) => ({ referencia: t.referencia, texto: t.texto })),
         ...(a.verbete ? { verbete: { titulo: a.verbete.verbete, volume: a.verbete.volume, trecho: a.verbete.trecho } } : {}),
       });
     });
@@ -795,9 +802,12 @@ async function completarFontes(itens, opcoes, P, orientacao) {
       if (!item || !achado) continue;
       const aplicacaoDe = (t, pos) =>
         r.aplicacoes.find((x) => chaveDeBusca(x.referencia) === chaveDeBusca(t.referencia)) || r.aplicacoes[pos];
+      let posExplicar = -1;
       item.textos = achado.textos
-        .map((t, pos) => {
-          const ap = aplicacaoDe(t, pos);
+        .map((t) => {
+          if (t.daPergunta) return { referencia: t.referencia, texto: t.textoNumerado, aplicacao: "" };
+          posExplicar += 1;
+          const ap = aplicacaoDe(t, posExplicar);
           const explicacao = ap ? limparTextoGerado(ap.aplicacao, 700) : "";
           if (t.semTexto) return explicacao ? { referencia: t.referencia, texto: "", aplicacao: explicacao } : null;
           return { referencia: t.referencia, texto: t.textoNumerado, aplicacao: explicacao };
@@ -1744,8 +1754,10 @@ async function responderEbc(res, body, P) {
       const id = limparLinha(String(i.pergunta).replace(/[[\]]/g, ""), 30);
       const pergunta = perguntas.find((p) => p.id.toLowerCase() === id.toLowerCase());
       if (!pergunta || porId.has(pergunta.id)) continue;
-      const relevantes = [...new Set([...pergunta.referencias, ...(i.textosRelevantes || [])])];
-      const item = montarItem({ ...i, paragrafos: pergunta.id, referencias: [], textosRelevantes: relevantes }, opcoes, permitidos, P.limites, sep);
+      // "Só o texto da pergunta" (6.16.06): só os textos citados na pergunta, transcritos depois da resposta (em "referencias").
+      const soPergunta = opcoes.soTextoPergunta === true;
+      const relevantes = soPergunta ? [] : [...new Set([...pergunta.referencias, ...(i.textosRelevantes || [])])];
+      const item = montarItem({ ...i, paragrafos: pergunta.id, referencias: soPergunta ? pergunta.referencias : [], textosRelevantes: relevantes }, opcoes, permitidos, P.limites, sep);
       if (!item.resposta) continue;
       porId.set(pergunta.id, item);
     }

@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.06
+
+- **Textos da pergunta:** quando a pergunta do parágrafo cita um texto bíblico, a explicação e a aplicação desse texto agora compõem a própria resposta; depois dela o app só transcreve o versículo, sem explicar de novo (regra mudada nos prompts da Sentinela, do estudo e das joias).
+- **Nova opção de textos bíblicos:** "Explicar e aplicar só o texto da pergunta na resposta e transcrever o texto depois". Marcada, nenhum outro texto é explicado nem transcrito e as outras formas de usar os textos ficam inativas.
+
 ## 6.16.05
 
 - IA offline: quando algo falha, a tela passa a mostrar o **detalhe do erro** (antes só "Não foi possível gerar agora") e o erro de inicialização do trabalhador da IA não deixa mais o carregamento pendurado.
