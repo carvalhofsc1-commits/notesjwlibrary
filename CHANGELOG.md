@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.08
+
+- **Pergunta sobre o conteúdo de um texto bíblico:** a ordem agora é obrigatória: primeiro a explicação e a aplicação completas do texto bíblico; o ponto do parágrafo vem por último, como reforço secundário (com um modelo de exemplo no prompt).
+
 ## 6.16.07
 
 - **Pergunta sobre o conteúdo de um texto bíblico:** quando a pergunta do parágrafo é específica sobre o conteúdo de um texto bíblico citado nela, a resposta se baseia no texto bíblico (conteúdo, explicação e aplicação); o parágrafo entra só como reforço secundário. Regra nova nos prompts da Sentinela, do estudo e das joias.
