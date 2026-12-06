@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.09
+
+- A opção de textos bíblicos "Explicar e aplicar só o texto da pergunta" passa a vir **marcada por padrão** para todos. Quem preferir outra forma é só desmarcá-la e marcar a outra; a escolha fica salva.
+
 ## 6.16.08
 
 - **Pergunta sobre o conteúdo de um texto bíblico:** a ordem agora é obrigatória: primeiro a explicação e a aplicação completas do texto bíblico; o ponto do parágrafo vem por último, como reforço secundário (com um modelo de exemplo no prompt).
