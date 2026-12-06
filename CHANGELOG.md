@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.07
+
+- **Pergunta sobre o conteúdo de um texto bíblico:** quando a pergunta do parágrafo é específica sobre o conteúdo de um texto bíblico citado nela, a resposta se baseia no texto bíblico (conteúdo, explicação e aplicação); o parágrafo entra só como reforço secundário. Regra nova nos prompts da Sentinela, do estudo e das joias.
+
 ## 6.16.06
 
 - **Textos da pergunta:** quando a pergunta do parágrafo cita um texto bíblico, a explicação e a aplicação desse texto agora compõem a própria resposta; depois dela o app só transcreve o versículo, sem explicar de novo (regra mudada nos prompts da Sentinela, do estudo e das joias).
