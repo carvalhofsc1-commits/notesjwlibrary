@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.10
+
+- **Regra inviolável das respostas:** sempre responder DIRETAMENTE a pergunta, logo no começo. Se a resposta direta está nos pontos do parágrafo (mesmo com texto bíblico na pergunta), eles abrem a resposta e o texto bíblico entra em seguida; se a pergunta é sobre o conteúdo do texto bíblico, o texto vem primeiro (explicado e aplicado) e os pontos do parágrafo ficam por último. Dois modelos de exemplo no prompt.
+
 ## 6.16.09
 
 - A opção de textos bíblicos "Explicar e aplicar só o texto da pergunta" passa a vir **marcada por padrão** para todos. Quem preferir outra forma é só desmarcá-la e marcar a outra; a escolha fica salva.
