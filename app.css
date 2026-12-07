@@ -14182,7 +14182,9 @@ body.biblia-resumo-aberto { overflow: hidden; }
   0%, 100% { transform: scaleY(0.2); }
   50% { transform: scaleY(0.95); }
 }
-@media (prefers-reduced-motion: reduce) { .biblia-eq i { animation: none; transform: scaleY(0.5); } }
+/* 6.16.11: com "Reduzir movimento" ligado (comum no iPhone) o gráfico ficava parado, todo na mesma altura. Ele é pequeno e mostra que o áudio toca: continua se
+   mexendo, só mais devagar. */
+@media (prefers-reduced-motion: reduce) { .biblia-eq i { animation-duration: 2.4s; } }
 .biblia-eq-v { /* versículo em andamento ao lado das barras de áudio */
   margin-left: 6px;
   min-width: 7.6em;

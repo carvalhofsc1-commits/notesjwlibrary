@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.11
+
+- **Gráfico de som no celular:** com "Reduzir movimento" ligado no iPhone, as barras ficavam paradas, todas na mesma altura. Agora continuam se mexendo, só mais devagar.
+
 ## 6.16.10
 
 - **Regra inviolável das respostas:** sempre responder DIRETAMENTE a pergunta, logo no começo. Se a resposta direta está nos pontos do parágrafo (mesmo com texto bíblico na pergunta), eles abrem a resposta e o texto bíblico entra em seguida; se a pergunta é sobre o conteúdo do texto bíblico, o texto vem primeiro (explicado e aplicado) e os pontos do parágrafo ficam por último. Dois modelos de exemplo no prompt.
