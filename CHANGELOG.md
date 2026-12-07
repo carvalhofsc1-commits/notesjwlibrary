@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.12
+
+- **Gráfico de som mais rápido:** as barras agora sobem e descem em 0,9 s (antes 1,5 s), inclusive com "Reduzir movimento" ligado.
+
 ## 6.16.11
 
 - **Gráfico de som no celular:** com "Reduzir movimento" ligado no iPhone, as barras ficavam paradas, todas na mesma altura. Agora continuam se mexendo, só mais devagar.

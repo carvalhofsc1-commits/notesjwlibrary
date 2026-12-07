@@ -14168,7 +14168,7 @@ body.biblia-resumo-aberto { overflow: hidden; }
   background: linear-gradient(180deg, #3ead48, #2dd4bf);
   transform-origin: center;
   opacity: 0.75;
-  animation: biblia-eq 1.5s ease-in-out infinite;
+  animation: biblia-eq 0.9s ease-in-out infinite;
 }
 .biblia-eq i:nth-child(6n + 1) { animation-delay: -0.1s; }
 .biblia-eq i:nth-child(6n + 2) { animation-delay: -0.45s; }
@@ -14184,7 +14184,7 @@ body.biblia-resumo-aberto { overflow: hidden; }
 }
 /* 6.16.11: com "Reduzir movimento" ligado (comum no iPhone) o gráfico ficava parado, todo na mesma altura. Ele é pequeno e mostra que o áudio toca: continua se
    mexendo, só mais devagar. */
-@media (prefers-reduced-motion: reduce) { .biblia-eq i { animation-duration: 2.4s; } }
+@media (prefers-reduced-motion: reduce) { .biblia-eq i { animation-duration: 0.9s; } }
 .biblia-eq-v { /* versículo em andamento ao lado das barras de áudio */
   margin-left: 6px;
   min-width: 7.6em;
