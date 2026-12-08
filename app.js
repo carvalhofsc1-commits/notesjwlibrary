@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.14'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.15'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -16236,12 +16236,11 @@ function saveTemplatesToStorage() {
           { id: 'profecias', texto: '🎺 Esclarecer profecias e expressões simbólicas — seção própria (cumprimento passado, presente ou futuro; Perspicaz / WOL)', padrao: true }
         ]
       },
-      // 6.16.14: comentários adicionais do texto diário (Início): o campo fica acima do botão de gerar.
+      // 6.16.14: comentários adicionais do texto diário (Início). 6.16.15: o campo fica abaixo do botão de gerar, dentro da mesma moldura.
       textoDiario: {
         alvo: '#tdDetalhe .td-acoes',
-        antes: true,
         exemplo: 'Ex.: aplique à criação dos filhos, ou faça comentários mais curtos.',
-        dica: 'Opcional. Escreva antes de gerar. Vale mais que o prompt padrão em “Gerar comentários adicionais” e em “Gerar outros”.'
+        dica: 'Opcional. Escreva antes de gerar os comentários. Vale mais que o prompt padrão em “Gerar comentários adicionais” e em “Gerar outros”.'
       },
       // Refino da resposta/esboço: fica logo acima dos botões "Outra resposta" e "Melhorar esta resposta".
       refino: {

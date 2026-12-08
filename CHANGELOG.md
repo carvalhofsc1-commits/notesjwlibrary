@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.15
+
+- **Texto diário:** as instruções adicionais ficam abaixo de "Gerar comentários adicionais", os dois dentro de uma moldura.
+
 ## 6.16.14
 
 - **Texto diário:** campo "✍️ Instruções adicionais para a IA" acima de "Gerar comentários adicionais"; vale também em "Gerar outros".
