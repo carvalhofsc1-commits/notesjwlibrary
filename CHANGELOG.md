@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.16
+
+- **Jogos:** na resposta revelada, o nome ou a palavra-chave aparece grande e em destaque; a explicação, a referência e quem pontuou ficam abaixo.
+
 ## 6.16.15
 
 - **Texto diário:** as instruções adicionais ficam abaixo de "Gerar comentários adicionais", os dois dentro de uma moldura.

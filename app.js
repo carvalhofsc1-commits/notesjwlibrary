@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.15'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.16'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -32694,6 +32694,23 @@ function saveTemplatesToStorage() {
       const ref = participar.jogos.get(parteIdx);
       return Boolean(participar.dirigente && !(participar.programa && participar.programa.solo) && (!ref || ref.sync !== false));
     }
+    // 6.16.16: a resposta revelada, em todos os jogos: o nome ou a palavra-chave em destaque (o começo, até o primeiro ponto, travessão, dois-pontos,
+    // ponto e vírgula ou parênteses); a explicação, a referência e quem pontuou ficam menores, abaixo.
+    function participarRespostaPartes(txt) {
+      const t = String(txt || '').trim();
+      const m = t.match(/^(.{2,70}?)(\s+[—–-]\s+|(?<=[^\s.]{4})[.!?]\s+|:\s+|;\s+|\s+(?=\())(.+)$/s);
+      if (m) return { chave: m[1].trim(), resto: m[3].trim(), curta: true };
+      return { chave: t.replace(/(?<=[^\s.]{4})\.$/, ''), resto: '', curta: t.length <= 70 };
+    }
+    function participarRespostaPintar(el, txt, referencia, pontos) {
+      const { chave, resto, curta } = participarRespostaPartes(txt);
+      const pedaco = (tag, classe, texto) => { const x = document.createElement(tag); x.className = classe; x.textContent = texto; return x; };
+      const nos = [pedaco('span', 'fam-resposta-rotulo', '💡 Resposta: '), pedaco('strong', 'fam-resposta-chave' + (curta ? '' : ' longa'), chave)];
+      const explicacao = [resto, referencia ? '(' + referencia + ')' : ''].filter(Boolean).join(' ');
+      if (explicacao) nos.push(pedaco('span', 'fam-resposta-resto', ' ' + explicacao));
+      if (pontos) nos.push(pedaco('span', 'fam-resposta-pontos', ' ' + pontos));
+      el.replaceChildren(...nos);
+    }
     function participarJogoMontar(j, parteIdx) {
       const caixa = document.createElement('div');
       caixa.className = 'fam-jogo fam-sessao-jogo';
@@ -33988,7 +34005,7 @@ function saveTemplatesToStorage() {
         const acerto = acertos[k];
         // 6.12.76: a referência da rodada só chega com a revelação (estado.referenciasReveladas); nas sessões antigas, a da programação.
         const refRev = ((e.referenciasReveladas && e.referenciasReveladas[i]) || {})[k] || (comDicas ? r.referencia : '');
-        if (revelada) r.resp.textContent = '💡 Resposta: ' + txt + (refRev ? ' (' + refRev + ')' : '') + (acerto ? (acerto.ninguem ? ' · 🚫 Ninguém acertou' : ' · 🏆 ' + (participar.programa.solo ? 'Você ganhou ' : acerto.nome + ' ganhou ') + acerto.pts + (acerto.pts === 1 ? ' ponto' : ' pontos')) : '');
+        if (revelada) participarRespostaPintar(r.resp, String(txt), refRev, acerto ? (acerto.ninguem ? '🚫 Ninguém acertou' : '🏆 ' + (participar.programa.solo ? 'Você ganhou ' : acerto.nome + ' ganhou ') + acerto.pts + (acerto.pts === 1 ? ' ponto' : ' pontos')) : '');
         else r.resp.innerHTML = ICONE_OLHO_FECHADO + ' Resposta escondida'; // olho só de linhas
         if (r.linhaAcerto) {
           r.linhaAcerto.hidden = Boolean(acerto) || n === 0; // 6.12.04: segue à mostra depois de revelar a resposta, até alguém pontuar

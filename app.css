@@ -17917,6 +17917,11 @@ body[data-screen="participar"] :is(.screen-inicio, .screen-editor, .screen-forma
 .fam-sessao-resposta.escondida { color: #7a8194; background: #f4f5f8; border: 1px dashed #d5d9e2; }
 .fam-sessao-resposta.revelada { color: #2d4f86; background: #eef4fd; border: 1px solid #cddcf3; animation: fam-revelar .4s ease-out; }
 @keyframes fam-revelar { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+/* 6.16.16: a palavra ou o nome da resposta em destaque. */
+.fam-sessao-resposta.revelada .fam-resposta-rotulo { display: block; font-size: .85em; font-weight: 700; }
+.fam-sessao-resposta .fam-resposta-chave { display: block; margin: 2px 0; text-align: center; font-size: 1.7em; font-weight: 900; line-height: 1.2; color: color-mix(in srgb, #7c3aed 75%, var(--text)); overflow-wrap: anywhere; }
+.fam-sessao-resposta .fam-resposta-chave.longa { font-size: 1.2em; }
+.fam-sessao-resposta .fam-resposta-resto, .fam-sessao-resposta .fam-resposta-pontos { display: block; }
 .fam-sessao-revelar { display: block; margin-top: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .fam-sessao-sorteado.novo, .fam-sessao-resposta.revelada { animation: none; }
