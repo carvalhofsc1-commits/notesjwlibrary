@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.13
+
+- **Jogos preparados:** cada card mostra quantas perguntas já foram jogadas e quantas faltam, somando as partidas feitas neste aparelho (sozinho ou administrando o grupo). A contagem começa a partir desta versão.
+
 ## 6.16.12
 
 - **Gráfico de som mais rápido:** as barras agora sobem e descem em 0,9 s (antes 1,5 s), inclusive com "Reduzir movimento" ligado.

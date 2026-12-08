@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.12'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.13'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -33698,9 +33698,13 @@ function saveTemplatesToStorage() {
         if (cod !== participar.cod) { voltarBotao(); return; } // saiu do jogo enquanto preparava: o jogo novo fica em 📂 Jogos preparados
         const titulo = (g.item.op.emoji ? g.item.op.emoji + ' ' : '') + g.item.op.titulo;
         if (familiaSolo && familiaSolo.cod === cod) Object.assign(familiaSolo, { titulo, posicoes: {}, jogo: { nome: g.item.nome, tema: g.item.tema, instrucao: g.item.instrucao, nivel: g.item.nivel } });
-        else familiaSessaoGuardar(cod, { progId: 'jogo:' + g.item.id, titulo });
+        else familiaSessaoGuardar(cod, { jogoId: jogosIdDaPartida(cod), progId: 'jogo:' + g.item.id, titulo });
         avisar('⏳ Carregando o jogo novo…');
         const aberto = await participarAcao({ acao: 'novo-jogo', programa: familiaProgramaParaCompartilhar(g.item.op), codigo }, null);
+        if (aberto) { // o andamento passa a contar para o jogo novo
+          if (familiaSolo && familiaSolo.cod === cod) familiaSolo.itemId = g.item.id;
+          else familiaSessaoGuardar(cod, { jogoId: g.item.id });
+        }
         voltarBotao();
         if (!aberto) avisar('O jogo novo ficou em 📂 Jogos preparados, mas não consegui abri-lo aqui. Tente de novo.', 'erro');
       });
@@ -33854,6 +33858,7 @@ function saveTemplatesToStorage() {
         ref.progBarra.setAttribute('aria-valuemin', '0');
         ref.progBarra.setAttribute('aria-valuemax', String(totalPerg));
         ref.progBarra.setAttribute('aria-valuenow', String(feitas));
+        jogosAndamentoGuardar(participar.cod, ref.rodadas.map((_, k) => k).filter(k => rev[k] != null && rev[k] !== ''));
       }
       let anteriorRespondida = true; // jogo de dicas: a questão seguinte só aparece depois que a anterior foi respondida (resposta revelada)
       // 6.13.17: quem pode responder agora (sorteio de jogador ou de questão) e as respostas enviadas pelo app
@@ -34241,6 +34246,26 @@ function saveTemplatesToStorage() {
     }
     const jogosDoNome = nome => JOGOS_BIBLICOS.find(j => j.nome === nome) || null;
     const jogosRodadas = item => { const parte = item.op.partes[0]; return parte && parte.jogo ? ((parte.jogo.tabelas || []).length || familiaConteudoDoJogo(parte.jogo).rodadas.length) : 0; };
+    // 6.16.13: o andamento de cada jogo preparado: as questões já respondidas neste aparelho (sozinho ou administrando o grupo), somando todas as
+    // partidas, ficam em item.jogadas. "jogoId" só muda depois que o jogo novo abre, para as respostas do anterior não caírem no novo.
+    function jogosIdDaPartida(cod) {
+      if (familiaSolo && familiaSolo.cod === cod) return familiaSolo.itemId || '';
+      const s = familiaSessoesDoDirigente().find(x => x.cod === cod);
+      return s ? s.jogoId || (String(s.progId || '').startsWith('jogo:') ? s.progId.slice(5) : '') : '';
+    }
+    function jogosAndamentoGuardar(cod, respondidas) {
+      const id = respondidas.length ? jogosIdDaPartida(cod) : '';
+      if (!id) return;
+      const lista = jogosSalvosLer();
+      const item = lista.find(x => x.id === id);
+      if (!item) return;
+      const antes = Array.isArray(item.jogadas) ? item.jogadas : [];
+      const novas = respondidas.filter(k => !antes.includes(k));
+      if (!novas.length) return;
+      item.jogadas = antes.concat(novas);
+      jogosSalvosGravar(lista);
+      jogosSalvosPintar();
+    }
     const jogosQuando = em => { const d = new Date(em); return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
 
     // A tela inicial dos jogos: um atalho para cada jogo, com o emoji dele.
@@ -34641,7 +34666,7 @@ function saveTemplatesToStorage() {
         }
         if (familiaSolo) familiaSoloEncerrar(familiaSolo.cod, familiaSolo.chave);
         const titulo = (item.op.emoji ? item.op.emoji + ' ' : '') + item.op.titulo;
-        familiaSolo = { cod: r.data.sessao, chave: r.data.chave, titulo, posicoes: {}, jogo: { nome: item.nome, tema: item.tema || '', instrucao: item.instrucao || '', nivel: item.nivel || '' } };
+        familiaSolo = { cod: r.data.sessao, chave: r.data.chave, titulo, itemId: item.id, posicoes: {}, jogo: { nome: item.nome, tema: item.tema || '', instrucao: item.instrucao || '', nivel: item.nivel || '' } };
         participarAbrir(r.data.sessao);
       });
       acoes.appendChild(iniciar);
@@ -34677,6 +34702,11 @@ function saveTemplatesToStorage() {
         const n = jogosRodadas(item);
         const sessao = sessoes.find(s => s.progId === 'jogo:' + item.id);
         meta.textContent = 'Preparado em ' + jogosQuando(item.em) + (n ? ' · ' + n + (n === 1 ? ' rodada' : ' rodadas') : '') + (item.nivel ? ' · Nível ' + jogosNivelNome(item.nivel).toLowerCase() : '') + (sessao ? ' · 🔗 código ' + sessao.cod : '');
+        const andamento = document.createElement('p');
+        andamento.className = 'jogos-salvo-andamento';
+        const jogadas = Math.min(n, Array.isArray(item.jogadas) ? item.jogadas.length : 0);
+        andamento.hidden = !n;
+        andamento.textContent = jogadas >= n ? '🏁 Todas as ' + n + ' já foram jogadas' : '✅ Jogadas: ' + jogadas + ' · ⏳ Faltam: ' + (n - jogadas);
         const acoes = document.createElement('div');
         acoes.className = 'fam-acoes';
         const abrir = document.createElement('button');
@@ -34701,7 +34731,7 @@ function saveTemplatesToStorage() {
           jogosSalvosPintar();
         });
         acoes.append(abrir, apagar);
-        art.append(nome, meta, acoes);
+        art.append(nome, meta, andamento, acoes);
         return art;
       }));
     }
