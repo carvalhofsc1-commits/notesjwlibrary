@@ -7948,12 +7948,15 @@ async function comentariosDoTextoDiario(res, body, P) {
     .map((a) => limparLinha(a, 700))
     .filter(Boolean)
     .slice(0, 12);
+  const ajuste = textoLivre(body.ajuste, MAX_AJUSTE); // instruções adicionais que o usuário escreveu antes de gerar
   const mensagem =
+    blocoOrientacao({}, ajuste, P) +
     `TEXTO DIÁRIO:\nData: ${texto.titulo}\nTexto temático: ${texto.tema}\nComentário:\n${texto.comentario.join("\n")}` +
     (anteriores.length
       ? `\n\nCOMENTÁRIOS JÁ SUGERIDOS (outras palavras; só mude o enfoque se o texto do dia sustentar):\n${anteriores.map((a) => `- ${a}`).join("\n")}`
       : "") +
-    (await blocoLivros(P, `${texto.tema} ${texto.comentario.join(" ")}`));
+    (await blocoLivros(P, `${texto.tema} ${texto.comentario.join(" ")}`)) +
+    lembreteFinal({}, ajuste, P);
 
   const inicio = Date.now();
   try {

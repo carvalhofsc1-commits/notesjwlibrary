@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.14
+
+- **Texto diário:** campo "✍️ Instruções adicionais para a IA" acima de "Gerar comentários adicionais"; vale também em "Gerar outros".
+
 ## 6.16.13
 
 - **Jogos preparados:** cada card mostra quantas perguntas já foram jogadas e quantas faltam, somando as partidas feitas neste aparelho (sozinho ou administrando o grupo). A contagem começa a partir desta versão.
