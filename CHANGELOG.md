@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.18
+
+- **Jogos sem internet:** a partida sozinho do **Quem sou eu?** funciona offline, com o jogo já salvo em "Jogos preparados" (novo `jogo-local.js`: o aparelho faz o papel do servidor, com as mesmas regras de dicas, pontos e erros). Com internet, continua usando o servidor (voz, "Apelar para a IA" e "Jogar com novas perguntas"). No card do jogo, uma linha discreta avisa: "📴 Disponível offline (partida sozinho)". Os outros jogos ainda precisam de internet.
+
 ## 6.16.17
 
 - **Jogos, ordem dos acontecimentos:** o item que está sendo movido (o último em que se tocou ou cuja seta se usou) fica realçado em laranja.

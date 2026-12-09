@@ -1,0 +1,129 @@
+// Teste do motor da partida sozinho sem internet (jogo-local.js): roda o arquivo como o navegador roda e joga uma partida inteira do "Quem sou eu?".
+// Uso: node ferramentas/testar-jogo-local.mjs
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { webcrypto } from "node:crypto";
+
+const janela = { crypto: webcrypto };
+vm.runInNewContext(readFileSync(new URL("../jogo-local.js", import.meta.url), "utf8"), { window: janela, crypto: webcrypto, console });
+const L = janela.JogoLocal;
+// O código roda noutro contexto (como no navegador): compara pelo JSON, não pela identidade dos arrays e objetos.
+const igual = (a, b) => assert.equal(JSON.stringify(a), JSON.stringify(b));
+
+let n = 0;
+const teste = (nome, f) => { f(); n++; console.log("ok  - " + nome); };
+
+const programa = () => ({
+  titulo: "Quem sou eu?", emoji: "🕵️", modo: "jogos",
+  partes: [{
+    nome: "Jogo: Quem sou eu?",
+    jogo: {
+      tipo: "Quem sou eu? (personagens bíblicos)", idTipo: "quem_sou_eu", comoJogar: "Descubra o personagem.",
+      rodadas: [
+        { pergunta: "Dica 1: Fui rei.\nDica 2: Venci um gigante.\nDica 3: Escrevi salmos.", resposta: "Davi", referencia: "1 Samuel 17:50" },
+        { pergunta: "Dica 1: Construí uma arca.\nDica 2: Sobrevivi ao Dilúvio.", resposta: "Noé", referencia: "Gênesis 6:14" }
+      ],
+      itens: []
+    }
+  }]
+});
+const pedir = (corpo) => L.atende(corpo, true);
+const criarPartida = () => {
+  const c = pedir({ acao: "criar", programa: { ...programa(), solo: true } });
+  assert.ok(c && c.ok, "criou");
+  const { sessao, chave } = c.data;
+  const e = pedir({ acao: "entrar", sessao, chave });
+  assert.ok(e.ok && e.data.dirigente && e.data.participanteId);
+  return { sessao, chave, pid: e.data.participanteId, entrada: e.data };
+};
+
+teste("só a partida sozinho do Quem sou eu? nasce aqui; com internet o pedido segue para o servidor", () => {
+  assert.equal(L.atende({ acao: "criar", programa: { ...programa(), solo: true } }, false), null, "com internet: servidor");
+  assert.equal(L.atende({ acao: "criar", programa: programa() }, true), null, "em grupo precisa de internet");
+  const outro = programa(); outro.partes[0].jogo.idTipo = "verdadeiro_falso"; outro.partes[0].jogo.tipo = "Verdadeiro ou falso";
+  assert.equal(L.atende({ acao: "criar", programa: { ...outro, solo: true } }, true), null, "outros jogos precisam de internet");
+  assert.equal(L.disponivelOffline(programa().partes[0].jogo), true);
+  assert.equal(L.disponivelOffline(outro.partes[0].jogo), false);
+});
+
+teste("a tela recebe a programação sem as respostas, com a 1ª dica já dada e a parte liberada", () => {
+  const { entrada } = criarPartida();
+  assert.equal(JSON.stringify(entrada.programa).includes("Davi"), false, "a resposta não vai para a tela");
+  assert.equal(JSON.stringify(entrada.programa).includes("1 Samuel"), false);
+  assert.equal(entrada.programa.solo, true);
+  assert.equal(entrada.nome, "Jogador");
+  igual(entrada.estado.liberadas, [0]);
+  assert.equal(entrada.estado.dicas[0][0], 1);
+  assert.equal(entrada.estado.dicas[0][1], 1);
+});
+
+teste("dica: cada pedido dá a próxima, até o total que a pergunta tem", () => {
+  const { sessao, chave } = criarPartida();
+  let r = pedir({ acao: "dica", sessao, chave, parte: 0, rodada: 0 });
+  assert.equal(r.data.estado.dicas[0][0], 2);
+  r = pedir({ acao: "dica", sessao, chave, parte: 0, rodada: 0 });
+  r = pedir({ acao: "dica", sessao, chave, parte: 0, rodada: 0 });
+  assert.equal(r.data.estado.dicas[0][0], 3, "não passa de 3");
+});
+
+teste("resposta errada fica nas erradas e a questão continua aberta; a certa pontua (3 dicas − 2 dadas + 1 − 1 erro) e revela com a referência", () => {
+  const { sessao, chave, pid } = criarPartida();
+  pedir({ acao: "dica", sessao, chave, parte: 0, rodada: 0 }); // 2 dicas
+  let r = pedir({ acao: "responder", sessao, participanteId: pid, parte: 0, rodada: 0, texto: "Golias" });
+  assert.equal(r.data.estado.erradas[0][0].length, 1);
+  assert.equal(r.data.estado.reveladas[0], undefined, "continua escondida");
+  r = pedir({ acao: "responder", sessao, participanteId: pid, parte: 0, rodada: 0, texto: "  o DAVI! " });
+  assert.equal(r.data.estado.reveladas[0][0], "Davi");
+  assert.equal(r.data.estado.acertos[0][0].pts, 1, "3 − 2 + 1 = 2, menos 1 erro = 1");
+  assert.equal(r.data.estado.referenciasReveladas[0][0], "1 Samuel 17:50");
+  const de = pedir({ acao: "responder", sessao, participanteId: pid, parte: 0, rodada: 0, texto: "Davi" });
+  assert.equal(de.status, 409, "já respondida");
+});
+
+teste("Não sei (ninguém acertou) revela sem pontos; reiniciar a rodada e jogar novamente voltam ao começo", () => {
+  const { sessao, chave } = criarPartida();
+  let r = pedir({ acao: "pontuar", sessao, chave, parte: 0, rodada: 1, ninguem: true });
+  igual(r.data.estado.acertos[0][1], { nome: "", pts: 0, ninguem: true });
+  assert.equal(r.data.estado.reveladas[0][1], "Noé");
+  r = pedir({ acao: "reiniciar", sessao, chave, parte: 0, rodada: 1 });
+  assert.equal(r.data.estado.reveladas[0][1], undefined);
+  assert.equal(r.data.estado.dicas[0][1], 1, "reabre com a 1ª dica");
+  pedir({ acao: "pontuar", sessao, chave, parte: 0, rodada: 0, ninguem: true });
+  pedir({ acao: "pontuar", sessao, chave, parte: 0, rodada: 1, ninguem: true });
+  r = pedir({ acao: "reiniciar", sessao, chave, parte: 0, rodada: "tudo" });
+  igual(r.data.estado.reveladas, {}, "tudo de novo");
+  assert.equal(r.data.estado.dicas[0][0], 1);
+});
+
+teste("espiar (Ver só para mim) mostra a resposta sem revelar e tira a pessoa da questão", () => {
+  const { sessao, chave, pid } = criarPartida();
+  const r = pedir({ acao: "espiar", sessao, chave, parte: 0, rodada: 0, participanteId: pid });
+  assert.equal(r.data.resposta, "Davi");
+  assert.equal(r.data.referencia, "1 Samuel 17:50");
+  igual(r.data.estado.espiaram[0][0], ["Jogador"]);
+  assert.equal(r.data.estado.reveladas[0], undefined);
+});
+
+teste("estado: sem mudança só devolve a versão; sem a chave não se administra; encerrar apaga a partida", () => {
+  const { sessao, chave, entrada } = criarPartida();
+  const semMudanca = pedir({ acao: "estado", sessao, chave, versao: entrada.versao });
+  igual(Object.keys(semMudanca.data).sort(), ["agora", "versao"]);
+  pedir({ acao: "dica", sessao, chave, parte: 0, rodada: 0 });
+  const muda = pedir({ acao: "estado", sessao, chave, versao: entrada.versao });
+  assert.ok(muda.data.estado, "mudou: vem o estado");
+  assert.equal(pedir({ acao: "dica", sessao, chave: "x".repeat(40), parte: 0, rodada: 0 }).status, 403);
+  assert.equal(L.ehLocal(sessao), true);
+  assert.equal(pedir({ acao: "encerrar", sessao, chave }).ok, true);
+  assert.equal(L.ehLocal(sessao), false);
+  assert.equal(pedir({ acao: "estado", sessao, chave }), null, "sessão que não é daqui: o app pergunta ao servidor");
+});
+
+teste("o que depende de internet responde com um aviso claro", () => {
+  const { sessao, chave } = criarPartida();
+  const r = pedir({ acao: "novo-jogo", sessao, chave });
+  assert.equal(r.ok, false);
+  assert.match(r.erro, /internet/);
+});
+
+console.log(`\n${n} de ${n} testes passaram.`);

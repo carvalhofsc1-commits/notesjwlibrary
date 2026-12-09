@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.17'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.18'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -30847,7 +30847,19 @@ function saveTemplatesToStorage() {
     const FAMILIA_SESSAO_LINK = 'https://www.notestyle.com.br/#participar=';
     const FAMILIA_SESSAO_VALIDADE_MS = 48 * 60 * 60 * 1000;
 
+    // 6.16.18: a partida sozinho do "Quem sou eu?" também roda sem internet (jogo-local.js): sem conexão, ou com o servidor fora do ar, ela nasce no
+    // aparelho e todos os pedidos dela são atendidos lá. Com internet, o servidor continua atendendo (voz, apelar para a IA, novas perguntas).
     async function familiaSessaoPedir(corpo) {
+      const local = window.JogoLocal && window.JogoLocal.atende(corpo, !navigator.onLine);
+      if (local) return local;
+      const r = await familiaSessaoPedirNaRede(corpo);
+      if (r.status === 0 && window.JogoLocal) {
+        const aqui = window.JogoLocal.atende(corpo, true);
+        if (aqui) return aqui;
+      }
+      return r;
+    }
+    async function familiaSessaoPedirNaRede(corpo) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 20000);
       const admin = senhaAdminSalva();
@@ -30899,6 +30911,7 @@ function saveTemplatesToStorage() {
     function familiaSoloEncerrar(cod, chave) {
       familiaSoloEsquecer(cod);
       if (!cod || !chave) return;
+      if (window.JogoLocal && window.JogoLocal.ehLocal(cod)) { window.JogoLocal.atende({ acao: 'encerrar', sessao: cod, chave }, true); return; } // partida do aparelho: nada no servidor
       const corpo = { acao: 'encerrar', sessao: cod, chave };
       const admin = senhaAdminSalva();
       if (admin) corpo.codigoAdmin = admin;
@@ -34741,6 +34754,10 @@ function saveTemplatesToStorage() {
         const n = jogosRodadas(item);
         const sessao = sessoes.find(s => s.progId === 'jogo:' + item.id);
         meta.textContent = 'Preparado em ' + jogosQuando(item.em) + (n ? ' · ' + n + (n === 1 ? ' rodada' : ' rodadas') : '') + (item.nivel ? ' · Nível ' + jogosNivelNome(item.nivel).toLowerCase() : '') + (sessao ? ' · 🔗 código ' + sessao.cod : '');
+        const offline = document.createElement('p'); // 6.16.18: o que roda sem internet
+        offline.className = 'jogos-salvo-offline';
+        offline.textContent = '📴 Disponível offline (partida sozinho)';
+        offline.hidden = !(window.JogoLocal && window.JogoLocal.disponivelOffline(item.op.partes[0] && item.op.partes[0].jogo));
         const andamento = document.createElement('p');
         andamento.className = 'jogos-salvo-andamento';
         const jogadas = Math.min(n, Array.isArray(item.jogadas) ? item.jogadas.length : 0);
@@ -34770,7 +34787,7 @@ function saveTemplatesToStorage() {
           jogosSalvosPintar();
         });
         acoes.append(abrir, apagar);
-        art.append(nome, meta, andamento, acoes);
+        art.append(nome, meta, andamento, offline, acoes);
         return art;
       }));
     }

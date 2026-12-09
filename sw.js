@@ -33,6 +33,7 @@ const PRECACHE = [
   'sincronia.js',
   'ia-local.js',
   'ia-local-worker.js',
+  'jogo-local.js',
   'exportar-pagina.js',
   'barra-topo.js',
   'defaults.json',
