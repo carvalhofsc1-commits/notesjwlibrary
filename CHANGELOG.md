@@ -2,6 +2,12 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.17
+
+- **Jogos, ordem dos acontecimentos:** o item que está sendo movido (o último em que se tocou ou cuja seta se usou) fica realçado em laranja.
+- **Jogos, preparar:** tema e instrução para a IA ficam num card fino, recolhido por padrão, "✍️ Instruções adicionais para o jogo".
+- **Gemini 4 Carbon:** mais tempo para preparar o jogo (até 400 s por chamada e 450 s no total; antes dava "tempo esgotado" aos 170 s). O app passou a esperar até 480 s.
+
 ## 6.16.16
 
 - **Jogos:** na resposta revelada, o nome ou a palavra-chave aparece grande e em destaque; a explicação, a referência e quem pontuou ficam abaixo.

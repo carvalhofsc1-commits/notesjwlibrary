@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.16'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.17'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -15828,7 +15828,7 @@ function saveTemplatesToStorage() {
     }
     // Espera máxima por uma resposta da IA: os modelos mais potentes (escolhidos na tela de prompts) podem levar alguns
     // minutos; o servidor desiste antes disso (a função da Vercel vai até 300 s).
-    const IA_ESPERA_MS = 290000;
+    const IA_ESPERA_MS = 480000; // 6.16.17: era 290 s; o Gemini 4 Carbon precisa de mais (o servidor limita cada modelo; o Cloud Run aceita até 600 s)
     const AI_OPTIONS_KEY = 'jwLibraryNoteAplicarAiOptionsV1';
     // Limites de tamanho do texto enviado à IA: valem estes até o servidor informar os configurados pelo administrador.
     // O mesmo cálculo do servidor (limiteDoTextoLongo): até 5 vezes o limite recomendado, no máximo 30000 caracteres e 500 linhas.
@@ -33377,6 +33377,7 @@ function saveTemplatesToStorage() {
             const de = lista.indexOf(txt), para = de + sinal;
             if (para < 0 || para >= lista.length) return;
             [lista[de], lista[para]] = [lista[para], lista[de]];
+            o.memoria.movendo = txt; // 6.16.17: o item que está sendo movido fica realçado
             participarJogoPintar(parteIdx, false);
             const volta = b.disabled ? li.querySelector('button:not(:disabled)') : b;
             if (volta) volta.focus({ preventScroll: true });
@@ -33386,6 +33387,11 @@ function saveTemplatesToStorage() {
         };
         const sobe = seta(-1, '▲', 'Subir'), desce = seta(1, '▼', 'Descer');
         li.append(n, criar('span', 'fam-ordem-texto', txt), sobe, desce);
+        li.addEventListener('click', ev => { // tocar no item o seleciona: as setas dele movem só ele, e ele fica realçado
+          if (ev.target.closest('button')) return;
+          o.memoria.movendo = o.memoria.movendo === txt ? null : txt;
+          participarJogoPintar(parteIdx, false);
+        });
         return [txt, { li, num: n, sobe, desce }];
       }));
       o.aviso = criar('p', 'fam-ordem-aviso');
@@ -33452,6 +33458,7 @@ function saveTemplatesToStorage() {
         l.desce.disabled = n === lista.length - 1;
         // roxo: estava no lugar certo na última conferência (sozinho) e continua ali
         l.li.classList.toggle('certo', Boolean(ultima && (ultima.certos || []).includes(n) && (ultima.ordem || [])[n] === txt));
+        l.li.classList.toggle('movendo', Boolean(podeMexer && o.memoria.movendo === txt));
       });
       const igual = Boolean(ultima && JSON.stringify(ultima.ordem) === JSON.stringify(o.memoria.arrumacao));
       o.acoes.hidden = fim || !podeMexer;
@@ -34443,7 +34450,16 @@ function saveTemplatesToStorage() {
       aviso.setAttribute('role', 'status');
       aviso.hidden = true;
       ir.addEventListener('click', () => jogosPreparar(j, tema.value, instr.value, nivelEscolhido(), ir, aviso));
-      p.replaceChildren(rotTema, tema, rotInstr, instr, rotNivel, niveis, acoes, aviso); // 6.13.61: sem o nome do jogo de novo (já está no título do card)
+      // 6.16.17: tema e instrução para a IA num card fino, recolhido por padrão (o nível e o botão ficam à vista)
+      const extras = document.createElement('details');
+      extras.className = 'jogos-instrucoes';
+      const extrasTitulo = document.createElement('summary');
+      extrasTitulo.textContent = '✍️ Instruções adicionais para o jogo';
+      const extrasCorpo = document.createElement('div');
+      extrasCorpo.className = 'jogos-instrucoes-corpo';
+      extrasCorpo.append(rotTema, tema, rotInstr, instr);
+      extras.append(extrasTitulo, extrasCorpo);
+      p.replaceChildren(extras, rotNivel, niveis, acoes, aviso); // 6.13.61: sem o nome do jogo de novo (já está no título do card)
       botao.after(p);
       p.hidden = false;
       jogosFiltro = j.nome; // os "Jogos preparados" mostram só os deste jogo

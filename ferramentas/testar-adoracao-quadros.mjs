@@ -1666,7 +1666,7 @@ teste("6.12.79 (3): Princípio sem entradas do índice não chama a IA (503) e t
 });
 
 teste("6.12.79 (4): prazo total do quadro (270 s): cada chamada com o tempo que sobra e, sem tempo, nada de refazer, trocar o tipo ou conferir", () => {
-  assert.match(servidorJs, /const PRAZO_TOTAL_MS = 270_000;/);
+  assert.match(servidorJs, /const PRAZO_TOTAL_MS = ehCarbon\(P\) \? 450_000 : 270_000;/);
   assert.match(servidorJs, /const PRAZO_MINIMO_MS = 40_000;/);
   assert.match(servidorJs, /const restante = \(\) => PRAZO_TOTAL_MS - \(Date\.now\(\) - inicio\);/);
   assert.match(servidorJs, /const clienteComPrazo = \(\) => criarClienteIa\(\{ maxRetries: 0, timeout: Math\.max\(10_000, Math\.min\(tempoIa\(P, 120_000\), restante\(\) - 5_000\)\) \}, P\.ia\.provedorTarefa\);/);

@@ -272,7 +272,9 @@ async function chamarIa(client, P, params, { schema = null, semPensar = false, t
 const TEMPO_ESBOCO_MS = 275_000;
 // No Gemini o raciocínio consome maxOutputTokens junto com a saída; 40 mil dá folga para pensar e devolver o JSON completo (a API direta da Anthropic limita a 21 mil sem streaming).
 const tetoTokensEsboco = () => (provedorAtual() === "gemini" ? 40000 : 21000);
-const tempoIa = (P, base) => (/haiku|flash/.test(P.ia.modelo) ? base : Math.min(170_000, base * 2));
+// 6.16.17: o Gemini 4 Carbon (o mais potente) demora bem mais: tempo esgotado aos 170 s nos jogos; ele ganha até 400 s por chamada.
+const ehCarbon = (P) => /carbon/i.test(P.ia.modelo);
+const tempoIa = (P, base) => (/haiku|flash/.test(P.ia.modelo) ? base : ehCarbon(P) ? Math.min(400_000, base * 3) : Math.min(170_000, base * 2));
 // Os textos dos prompts moram em _prompts.mjs (o administrador edita o tom e as regras pelo app).
 // Os limites de tamanho e de quantidade (textos, destaques, respostas, pedidos por hora...) são configuráveis pelo
 // administrador e chegam por P.limites (ver LIMITES em _prompts.mjs).
@@ -4248,7 +4250,7 @@ async function gerarQuadroFamilia(res, body, P) {
     // 6.12.79: prazo total do quadro (o app espera IA_ESPERA_MS = 290 s). Cada chamada leva o tempo que sobra (até 120 s) e, com menos de
     // PRAZO_MINIMO_MS, o refazer, a troca do tipo do jogo e a conferência com a Bíblia ficam de fora: o quadro sai como está, com aviso, em vez de
     // o app desistir enquanto o servidor ainda gasta IA.
-    const PRAZO_TOTAL_MS = 270_000;
+    const PRAZO_TOTAL_MS = ehCarbon(P) ? 450_000 : 270_000; // 6.16.17: o Carbon ganha mais prazo (o app espera IA_ESPERA_MS = 480 s; o Cloud Run, 600 s)
     const PRAZO_MINIMO_MS = 40_000;
     const restante = () => PRAZO_TOTAL_MS - (Date.now() - inicio);
     const comTempo = () => restante() >= PRAZO_MINIMO_MS;
