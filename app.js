@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.23'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.24'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -16240,11 +16240,14 @@ function saveTemplatesToStorage() {
       textoDiario: {
         alvo: '#tdDetalhe .td-acoes',
         exemplo: 'Ex.: aplique à criação dos filhos, ou faça comentários mais curtos.',
-        dica: 'Opcional. Escreva antes de gerar os comentários. Vale mais que o prompt padrão em “Gerar comentários adicionais” e em “Gerar outros”.',
-        // 6.16.23: o padrão são comentários de aplicação prática; marcando, saem 4 comentários só explicativos (ampliação do entendimento e como se cumpre hoje).
-        opcoesTitulo: 'Tipo de comentário',
-        opcoesDica: 'Sem marcar: comentários de aplicação prática (o padrão). Marcando: 4 comentários apenas explicativos, sem aplicação pessoal.',
-        opcoes: [{ id: 'explicativo', texto: '📖 Comentários apenas explicativos (explicam os pontos do texto e mostram como se cumprem hoje, com dados quando houver)', padrao: false }]
+        dica: '',
+        // 6.16.23/24: duas opções simples e exclusivas: aplicativos (padrão) ou explicativos (4 comentários que explicam os pontos e mostram como se cumprem hoje).
+        opcoesTitulo: '',
+        exclusivas: true,
+        opcoes: [
+          { id: 'aplicativo', texto: '🛠️ Aplicativos', padrao: true },
+          { id: 'explicativo', texto: '📖 Explicativos', padrao: false }
+        ]
       },
       // Refino da resposta/esboço: fica logo acima dos botões "Outra resposta" e "Melhorar esta resposta".
       refino: {
@@ -16255,7 +16258,7 @@ function saveTemplatesToStorage() {
       }
     };
 
-    function iaExtraCriar(chave, { botao, alvo: alvoParam, antes, exemplo, somente, linha, dica: textoDica, opcoes, opcoesDica, opcoesTitulo }) {
+    function iaExtraCriar(chave, { botao, alvo: alvoParam, antes, exemplo, somente, linha, dica: textoDica, opcoes, opcoesDica, opcoesTitulo, exclusivas }) {
       const alvo = alvoParam
         ? (typeof alvoParam === 'function' ? alvoParam() : typeof alvoParam === 'string' ? document.querySelector(alvoParam) : alvoParam)
         : document.getElementById(botao);
@@ -16355,10 +16358,15 @@ function saveTemplatesToStorage() {
             }
           } catch (e) { /* sem armazenamento */ }
         }
-        const marcadas = salvas || opcoes.filter(o => o.padrao).map(o => o.id);
+        let marcadas = salvas || opcoes.filter(o => o.padrao).map(o => o.id);
+        if (exclusivas) { // uma só marcada, sempre: sem marca salva (ou com mais de uma) vale a padrão
+          const uma = opcoes.map(o => o.id).filter(id => marcadas.includes(id));
+          marcadas = uma.length === 1 ? uma : [(opcoes.find(o => o.padrao) || opcoes[0]).id];
+        }
         const titulo = document.createElement('p');
         titulo.className = 'dirigente-secoes-titulo ia-extra-opcoes-titulo';
         titulo.textContent = opcoesTitulo || 'Opções padrão para a IA';
+        titulo.hidden = opcoesTitulo === '';
         const lista = document.createElement('div');
         lista.className = 'ai-sources ia-extra-opcoes';
         opcoes.forEach(o => {
@@ -16371,6 +16379,9 @@ function saveTemplatesToStorage() {
           marca.dataset.opcao = o.id;
           marca.checked = marcadas.includes(o.id);
           marca.addEventListener('change', () => {
+            if (exclusivas) { // como botões de escolha: marcar uma desmarca a outra, e nunca fica sem nenhuma
+              lista.querySelectorAll('input').forEach(i => { i.checked = i === marca; });
+            }
             const ids = [...lista.querySelectorAll('input:checked')].map(i => i.dataset.opcao);
             try { localStorage.setItem(chaveSalva, JSON.stringify(ids)); } catch (e) { /* sem armazenamento */ }
           });
@@ -24999,7 +25010,7 @@ function saveTemplatesToStorage() {
       setAiLoading(true, outros ? td.iaOutrosBtn : td.gerarBtn);
       td.iaStatus.textContent = '';
       try {
-        const explicativo = document.getElementById('iaExtraOpc_textoDiario_explicativo'); // 6.16.23: "Tipo de comentário" em Instruções adicionais
+        const explicativo = document.getElementById('iaExtraOpc_textoDiario_explicativo'); // 6.16.23: Aplicativos / Explicativos em Instruções adicionais
         const result = await postStudy({ tarefa: 'texto-diario-comentarios', codigo: codigoAcessoSalvo(), data, anteriores, ajuste: iaExtra('textoDiario'), modo: explicativo && explicativo.checked ? 'explicativo' : 'aplicacao' }, IA_ESPERA_MS);
         const lista = result.ok && Array.isArray(result.data.comentarios) ? result.data.comentarios : [];
         if (!lista.length) {

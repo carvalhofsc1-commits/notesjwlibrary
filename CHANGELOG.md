@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.24
+
+- **Texto diário, comentários adicionais:** as instruções adicionais ficaram mais limpas: sem os textos explicativos, só duas opções simples, **Aplicativos** (marcada por padrão) e **Explicativos**. Marcar uma desmarca a outra.
+
 ## 6.16.23
 
 - **Texto diário, comentários adicionais:** nova modalidade **apenas explicativos**. Em "✍️ Instruções adicionais para a IA" há agora "Tipo de comentário" com a opção "📖 Comentários apenas explicativos". Marcada, a IA faz 4 comentários que explicam os pontos principais do texto, ampliam o entendimento e mostram como isso se cumpre hoje, com dados quando ela os conhece com segurança (sem inventar números) e sem aplicação pessoal. Desmarcada (o padrão), continuam os comentários de aplicação prática.
