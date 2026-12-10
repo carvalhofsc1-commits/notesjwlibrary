@@ -947,6 +947,17 @@
       margin-top: 8px;
     }
 
+    /* 6.16.25: opções exclusivas (Aplicativos / Explicativos): na mesma linha, cada uma com metade da largura. */
+    .ai-sources.ia-extra-opcoes-linha {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .ai-sources.ia-extra-opcoes-linha .ai-check {
+      gap: 6px;
+      padding: 5px 8px;
+      font-size: .9rem;
+    }
+
     /* O marcador herdava o preenchimento e a borda dos campos de texto (11 px), o que o deixava enorme e o texto
        desalinhado no alto da caixa. Aqui o marcador tem tamanho próprio e o texto fica centralizado nele. */
     .ai-sources .ai-check {

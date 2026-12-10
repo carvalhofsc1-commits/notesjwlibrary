@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.25
+
+- **Texto diário:** as opções **Aplicativos** e **Explicativos** ficam na mesma linha, cada uma com metade da largura.
+
 ## 6.16.24
 
 - **Texto diário, comentários adicionais:** as instruções adicionais ficaram mais limpas: sem os textos explicativos, só duas opções simples, **Aplicativos** (marcada por padrão) e **Explicativos**. Marcar uma desmarca a outra.
