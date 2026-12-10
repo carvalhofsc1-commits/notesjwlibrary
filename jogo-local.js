@@ -49,8 +49,19 @@
   // Só os jogos de dicas ("Quem sou eu?" e "Perfil bíblico") rodam aqui.
   function jogoElegivel(jogo) {
     if (!jogo) return false;
-    if (['quem_sou_eu', 'perfil_biblico', 'verdadeiro_falso', 'complete_versiculo'].includes(jogo.idTipo)) return !(jogo.rodadas || []).some(r => r && r.itens);
-    return /^(quem sou|perfil|verdadeiro|complete)/.test(normalizar(jogo.tipo || jogo.nome || '')) && !(jogo.rodadas || []).some(r => r && r.itens);
+    const nomeNorm = normalizar(jogo.tipo || jogo.nome || '');
+    const id = jogo.idTipo || (/^quem disse/.test(nomeNorm) ? 'quem_disse' : /^abrevia/.test(nomeNorm) ? 'abreviacoes' : /^ordem/.test(nomeNorm) ? 'ordem_data' : '');
+    if (id === 'ordem_data') return tabelasDaOrdem(jogo).length > 0; // as tabelas (rodadas) com os acontecimentos
+    if (['quem_sou_eu', 'perfil_biblico', 'verdadeiro_falso', 'complete_versiculo', 'quem_disse', 'abreviacoes'].includes(id)) return !(jogo.rodadas || []).some(r => r && r.itens);
+    return /^(quem sou|perfil|verdadeiro|complete|quem disse|abrevia)/.test(normalizar(jogo.tipo || jogo.nome || '')) && !(jogo.rodadas || []).some(r => r && r.itens);
+  }
+  // "Ordem e data": as tabelas { itens, ordem } (o mesmo critério do servidor); sem j.tabelas, a ordem única do jogo (j.itens + j.ordem).
+  function tabelasDaOrdem(j) {
+    const eventos = v => (Array.isArray(v) ? v : []).filter(o => o && typeof o === 'object' && texto(o.evento, 300)).slice(0, 12).map(o => ({ data: texto(o.data, 40), evento: texto(o.evento, 300) }));
+    const brutas = Array.isArray(j.tabelas) && j.tabelas.length ? j.tabelas : [{ itens: j.itens, ordem: j.ordem }];
+    return brutas.slice(0, 5)
+      .map(t => ({ itens: (Array.isArray(t && t.itens) ? t.itens : []).map(x => texto(x, 600)).filter(Boolean).slice(0, 12), ordem: eventos(t && t.ordem) }))
+      .filter(t => t.ordem.length >= 2 && t.itens.length === t.ordem.length);
   }
   function programaElegivel(op) {
     const partes = op && Array.isArray(op.partes) ? op.partes : [];
@@ -130,8 +141,18 @@
     if (!programaElegivel(op)) return null;
     const respostas = {};
     const referencias = {};
+    const ordens = {};
     const programa = JSON.parse(JSON.stringify(op));
     programa.partes.forEach((p, i) => {
+      const tabelas = p.jogo && p.jogo.idTipo === 'ordem_data' ? tabelasDaOrdem(p.jogo) : [];
+      if (tabelas.length) { // "Ordem e data": cada tabela é uma rodada; a ordem certa (com as datas) fica só aqui dentro
+        ordens[i] = tabelas.map(t => t.ordem);
+        respostas[i] = tabelas.map(() => 'ordem');
+        p.jogo.rodadas = tabelas.map((t, k) => ({ pergunta: 'Ordem ' + (k + 1), itens: t.itens }));
+        p.jogo.itens = [];
+        delete p.jogo.tabelas; delete p.jogo.ordem;
+        return;
+      }
       const rodadas = (p.jogo && Array.isArray(p.jogo.rodadas) ? p.jogo.rodadas : []).filter(r => r && texto(r.pergunta, 1800));
       respostas[i] = rodadas.map(r => texto(r.resposta, 600));
       if (rodadas.some(r => r.referencia)) referencias[i] = rodadas.map(r => texto(r.referencia, 120));
@@ -146,7 +167,7 @@
     const chave = gerarTexto(40);
     const estado = { versao: 1, liberadas: [0], atual: 0, reveladas: {}, sorteio: null, cronometro: null, atualizadoEm: Date.now() };
     abrirComPrimeiraDica(estado, programa);
-    sessoes.set(cod, { programa, respostas, referencias, chave, participante: null, estado });
+    sessoes.set(cod, { programa, respostas, referencias, ordens, chave, participante: null, estado });
     return ok({ sessao: cod, chave });
   }
 
@@ -227,8 +248,46 @@
       });
     }
 
+    // "Ordem e data": quem joga sozinho arruma a ordem e confere; pode tentar de novo (1 ponto por acontecimento, menos 1 por conferência errada).
+    const revelarOrdem = (ed, certa) => {
+      ed.ordensReveladas = Object.assign({}, ed.ordensReveladas);
+      ed.ordensReveladas[parte] = Object.assign({}, ed.ordensReveladas[parte], { [rodada]: certa });
+      ed.reveladas = Object.assign({}, ed.reveladas);
+      ed.reveladas[parte] = Object.assign({}, ed.reveladas[parte], { [rodada]: 'ordem' });
+    };
+    const ordemCerta = () => ((s.ordens[parte] || [])[rodada]);
+    if (acao === 'enviar-ordem') {
+      if (!s.participante || corpo.participanteId !== s.participante.id) return falha(403, 'Entre com o seu nome para enviar a sua ordem.');
+      const certa = ordemCerta();
+      if (!parteValida || !Number.isInteger(rodada) || !Array.isArray(certa)) return falha(400, 'Rodada inválida.');
+      if (((e.reveladas || {})[parte] || {})[rodada]) return falha(409, 'A ordem desta rodada já foi revelada.');
+      const tentativa = (Array.isArray(corpo.ordem) ? corpo.ordem : []).slice(0, 12).map(t => texto(t, 600));
+      if (tentativa.length !== certa.length) return falha(400, 'Mande todos os acontecimentos, na sua ordem.');
+      const chave = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 280);
+      const certos = tentativa.map((t, i) => (chave(t) === chave(certa[i].evento) ? i : -1)).filter(i => i >= 0);
+      const acertou = certos.length === certa.length;
+      const feitas = ((e.erradas || {})[parte] || {})[rodada] || [];
+      if (feitas.length && JSON.stringify(feitas[feitas.length - 1].ordem) === JSON.stringify(tentativa)) return falha(409, 'Mude a ordem antes de conferir de novo.');
+      return gravar(s, ed => {
+        if (acertou) {
+          ed.acertos = Object.assign({}, ed.acertos);
+          ed.acertos[parte] = Object.assign({}, ed.acertos[parte], { [rodada]: { nome: s.participante.nome, pts: Math.max(0, certa.length - feitas.length) } });
+          revelarOrdem(ed, certa);
+        } else {
+          ed.erradas = Object.assign({}, ed.erradas);
+          ed.erradas[parte] = Object.assign({}, ed.erradas[parte], { [rodada]: [...feitas, { nome: s.participante.nome, ordem: tentativa, certos }].slice(-20) });
+        }
+      });
+    }
+
     // ---- Daqui em diante, só quem administra (quem joga sozinho é o administrador) ----
     if (!dirigente) return falha(403, 'Só quem administra o jogo pode fazer isso.');
+
+    if (acao === 'revelar-ordem') {
+      const certa = ordemCerta();
+      if (!parteValida || !Array.isArray(certa)) return falha(400, 'Esta rodada não tem ordem para revelar.');
+      return gravar(s, ed => revelarOrdem(ed, certa));
+    }
 
     if (acao === 'voltar-inicio') return gravar(s, ed => { ed.liberadas = []; ed.atual = null; });
     if (acao === 'liberar' || acao === 'bloquear') {
@@ -244,6 +303,7 @@
     if (acao === 'revelar') {
       const respostas = s.respostas[parte] || [];
       if (!parteValida) return falha(400, 'Parte inválida.');
+      if (s.ordens[parte]) return falha(400, 'Rodada inválida.'); // na ordem, quem revela é "revelar-ordem"
       if (!Number.isInteger(rodada) || rodada < 0 || rodada >= respostas.length) return falha(400, 'Rodada inválida.');
       return gravar(s, ed => {
         ed.reveladas = Object.assign({}, ed.reveladas);
@@ -317,7 +377,7 @@
       const respostas = s.respostas[parte] || [];
       const ninguem = corpo.ninguem === true;
       const nome = ninguem ? '' : texto(corpo.nome, 40).replace(/\s+/g, ' ');
-      if (!parteValida || !Number.isInteger(rodada) || !r || rodada >= respostas.length) return falha(400, 'Rodada inválida.');
+      if (!parteValida || !Number.isInteger(rodada) || !r || rodada >= respostas.length || s.ordens[parte]) return falha(400, 'Rodada inválida.');
       if (!nome && !ninguem) return falha(400, 'Escolha quem acertou.');
       const total = totalDicas(r);
       const dadas = Math.min(total, Number(((e.dicas || {})[parte] || {})[rodada]) || 0);

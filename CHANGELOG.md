@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.22
+
+- **Jogos sem internet:** os três jogos que faltavam também funcionam offline na partida sozinho: **Quem disse isso?**, **Abreviações bíblicas** e **Ordem e data** (conferir a ordem, tentar de novo com desconto de pontos e revelar a ordem certa com as datas). Agora todos os 7 jogos têm o aviso "📴 Disponível offline" no card.
+
 ## 6.16.21
 
 - **Jogos sem internet:** o **Verdadeiro ou falso** e o **Complete o versículo** também funcionam offline na partida sozinho (no Verdadeiro ou falso, errar revela a resposta, sem pontos; no Complete o versículo, errar deixa tentar de novo). O aviso "📴 Disponível offline" aparece nos cards desses jogos.

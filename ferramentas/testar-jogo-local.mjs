@@ -41,7 +41,7 @@ const criarPartida = () => {
 teste("só a partida sozinho do Quem sou eu? nasce aqui; com internet o pedido segue para o servidor", () => {
   assert.equal(L.atende({ acao: "criar", programa: { ...programa(), solo: true } }, false), null, "com internet: servidor");
   assert.equal(L.atende({ acao: "criar", programa: programa() }, true), null, "em grupo precisa de internet");
-  const outro = programa(); outro.partes[0].jogo.idTipo = "ordem_data"; outro.partes[0].jogo.tipo = "Ordem e data"; outro.partes[0].jogo.rodadas[0].itens = [{ evento: "a" }];
+  const outro = programa(); outro.partes[0].jogo.idTipo = "abreviacoes"; outro.partes[0].jogo.tipo = "Abreviações"; outro.partes[0].jogo.rodadas[0].itens = [{ evento: "a" }]; // rodada com itens (tabela) fora do Ordem: não vale
   assert.equal(L.atende({ acao: "criar", programa: { ...outro, solo: true } }, true), null, "outros jogos precisam de internet");
   assert.equal(L.disponivelOffline(programa().partes[0].jogo), true);
   assert.equal(L.disponivelOffline(outro.partes[0].jogo), false);
@@ -154,6 +154,36 @@ teste("Verdadeiro ou falso: errar revela a resposta sem pontos; acertar pontua. 
   assert.equal(r.data.estado.reveladas[0], undefined, "errou: continua aberta");
   r = pedir({ acao: "responder", sessao: cv.sessao, participanteId: cv.pid, parte: 0, rodada: 0, texto: "O Pastor" });
   assert.equal(r.data.estado.reveladas[0][0], "pastor");
+});
+
+teste("Ordem e data: conferir a ordem (tentativas descontam), revelar a ordem certa; Quem disse e Abreviações respondem por texto", () => {
+  const ordem = [{ data: "4026 AEC", evento: "Criação de Adão" }, { data: "2370 AEC", evento: "O Dilúvio" }, { data: "1513 AEC", evento: "Êxodo" }];
+  const prog = { titulo: "Ordem", emoji: "🕰️", modo: "jogos", solo: true, partes: [{ nome: "Jogo", jogo: { tipo: "Ordem e data", idTipo: "ordem_data", comoJogar: "x", rodadas: [], itens: [], tabelas: [{ itens: ["O Dilúvio", "Êxodo", "Criação de Adão"], ordem }] } }] };
+  assert.equal(L.disponivelOffline(prog.partes[0].jogo), true);
+  const c = pedir({ acao: "criar", programa: prog });
+  assert.ok(c && c.ok);
+  const { sessao, chave } = c.data;
+  const pid = pedir({ acao: "entrar", sessao, chave }).data.participanteId;
+  const e = pedir({ acao: "entrar", sessao, chave });
+  assert.equal(JSON.stringify(e.data.programa).includes("4026"), false, "as datas não vão para a tela");
+  assert.equal(e.data.programa.partes[0].jogo.rodadas[0].itens.length, 3);
+  let r = pedir({ acao: "enviar-ordem", sessao, participanteId: pid, parte: 0, rodada: 0, ordem: ["Êxodo", "O Dilúvio", "Criação de Adão"] });
+  assert.equal(r.data.estado.erradas[0][0].length, 1);
+  assert.equal(r.data.estado.reveladas[0], undefined);
+  assert.equal(pedir({ acao: "enviar-ordem", sessao, participanteId: pid, parte: 0, rodada: 0, ordem: ["Êxodo", "O Dilúvio", "Criação de Adão"] }).status, 409, "mesma ordem de novo");
+  r = pedir({ acao: "enviar-ordem", sessao, participanteId: pid, parte: 0, rodada: 0, ordem: ["Criação de Adão", "O Dilúvio", "Êxodo"] });
+  assert.equal(r.data.estado.acertos[0][0].pts, 2, "3 acontecimentos − 1 conferência errada");
+  assert.equal(r.data.estado.ordensReveladas[0][0][0].data, "4026 AEC");
+  const c2 = pedir({ acao: "criar", programa: prog });
+  r = pedir({ acao: "revelar-ordem", sessao: c2.data.sessao, chave: c2.data.chave, parte: 0, rodada: 0 });
+  assert.equal(r.data.estado.reveladas[0][0], "ordem");
+  const mk = (idTipo, tipo, rodadas) => ({ titulo: tipo, emoji: "🎲", modo: "jogos", solo: true, partes: [{ nome: "Jogo", jogo: { tipo, idTipo, comoJogar: "x", rodadas, itens: [] } }] });
+  const qd = pedir({ acao: "criar", programa: mk("quem_disse", "Quem disse isso?", [{ pergunta: "“Eis-me aqui! Envia-me.” Dica 1: Escolha entre: Isaías; Jeremias.", resposta: "Isaías, em Isaías 6:8" }]) });
+  const pq = pedir({ acao: "entrar", sessao: qd.data.sessao, chave: qd.data.chave }).data.participanteId;
+  assert.equal(pedir({ acao: "responder", sessao: qd.data.sessao, participanteId: pq, parte: 0, rodada: 0, texto: "isaías" }).data.estado.reveladas[0][0].startsWith("Isaías"), true);
+  const ab = pedir({ acao: "criar", programa: mk("abreviacoes", "Abreviações", [{ pergunta: "O que significa a sigla “Gên.”?", resposta: "Gênesis" }]) });
+  const pa = pedir({ acao: "entrar", sessao: ab.data.sessao, chave: ab.data.chave }).data.participanteId;
+  assert.equal(pedir({ acao: "responder", sessao: ab.data.sessao, participanteId: pa, parte: 0, rodada: 0, texto: "genesis" }).data.estado.reveladas[0][0], "Gênesis");
 });
 
 teste("o que depende de internet responde com um aviso claro", () => {
