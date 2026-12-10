@@ -38,13 +38,18 @@
       const quem = nucleo(r.split(',')[0]);
       return t === quem || t === nucleo(r);
     }
+    // No Perfil bíblico, num ano vale o número ("539", "539 a.C." = "539 AEC").
+    if (idTipo === 'perfil_biblico' && /^\d+(?:\s*(?:aec|ec))?$/.test(nucleo(r))) {
+      const num = nucleo(r).replace(/\D/g, '');
+      return t.replace(/\D/g, '') === num && !(/\b(?:ec|dc|d c)\b/.test(t) && /aec/.test(nucleo(r)));
+    }
     return t === nucleo(r);
   }
 
-  // Só os jogos de dicas do tipo "Quem sou eu?" rodam aqui.
+  // Só os jogos de dicas ("Quem sou eu?" e "Perfil bíblico") rodam aqui.
   function jogoElegivel(jogo) {
     if (!jogo) return false;
-    return jogo.idTipo === 'quem_sou_eu' || /^quem sou/.test(normalizar(jogo.tipo || jogo.nome || ''));
+    return ['quem_sou_eu', 'perfil_biblico'].includes(jogo.idTipo) || /^(quem sou|perfil)/.test(normalizar(jogo.tipo || jogo.nome || ''));
   }
   function programaElegivel(op) {
     const partes = op && Array.isArray(op.partes) ? op.partes : [];
@@ -64,6 +69,21 @@
         e.dicas = Object.assign({}, e.dicas);
         e.dicas[parte] = Object.assign({}, e.dicas[parte], { [rodada]: Math.max(1, Number((e.dicas[parte] || {})[rodada]) || 0) });
       });
+      if ((e.sorteioDicas || {})[parte]) sortearPrimeiraDica(e, programa, parte, so && so.rodada !== undefined ? so.rodada : null);
+    });
+  }
+  // Com as dicas sorteadas (Perfil bíblico), a dica com que a questão abre também é sorteada (só nas questões ainda no começo).
+  function sortearPrimeiraDica(e, programa, parte, soRodada) {
+    const jogo = programa.partes[parte] && programa.partes[parte].jogo;
+    ((jogo && jogo.rodadas) || []).forEach((r, rodada) => {
+      if (soRodada !== null && soRodada !== undefined && soRodada !== rodada) return;
+      const total = (String((r && r.pergunta) || '').match(/Dica\s*\d+\s*:/gi) || []).length;
+      if (!total || ((e.reveladas || {})[parte] || {})[rodada]) return;
+      if ((Number(((e.dicas || {})[parte] || {})[rodada]) || 0) > 1 || Array.isArray(((e.dicasOrdem || {})[parte] || {})[rodada])) return;
+      e.dicasOrdem = Object.assign({}, e.dicasOrdem);
+      e.dicasOrdem[parte] = Object.assign({}, e.dicasOrdem[parte], { [rodada]: [sorteio(total)] });
+      e.dicas = Object.assign({}, e.dicas);
+      e.dicas[parte] = Object.assign({}, e.dicas[parte], { [rodada]: 1 });
     });
   }
 
@@ -245,6 +265,39 @@
         const dadas = Number(mapa[rodada]) || 0;
         if (dadas >= total) return;
         ed.dicas[parte] = Object.assign({}, mapa, { [rodada]: dadas + 1 });
+        const ordem = ((ed.dicasOrdem || {})[parte] || {})[rodada]; // dicas já sorteadas: a próxima "em ordem" é a menor que ainda não saiu
+        if (Array.isArray(ordem)) {
+          let prox = 0;
+          while (ordem.includes(prox)) prox++;
+          ed.dicasOrdem = Object.assign({}, ed.dicasOrdem);
+          ed.dicasOrdem[parte] = Object.assign({}, ed.dicasOrdem[parte], { [rodada]: [...ordem, prox] });
+        }
+      });
+    }
+    if (acao === 'modo-dicas') { // só no Perfil bíblico: dicas sorteadas ou em ordem
+      if (!parteValida || (s.programa.partes[parte].jogo || {}).idTipo !== 'perfil_biblico') return falha(400, 'O sorteio de dicas vale só para o Perfil bíblico.');
+      return gravar(s, ed => {
+        ed.sorteioDicas = Object.assign({}, ed.sorteioDicas);
+        if (corpo.sorteio === true) { ed.sorteioDicas[parte] = true; sortearPrimeiraDica(ed, s.programa, parte, null); } else delete ed.sorteioDicas[parte];
+      });
+    }
+    if (acao === 'sortear-dica') {
+      const jogo = s.programa.partes[parte] && s.programa.partes[parte].jogo;
+      const r = jogo && (jogo.rodadas || [])[rodada];
+      if (!parteValida || !Number.isInteger(rodada) || !r) return falha(400, 'Rodada inválida.');
+      if (jogo.idTipo !== 'perfil_biblico') return falha(400, 'O sorteio de dicas vale só para o Perfil bíblico.');
+      if (((e.reveladas || {})[parte] || {})[rodada]) return falha(409, 'Esta questão já foi respondida.');
+      const total = totalDicas(r);
+      const dadas = Math.min(total, Number(((e.dicas || {})[parte] || {})[rodada]) || 0);
+      const jaSairam = ((e.dicasOrdem || {})[parte] || {})[rodada] || Array.from({ length: dadas }, (_, i) => i);
+      const faltam = Array.from({ length: total }, (_, i) => i).filter(i => !jaSairam.includes(i));
+      if (!faltam.length) return falha(400, 'Todas as dicas já saíram.');
+      const sorteada = faltam[sorteio(faltam.length)];
+      return gravar(s, ed => {
+        ed.dicasOrdem = Object.assign({}, ed.dicasOrdem);
+        ed.dicasOrdem[parte] = Object.assign({}, ed.dicasOrdem[parte], { [rodada]: [...jaSairam, sorteada] });
+        ed.dicas = Object.assign({}, ed.dicas);
+        ed.dicas[parte] = Object.assign({}, ed.dicas[parte], { [rodada]: jaSairam.length + 1 });
       });
     }
     if (acao === 'pontuar') {

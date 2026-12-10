@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.20
+
+- **Jogos sem internet:** o **Perfil bíblico** também funciona offline na partida sozinho (com anos, "539 a.C." e o sorteio de dicas). O aviso "📴 Disponível offline" aparece também nos cards desse jogo.
+
 ## 6.16.19
 
 - **iPhone:** ao digitar nos campos da tela Pesquisas (e nos campos que crescem da Adoração), o campo não some mais da tela. A medida da altura do campo puxava a rolagem da página; agora a rolagem é guardada e devolvida.

@@ -119,6 +119,26 @@ teste("estado: sem mudança só devolve a versão; sem a chave não se administr
   assert.equal(pedir({ acao: "estado", sessao, chave }), null, "sessão que não é daqui: o app pergunta ao servidor");
 });
 
+teste("Perfil bíblico: ano aceita o número e 'a.C.'; dicas sorteadas abrem com uma dica sorteada e seguem sem repetir", () => {
+  const prog = { titulo: "Perfil bíblico", emoji: "🧩", modo: "jogos", solo: true, partes: [{ nome: "Jogo: Perfil", jogo: { tipo: "Perfil bíblico (dicas de pessoas, lugares, coisas e anos)", idTipo: "perfil_biblico", comoJogar: "x", rodadas: [
+    { pergunta: "Dica 1: Ano.\nDica 2: Babilônia caiu.\nDica 3: Ciro.\nDica 4: Isaías.", resposta: "539 AEC" },
+    { pergunta: "Dica 1: Fui rei.\nDica 2: Gigante.", resposta: "Davi" }], itens: [] } }] };
+  const c = pedir({ acao: "criar", programa: prog });
+  assert.ok(c && c.ok, "Perfil nasce aqui");
+  const { sessao, chave } = c.data;
+  const e = pedir({ acao: "entrar", sessao, chave });
+  const pid = e.data.participanteId;
+  let r = pedir({ acao: "modo-dicas", sessao, chave, parte: 0, sorteio: true });
+  assert.equal(r.data.estado.sorteioDicas[0], true);
+  r = pedir({ acao: "sortear-dica", sessao, chave, parte: 0, rodada: 0 });
+  assert.equal(r.data.estado.dicas[0][0], 2);
+  const ordem = r.data.estado.dicasOrdem[0][0];
+  assert.equal(new Set(ordem).size, 2, "sem repetir");
+  r = pedir({ acao: "responder", sessao, participanteId: pid, parte: 0, rodada: 0, texto: "539 a.C." });
+  assert.equal(r.data.estado.reveladas[0][0], "539 AEC");
+  assert.equal(pedir({ acao: "responder", sessao, participanteId: pid, parte: 0, rodada: 1, texto: "davi" }).data.estado.reveladas[0][1], "Davi");
+});
+
 teste("o que depende de internet responde com um aviso claro", () => {
   const { sessao, chave } = criarPartida();
   const r = pedir({ acao: "novo-jogo", sessao, chave });
