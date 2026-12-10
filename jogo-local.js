@@ -49,7 +49,8 @@
   // Só os jogos de dicas ("Quem sou eu?" e "Perfil bíblico") rodam aqui.
   function jogoElegivel(jogo) {
     if (!jogo) return false;
-    return ['quem_sou_eu', 'perfil_biblico'].includes(jogo.idTipo) || /^(quem sou|perfil)/.test(normalizar(jogo.tipo || jogo.nome || ''));
+    if (['quem_sou_eu', 'perfil_biblico', 'verdadeiro_falso', 'complete_versiculo'].includes(jogo.idTipo)) return !(jogo.rodadas || []).some(r => r && r.itens);
+    return /^(quem sou|perfil|verdadeiro|complete)/.test(normalizar(jogo.tipo || jogo.nome || '')) && !(jogo.rodadas || []).some(r => r && r.itens);
   }
   function programaElegivel(op) {
     const partes = op && Array.isArray(op.partes) ? op.partes : [];
@@ -195,6 +196,17 @@
       const certa = String((s.respostas[parte] || [])[rodada] || '');
       const confere = Boolean(certa) && respostaConfere(textoResp, certa, (s.programa.partes[parte].jogo || {}).idTipo || '');
       const nome = s.participante.nome;
+      if ((((e.espiaram || {})[parte] || {})[rodada] || []).includes(nome)) return falha(403, 'Você viu a resposta desta questão (Ver só para mim) e não pode mais responder a ela.');
+      const idTipo = (s.programa.partes[parte].jogo || {}).idTipo;
+      if (idTipo === 'verdadeiro_falso' && certa && !confere) { // só duas respostas: errou, a resposta é revelada (sem pontos)
+        return gravar(s, ed => {
+          ed.erradas = Object.assign({}, ed.erradas);
+          ed.erradas[parte] = Object.assign({}, ed.erradas[parte], { [rodada]: [...(((ed.erradas[parte] || {})[rodada]) || []), { nome, texto: textoResp }].slice(-10) });
+          ed.reveladas = Object.assign({}, ed.reveladas);
+          ed.reveladas[parte] = Object.assign({}, ed.reveladas[parte], { [rodada]: certa });
+          revelarReferencia(ed);
+        });
+      }
       if (certa && !confere) { // sozinho não há quem julgue: errou, a resposta vai para a lista das erradas e a questão continua aberta
         return gravar(s, ed => {
           ed.erradas = Object.assign({}, ed.erradas);

@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.21
+
+- **Jogos sem internet:** o **Verdadeiro ou falso** e o **Complete o versículo** também funcionam offline na partida sozinho (no Verdadeiro ou falso, errar revela a resposta, sem pontos; no Complete o versículo, errar deixa tentar de novo). O aviso "📴 Disponível offline" aparece nos cards desses jogos.
+
 ## 6.16.20
 
 - **Jogos sem internet:** o **Perfil bíblico** também funciona offline na partida sozinho (com anos, "539 a.C." e o sorteio de dicas). O aviso "📴 Disponível offline" aparece também nos cards desse jogo.

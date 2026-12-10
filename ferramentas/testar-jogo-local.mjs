@@ -41,7 +41,7 @@ const criarPartida = () => {
 teste("só a partida sozinho do Quem sou eu? nasce aqui; com internet o pedido segue para o servidor", () => {
   assert.equal(L.atende({ acao: "criar", programa: { ...programa(), solo: true } }, false), null, "com internet: servidor");
   assert.equal(L.atende({ acao: "criar", programa: programa() }, true), null, "em grupo precisa de internet");
-  const outro = programa(); outro.partes[0].jogo.idTipo = "verdadeiro_falso"; outro.partes[0].jogo.tipo = "Verdadeiro ou falso";
+  const outro = programa(); outro.partes[0].jogo.idTipo = "ordem_data"; outro.partes[0].jogo.tipo = "Ordem e data"; outro.partes[0].jogo.rodadas[0].itens = [{ evento: "a" }];
   assert.equal(L.atende({ acao: "criar", programa: { ...outro, solo: true } }, true), null, "outros jogos precisam de internet");
   assert.equal(L.disponivelOffline(programa().partes[0].jogo), true);
   assert.equal(L.disponivelOffline(outro.partes[0].jogo), false);
@@ -137,6 +137,23 @@ teste("Perfil bíblico: ano aceita o número e 'a.C.'; dicas sorteadas abrem com
   r = pedir({ acao: "responder", sessao, participanteId: pid, parte: 0, rodada: 0, texto: "539 a.C." });
   assert.equal(r.data.estado.reveladas[0][0], "539 AEC");
   assert.equal(pedir({ acao: "responder", sessao, participanteId: pid, parte: 0, rodada: 1, texto: "davi" }).data.estado.reveladas[0][1], "Davi");
+});
+
+teste("Verdadeiro ou falso: errar revela a resposta sem pontos; acertar pontua. Complete o versículo confere a palavra", () => {
+  const mk = (idTipo, tipo, rodadas) => ({ titulo: tipo, emoji: "🎲", modo: "jogos", solo: true, partes: [{ nome: "Jogo", jogo: { tipo, idTipo, comoJogar: "x", rodadas, itens: [] } }] });
+  const abrir = (prog) => { const c = pedir({ acao: "criar", programa: prog }); assert.ok(c && c.ok); const e = pedir({ acao: "entrar", sessao: c.data.sessao, chave: c.data.chave }); return { sessao: c.data.sessao, chave: c.data.chave, pid: e.data.participanteId }; };
+  const vf = abrir(mk("verdadeiro_falso", "Verdadeiro ou falso", [{ pergunta: "Noé construiu uma arca.", resposta: "Verdadeiro", referencia: "Gênesis 6:14" }, { pergunta: "Davi foi profeta-rei sem harpa.", resposta: "Falso" }]));
+  let r = pedir({ acao: "responder", sessao: vf.sessao, participanteId: vf.pid, parte: 0, rodada: 0, texto: "Falso" });
+  assert.equal(r.data.estado.reveladas[0][0], "Verdadeiro");
+  assert.equal(r.data.estado.acertos[0], undefined, "sem pontos");
+  assert.equal(r.data.estado.referenciasReveladas[0][0], "Gênesis 6:14");
+  r = pedir({ acao: "responder", sessao: vf.sessao, participanteId: vf.pid, parte: 0, rodada: 1, texto: "Falso" });
+  assert.equal(r.data.estado.acertos[0][1].nome, "Jogador");
+  const cv = abrir(mk("complete_versiculo", "Complete o versículo", [{ pergunta: "Jeová é o meu ____.", resposta: "pastor" }]));
+  r = pedir({ acao: "responder", sessao: cv.sessao, participanteId: cv.pid, parte: 0, rodada: 0, texto: "rei" });
+  assert.equal(r.data.estado.reveladas[0], undefined, "errou: continua aberta");
+  r = pedir({ acao: "responder", sessao: cv.sessao, participanteId: cv.pid, parte: 0, rodada: 0, texto: "O Pastor" });
+  assert.equal(r.data.estado.reveladas[0][0], "pastor");
 });
 
 teste("o que depende de internet responde com um aviso claro", () => {
