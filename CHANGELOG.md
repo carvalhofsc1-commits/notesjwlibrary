@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.23
+
+- **Texto diário, comentários adicionais:** nova modalidade **apenas explicativos**. Em "✍️ Instruções adicionais para a IA" há agora "Tipo de comentário" com a opção "📖 Comentários apenas explicativos". Marcada, a IA faz 4 comentários que explicam os pontos principais do texto, ampliam o entendimento e mostram como isso se cumpre hoje, com dados quando ela os conhece com segurança (sem inventar números) e sem aplicação pessoal. Desmarcada (o padrão), continuam os comentários de aplicação prática.
+
 ## 6.16.22
 
 - **Jogos sem internet:** os três jogos que faltavam também funcionam offline na partida sozinho: **Quem disse isso?**, **Abreviações bíblicas** e **Ordem e data** (conferir a ordem, tentar de novo com desconto de pontos e revelar a ordem certa com as datas). Agora todos os 7 jogos têm o aviso "📴 Disponível offline" no card.

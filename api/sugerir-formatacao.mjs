@@ -7923,6 +7923,14 @@ const SaidaTextoDiario = z.object({
   comentarios: z.array(z.object({ ponto: z.string(), emoji: z.string().optional(), base: z.string().optional(), aplicacao: z.string() })),
 });
 
+// 6.16.23: o modo "Explicativo" troca o enfoque (aplicação pessoal) por explicação e atualidade; segue o formato de sempre (ponto, base e texto).
+const INSTRUCAO_EXPLICATIVO =
+  "MODALIDADE DOS COMENTÁRIOS: APENAS EXPLICATIVOS (vale mais que o enfoque de aplicação do prompt padrão). Faça exatamente 4 comentários, cada um sobre um ponto principal do texto diário (o texto temático e o comentário do dia). " +
+  "Cada comentário só EXPLICA: esclareça o que a afirmação ou o texto bíblico significa, amplie o entendimento (contexto, significado de palavras e expressões, ligação com outros textos bíblicos bem estabelecidos) e mostre COMO ISSO TEM ACONTECIDO HOJE, com exemplos reais e atuais, citando dados estatísticos quando houver (por exemplo, a quantidade de idiomas em que a mensagem do Reino está disponível, o alcance do site jw.org e de suas ferramentas, a pregação no mundo todo). " +
+  "NÃO faça aplicação pessoal, não dê conselhos, não faça perguntas de reflexão nem use 'devemos', 'podemos aplicar' ou 'como isso me ajuda'; é só entendimento e evidência. " +
+  "Dados e números: use só os que você conhece com segurança, de fontes das Testemunhas de Jeová (jw.org, Anuário, publicações), de forma aproximada e honesta ('mais de', 'cerca de', 'segundo dados publicados em jw.org'); NUNCA invente número, e se não tiver certeza prefira um fato qualitativo. " +
+  "Cada comentário deve caber em poucas frases faladas (uns 25 a 45 segundos) e vir em linguagem simples, para alguém comentar na reunião com as próprias palavras.";
+
 // Só um ou dois emojis de verdade (nada de texto); senão, vazio e o app usa o seu próprio.
 function emojiDoComentario(valor) {
   const texto = typeof valor === "string" ? valor.trim() : "";
@@ -7950,7 +7958,9 @@ async function comentariosDoTextoDiario(res, body, P) {
     .map((a) => limparLinha(a, 700))
     .filter(Boolean)
     .slice(0, 12);
-  const ajuste = textoLivre(body.ajuste, MAX_AJUSTE); // instruções adicionais que o usuário escreveu antes de gerar
+  const ajusteDoUsuario = textoLivre(body.ajuste, MAX_AJUSTE); // instruções adicionais que o usuário escreveu antes de gerar
+  // 6.16.23: modalidade "Explicativo" (marcada em Instruções adicionais): explica os pontos do texto e mostra como se cumprem hoje, sem aplicação pessoal.
+  const ajuste = body.modo === "explicativo" ? [INSTRUCAO_EXPLICATIVO, ajusteDoUsuario].filter(Boolean).join(" ") : ajusteDoUsuario;
   const mensagem =
     blocoOrientacao({}, ajuste, P) +
     `TEXTO DIÁRIO:\nData: ${texto.titulo}\nTexto temático: ${texto.tema}\nComentário:\n${texto.comentario.join("\n")}` +
@@ -7985,7 +7995,7 @@ async function comentariosDoTextoDiario(res, body, P) {
         };
       })
       .filter((c) => c.comentario)
-      .slice(0, 6);
+      .slice(0, body.modo === "explicativo" ? 4 : 6);
 
     console.log(
       "Comentários do texto diário:",
