@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.19
+
+- **iPhone:** ao digitar nos campos da tela Pesquisas (e nos campos que crescem da Adoração), o campo não some mais da tela. A medida da altura do campo puxava a rolagem da página; agora a rolagem é guardada e devolvida.
+
 ## 6.16.18
 
 - **Jogos sem internet:** a partida sozinho do **Quem sou eu?** funciona offline, com o jogo já salvo em "Jogos preparados" (novo `jogo-local.js`: o aparelho faz o papel do servidor, com as mesmas regras de dicas, pontos e erros). Com internet, continua usando o servidor (voz, "Apelar para a IA" e "Jogar com novas perguntas"). No card do jogo, uma linha discreta avisa: "📴 Disponível offline (partida sozinho)". Os outros jogos ainda precisam de internet.
