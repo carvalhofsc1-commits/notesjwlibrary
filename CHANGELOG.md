@@ -2,6 +2,14 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.30
+
+Limpeza final da revisão geral. Nada muda no uso do app.
+
+- **Servidor:** retirado o jeito antigo de gerar a Adoração em Família de uma vez só (o app atual gera por quadros). Um app muito antigo recebe o aviso para atualizar. Na tela de prompts, saíram o texto, o formato e a frase que só serviam para ele.
+- **App:** retirada a importação antiga de notas do backup do JW Library, que não tinha mais botão (o Mesclar continua igual), e as variáveis e funções sem uso.
+- **Visual:** retiradas 148 regras de estilo de partes que não existem mais.
+
 ## 6.16.29
 
 Terceira parte da revisão geral: limpeza.

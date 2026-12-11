@@ -862,7 +862,6 @@
       try {
         const { zip, manifest, db } = await backupReadArchive(file);
         const data = readBackupData(db);
-        backupCloseImport();
         if (backupState && backupState.db) backupState.db.close();
         backupState = { zip, db, manifest, fileName: file.name, data, changes: 0, generated: null };
         backupCategory = 'respostas';
@@ -2333,7 +2332,6 @@
       if (!backupState) return;
       if (backupState.changes &&
         !(await askConfirm('As alterações deste backup ainda não foram gravadas em arquivo e serão perdidas. Fechar mesmo assim?', 'Fechar backup'))) return;
-      backupCloseImport();
       if (backupState.db) backupState.db.close();
       backupState = null;
       document.getElementById('backupSearch').value = '';
@@ -2361,7 +2359,6 @@
           userDataBackup: { lastModifiedDate: stamp, deviceName: 'NoteStyle', databaseName: 'userData.db', hash: '', schemaVersion: 16 }
         };
         const data = readBackupData(db);
-        backupCloseImport();
         if (backupState && backupState.db) backupState.db.close();
         backupState = { zip, db, manifest, fileName: 'Backup_novo.jwlibrary', data, changes: 0, generated: null, isNew: true };
         backupCategory = 'respostas';
@@ -2557,13 +2554,10 @@
     document.getElementById('backupExportCsvBtn').addEventListener('click', () => backupExport('csv'));
 
     // ---------- Backup do JW Library: importar notas de outro backup ----------
-    // Junta ao backup aberto as notas de outro arquivo .jwlibrary (por exemplo, um arquivo de pesquisas), escolhidas pelas
-    // etiquetas. Nada do backup aberto é apagado: entram as notas que ainda não existem nele (mesmo Guid ou mesma nota no
+    // As peças usadas pelo Mesclar para juntar ao backup aberto as notas de outro arquivo .jwlibrary. Nada do backup aberto é apagado: entram as notas que ainda não existem nele (mesmo Guid ou mesma nota no
     // mesmo lugar ficam de fora), com o lugar delas (Location), a cor e o trecho grifado da nota (UserMark e BlockRange) e
     // as etiquetas (criadas se não existirem). O outro arquivo só é lido.
-    const BACKUP_SEM_ETIQUETA = '\u0000sem-etiqueta';
     let backupNovos = null; // durante a mesclagem: os ids dos itens que entram ({ notas, grifos, marcadores, respostas }), para marcá-los como novos
-    let backupImport = null; // { db, fileName, notas: [{ id, tags: [...], nova }], escolhidas: Set }
 
     // Todas as linhas de uma consulta com parâmetros.
     function backupAll(db, sql, params) {
@@ -2584,126 +2578,6 @@
 
     function backupColumns(db, table) {
       return backupRows(db, 'PRAGMA table_info(' + table + ')').map(r => r.name);
-    }
-
-    function backupCloseImport() {
-      if (backupImport && backupImport.db) backupImport.db.close();
-      backupImport = null;
-      const box = document.getElementById('backupImportBox');
-      box.textContent = '';
-      box.hidden = true;
-    }
-
-    async function backupStartImport(file) {
-      if (!file || !backupState) return;
-      backupCloseImport();
-      setBackupStatus('Lendo ' + file.name + '…', false);
-      try {
-        const { db } = await backupReadArchive(file);
-        const notas = backupAll(db, `
-          SELECT n.NoteId, n.Guid,
-                 (SELECT group_concat(t.Name, '\u0001') FROM TagMap tm JOIN Tag t ON t.TagId = tm.TagId WHERE tm.NoteId = n.NoteId) AS Tags
-          FROM Note n`).map(r => ({
-            id: r.NoteId,
-            tags: r.Tags ? r.Tags.split('\u0001') : [],
-            nova: !backupOne(backupState.db, 'SELECT 1 AS x FROM Note WHERE Guid = ?', [r.Guid])
-          }));
-        if (!notas.length) {
-          db.close();
-          return setBackupStatus('Esse backup não tem notas para importar.', true);
-        }
-        backupImport = { db, fileName: file.name, notas, escolhidas: new Set() };
-        renderBackupImport();
-        setBackupStatus('', false);
-      } catch (e) {
-        setBackupStatus('Não consegui ler o outro backup: ' + (e && e.message ? e.message : 'arquivo inválido.'), true);
-      }
-    }
-
-    // Etiquetas do outro backup, com quantas notas cada uma tem; "Sem etiqueta" para as notas sem nenhuma.
-    function backupImportTags() {
-      const contagem = new Map();
-      backupImport.notas.forEach(n => {
-        (n.tags.length ? n.tags : [BACKUP_SEM_ETIQUETA]).forEach(t => contagem.set(t, (contagem.get(t) || 0) + 1));
-      });
-      return [...contagem].sort((a, b) => (a[0] === BACKUP_SEM_ETIQUETA) - (b[0] === BACKUP_SEM_ETIQUETA) || a[0].localeCompare(b[0], 'pt-BR', { numeric: true }));
-    }
-
-    function backupImportSelected() {
-      const marcadas = backupImport.escolhidas;
-      return backupImport.notas.filter(n => (n.tags.length ? n.tags : [BACKUP_SEM_ETIQUETA]).some(t => marcadas.has(t)));
-    }
-
-    function renderBackupImport() {
-      const box = document.getElementById('backupImportBox');
-      box.textContent = '';
-      box.hidden = false;
-      const etiquetas = backupImportTags();
-      if (!backupImport.escolhidas.size) etiquetas.forEach(([t]) => backupImport.escolhidas.add(t));
-      const novas = backupImport.notas.filter(n => n.nova).length;
-
-      const titulo = document.createElement('p');
-      titulo.className = 'bk-import-title';
-      titulo.textContent = '📥 Mesclar: importar notas de ' + backupImport.fileName;
-      const resumo = document.createElement('p');
-      resumo.className = 'hint';
-      resumo.textContent = backupImport.notas.length.toLocaleString('pt-BR') + ' notas no arquivo · ' + novas.toLocaleString('pt-BR') +
-        ' novas · ' + (backupImport.notas.length - novas).toLocaleString('pt-BR') + ' já estão no seu backup';
-
-      const lista = document.createElement('div');
-      lista.className = 'ai-sources bk-import-tags';
-      const todas = document.createElement('label');
-      todas.className = 'ai-check';
-      const todasBox = document.createElement('input');
-      todasBox.type = 'checkbox';
-      todasBox.checked = etiquetas.every(([t]) => backupImport.escolhidas.has(t));
-      todas.append(todasBox, ' Todas as etiquetas');
-      lista.appendChild(todas);
-      const caixas = etiquetas.map(([t, n]) => {
-        const label = document.createElement('label');
-        label.className = 'ai-check';
-        const caixa = document.createElement('input');
-        caixa.type = 'checkbox';
-        caixa.checked = backupImport.escolhidas.has(t);
-        caixa.addEventListener('change', () => {
-          if (caixa.checked) backupImport.escolhidas.add(t);
-          else backupImport.escolhidas.delete(t);
-          todasBox.checked = etiquetas.every(([x]) => backupImport.escolhidas.has(x));
-          atualizar();
-        });
-        label.append(caixa, ' ' + (t === BACKUP_SEM_ETIQUETA ? 'Sem etiqueta' : t) + ' (' + n.toLocaleString('pt-BR') + ')');
-        lista.appendChild(label);
-        return caixa;
-      });
-      todasBox.addEventListener('change', () => {
-        etiquetas.forEach(([t], i) => {
-          caixas[i].checked = todasBox.checked;
-          if (todasBox.checked) backupImport.escolhidas.add(t);
-          else backupImport.escolhidas.delete(t);
-        });
-        atualizar();
-      });
-
-      const importar = backupButton('', () => backupRunImport(), '');
-      const acoes = document.createElement('div');
-      acoes.className = 'bk-row';
-      acoes.append(importar, backupButton('✖️ Cancelar', () => { backupCloseImport(); setBackupStatus('', false); }));
-      const aviso = document.createElement('p');
-      aviso.className = 'hint';
-      aviso.textContent = 'As notas entram no backup aberto com a cor, o trecho grifado de cada nota e as etiquetas. Nada do seu backup é apagado; as notas que você já tem ficam de fora. Depois, gere o backup modificado.';
-
-      function atualizar() {
-        const escolhidas = backupImportSelected();
-        const novasEscolhidas = escolhidas.filter(n => n.nova).length;
-        importar.disabled = !novasEscolhidas;
-        importar.textContent = novasEscolhidas
-          ? '📥 Importar ' + novasEscolhidas.toLocaleString('pt-BR') + (novasEscolhidas === 1 ? ' nota' : ' notas')
-          : escolhidas.length ? 'Essas notas já estão no seu backup' : 'Marque pelo menos uma etiqueta';
-      }
-      atualizar();
-      box.append(titulo, resumo, lista, acoes, aviso);
-      document.getElementById('backupTrocaBox').open = true;
-      box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
     // Os ajudantes de qualquer importação de um backup de origem (src) para o backup aberto: o mesmo lugar (Location), a mesma marca de cor
@@ -2905,24 +2779,6 @@
         throw e;
       }
       return resultado;
-    }
-
-    function backupRunImport() {
-      if (!backupImport || !backupState) return;
-      const ids = backupImportSelected().filter(n => n.nova).map(n => n.id);
-      if (!ids.length) return;
-      try {
-        const r = backupImportNotes(backupImport.db, ids);
-        backupCloseImport();
-        if (r.importadas) backupMarkChanged(r.importadas);
-        backupCategory = 'notas';
-        backupRefresh('✅ ' + r.importadas.toLocaleString('pt-BR') + (r.importadas === 1 ? ' nota importada' : ' notas importadas') +
-          (r.existentes ? ' (' + r.existentes.toLocaleString('pt-BR') + ' já estavam no seu backup)' : '') +
-          (r.etiquetasNovas.length ? '. Etiquetas novas: ' + r.etiquetasNovas.join(', ') : '') +
-          '. Gere o backup modificado quando terminar.');
-      } catch (e) {
-        setBackupStatus('Não consegui importar (nada foi alterado): ' + (e && e.message ? e.message : 'erro desconhecido.'), true);
-      }
     }
 
     // ---------- Mesclar backups (2 a 5 arquivos) ----------
@@ -3676,7 +3532,6 @@
         backupMesclarRender();
         return setBackupStatus('Não consegui mesclar (nada foi alterado): ' + (e && e.message ? e.message : 'erro desconhecido.'), true);
       }
-      backupCloseImport();
       if (anterior && anterior.db) anterior.db.close();
       novo.data = readBackupData(novo.db);
       novo.novos = backupNovos; // o que veio da mesclagem: aparece realçado no conteúdo
@@ -8008,7 +7863,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.29'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.30'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -8283,24 +8138,19 @@
       const scrollTop = field.scrollTop;
       const scrollLeft = field.scrollLeft;
       const expected = field.value.slice(0, start) + text + field.value.slice(end);
-      let wrote = false;
 
       if (document.activeElement === field) {
         field.setSelectionRange(start, end);
 
         if (text || start !== end) {
           try {
-            wrote = text
-              ? document.execCommand('insertText', false, text)
-              : document.execCommand('delete');
-          } catch (e) {
-            wrote = false;
-          }
+            if (text) document.execCommand('insertText', false, text);
+            else document.execCommand('delete');
+          } catch (e) { /* o valor é acertado logo abaixo */ }
         }
       } else if (text || start !== end) {
         field.setRangeText(text, start, end, 'end');
         field.dispatchEvent(new Event('input', { bubbles: true })); // o que depende de "input" (altura do campo…) também acompanha
-        wrote = true;
       }
 
       if (field.value !== expected) field.value = expected;
@@ -8413,20 +8263,6 @@
         return word
           .toLocaleLowerCase('pt-BR')
           .replace(/(^|[\-–—/([{“"'])\p{L}/gu, match => match.toLocaleUpperCase('pt-BR'));
-      }).join('');
-    }
-
-    // MAIÚSCULAS sem perder a formatação: as letras em negrito, itálico ou grifo (letras Unicode) viram maiúsculas no mesmo estilo.
-    function maiusculasComEstilo(text) {
-      if (!reverseUnicodeStyleMap) reverseUnicodeStyleMap = buildReverseUnicodeStyleMap();
-      // Conserta de passagem um emoji de número que ficou estragado ("𝟏□": dígito em negrito + moldura): o dígito volta ao comum.
-      text = consertarKeycaps(text);
-      return [...String(text || '')].map(ch => {
-        const estilo = reverseUnicodeStyleMap.get(ch);
-        if (!estilo) return ch.toLocaleUpperCase('pt-BR');
-        const simples = removeUnicodeFormatting(ch);
-        const maiuscula = simples.toLocaleUpperCase('pt-BR');
-        return maiuscula === simples ? ch : convertTextWithStyle(maiuscula, estilo);
       }).join('');
     }
 
@@ -18955,7 +18791,6 @@ function saveTemplatesToStorage() {
     function requestConsideracao(mode) { return PARTES_APOSTILA_APP.consideracao.request(mode); }
     function requestNvc(mode) { return PARTES_APOSTILA_APP.nvc.request(mode); }
     const consideracaoPartes = (itens, perguntas) => PARTES_APOSTILA_APP.consideracao.partes(itens, perguntas);
-    function consideracaoMostrar(dados) { PARTES_APOSTILA_APP.consideracao.mostrar(dados); }
     document.getElementById('grupoComentarios').addEventListener('toggle', event => {
       if (event.target.open) Object.values(PARTES_APOSTILA_APP).forEach(p => p.verificar());
     });
@@ -25635,7 +25470,7 @@ function saveTemplatesToStorage() {
       sincGravarEstado();
       sincCodigoVisivel = true;
       sincPintar();
-      const ok = await sincronizar();
+      await sincronizar();
       if (!sincEstado) return;
       if (!sincEstado.ultima) { sincEstado = null; sincGravarEstado(); sincCodigoVisivel = false; sincPintar(); document.getElementById('sincStatus').textContent = '⚠️ ' + (sincErro || 'Não consegui ligar a sincronização.'); return; }
       sincIniciar();
@@ -31297,7 +31132,7 @@ function saveTemplatesToStorage() {
       sessao: document.getElementById('participarSessao'),
       status: document.getElementById('participarStatus')
     };
-    const participarVazio = () => ({ cod: '', chave: '', programa: null, dirigente: false, participanteId: '', nome: '', versao: '', estado: null, participantes: [], extras: null, offset: 0, secoes: [], dir: null, semConexao: false, jogos: new Map(), presentes: [], nomesVistos: [], painel: null, ultimaPresenca: 0, programaN: null, telaSecao: null, rolagemLista: 0 });
+    const participarVazio = () => ({ cod: '', chave: '', programa: null, dirigente: false, participanteId: '', nome: '', versao: '', estado: null, participantes: [], extras: null, secoes: [], dir: null, semConexao: false, jogos: new Map(), presentes: [], nomesVistos: [], painel: null, ultimaPresenca: 0, programaN: null, telaSecao: null, rolagemLista: 0 });
     const participar = Object.assign(participarVazio(), { timer: 0, consultando: false, fila: Promise.resolve(), voltarPara: 'inicio', nomeCod: '' });
 
     const participarCodigoLimpo = v => String(v || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
@@ -32309,7 +32144,6 @@ function saveTemplatesToStorage() {
         return;
       }
       if (d.versao != null) participar.versao = String(d.versao);
-      if (Number(d.agora)) participar.offset = Number(d.agora) - Date.now();
       if (Array.isArray(d.participantes)) participar.participantes = d.participantes;
       if (Array.isArray(d.presentes)) { participar.presentes = d.presentes; participarPresentesPintar(); } // 6.13.31
       if (d.estado) {
@@ -33859,7 +33693,6 @@ function saveTemplatesToStorage() {
         ref.progBarra.setAttribute('aria-valuenow', String(feitas));
         jogosAndamentoGuardar(participar.cod, ref.rodadas.map((_, k) => k).filter(k => rev[k] != null && rev[k] !== ''));
       }
-      let anteriorRespondida = true; // jogo de dicas: a questão seguinte só aparece depois que a anterior foi respondida (resposta revelada)
       // 6.13.17: quem pode responder agora (sorteio de jogador ou de questão) e as respostas enviadas pelo app
       const envios = (e.envios && e.envios[i]) || {};
       const erradas = (e.erradas && e.erradas[i]) || {};
@@ -33869,7 +33702,6 @@ function saveTemplatesToStorage() {
         if (r.ordem) { // 6.14.21: rodada do "Ordem e data"
           r.li.hidden = k !== ref.atual;
           participarOrdemRodadaPintar(r.ordem, e, i, k);
-          anteriorRespondida = rev[k] != null && rev[k] !== '';
           return;
         }
         {
@@ -33969,7 +33801,6 @@ function saveTemplatesToStorage() {
         r.dicasEls.forEach((p, d) => { p.hidden = !saidas.includes(d) || r.animandoDica === d; });
         if (ordemK) saidas.forEach(d => { if (r.animandoDica !== d) r.li.insertBefore(r.dicasEls[d], r.aguarda); }); // na ordem em que saíram
         r.aguarda.hidden = !(comDicas && n === 0 && !revelada && !participar.dirigente) || r.aguarda.dataset.semEspera === '1';
-        const pts = Math.max(1, r.total - n + 1);
         // 6.13.62: os pontos em destaque desde o começo (antes da 1ª dica vale o máximo)
         // 6.13.98: cada resposta errada tira 1 ponto desta questão (de quem errou; nunca abaixo de zero)
         const errosMeus = (erradas[k] || []).filter(x => soloJogo || !participar.nome || x.nome === participar.nome).length;
@@ -34008,7 +33839,6 @@ function saveTemplatesToStorage() {
         // 6.13.27: os quadros "Sua resposta" e "Controles" somem quando não têm nada à mostra
         if (r.respBox) r.respBox.hidden = (!r.area || r.area.hidden) && (!r.areaNota || r.areaNota.hidden);
         if (r.ctrlBox) r.ctrlBox.hidden = [...r.ctrlBox.children].slice(1).every(c => c.hidden);
-        anteriorRespondida = revelada;
       });
       if (ref.nav) { // 6.13.62: setas e bolinhas (atual e respondidas)
         ref.nav.ant.disabled = ref.atual <= 0;
@@ -34545,7 +34375,6 @@ function saveTemplatesToStorage() {
     }
     // O jogo pronto: as rodadas com as respostas (só para quem administra) e "🔗 Jogar em grupo" (o código, igual ao da Adoração).
     function jogosProntoMostrar(item, mensagem, avisoIa) {
-      const j = jogosDoNome(item.nome) || { emoji: item.op.emoji || '🎲', titulo: item.op.titulo };
       const p = jogosEls.painel;
       const botao = Array.from(jogosEls.grade.querySelectorAll('.jogos-atalho'))[JOGOS_BIBLICOS.indexOf(jogosDoNome(item.nome))];
       jogosEls.grade.querySelectorAll('.jogos-atalho').forEach(b => b.setAttribute('aria-expanded', String(b === botao)));
@@ -34570,7 +34399,6 @@ function saveTemplatesToStorage() {
         av.textContent = avisoIa;
         caixa.appendChild(av);
       }
-      const parte = item.op.partes[0];
       // 6.13.50: "Jogar sozinho" é o padrão (botão Iniciar partida); o grupo fica num bloco recolhido.
       const soloEl = jogosSoloMontar(item);
       caixa.appendChild(soloEl);
@@ -35916,11 +35744,6 @@ function saveTemplatesToStorage() {
       if (mudou) bibliaGravarEstado();
     }
 
-    // A anotação é do capítulo (a mesma na leitura por seções e por livros); as duas partes do Salmo 119 têm uma cada.
-    function bibliaNotaChave(e) {
-      return e.livro + '|' + e.n + (e.parcial ? '|' + e.entradas[0].cap.rotulo : '');
-    }
-
     function bibliaMarcaDe(id) {
       const m = bibliaEstado.itens[id];
       return m && typeof m === 'object' ? m : { lido: false, lidaEm: '' };
@@ -36065,7 +35888,6 @@ function saveTemplatesToStorage() {
     }
 
     function bibliaAcabamento(texto) {
-      const opcoes = readAiOptions();
       const negritoId = ''; // o resumo da Bíblia usa letras comuns (sem negrito de fonte especial), para a voz ler certo
       let secao = '';
       return String(texto || '').split('\n').map(linha => {
@@ -36694,7 +36516,6 @@ function saveTemplatesToStorage() {
       }
       return videosDadosPorLank.get(lank);
     }
-    function bibliaVideoDados(livro) { return videoDadosPorLank(bibliaVideoLank(livro), 'Introdução a ' + livro); }
     function bibliaVideoParar() {
       if (!bibliaVideoAberto) return;
       const { caixa, video } = bibliaVideoAberto;
@@ -38722,7 +38543,6 @@ function saveTemplatesToStorage() {
         pintarRevisao();
         pintarAvisoPerguntas();
         if (ativa) {
-          const d = dadosDaParte();
           preencherLinhaTema(document.getElementById('anotacoesCabTema'), partes[parteAtual], 'Sem tema', tituloDaSerie(parteAtual));
           // O orador e a congregação ficam no campo próprio logo abaixo (recolhido, mostra só "🎤 Nome · Congregação"): no card do tema não se repetem.
           document.getElementById('anotacoesCabOrador').hidden = true;
@@ -38737,8 +38557,6 @@ function saveTemplatesToStorage() {
         anotacoesJwlAtualizar();
         pintarGravacoes();
       }
-      const atualizarCabecalho = atualizarVista;
-
       function irPara(v) {
         vista = v;
         if (v === 'programa') pintarPartes();
@@ -42248,7 +42066,6 @@ function saveTemplatesToStorage() {
       const statusEl = $('pesquisaStatus');
       const resultadoEl = $('pesquisaResultado');
       const avisoEl = $('pesquisaResAviso');
-      const salvasBox = $('pesquisaSalvasBox');
       const SALVAS_CHAVE = 'pesquisas:lista';
       const SALVAS_MAX = 200;
       let atual = null; // { id, assunto, contexto, resultado, fontes }

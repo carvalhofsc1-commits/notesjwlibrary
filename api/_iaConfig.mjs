@@ -143,7 +143,6 @@ export function provedorDoModelo(config, modelo) {
   if (m && m.familia === "gemini") return "gemini";
   return config.provedor === "vertex" ? "vertex" : "anthropic";
 }
-export const TAREFAS_DE_PESQUISA = new Set(["pesquisa-coletar", "pesquisa"]);
 
 // O modelo e o esforço de uma tarefa: os de esboços e discursos (se o administrador escolheu outros) ou os gerais.
 // "estudo-perguntas" (perguntas adicionais do estudo de A Sentinela) e "ebc-dirigente" (Estudo Bíblico) são do Preparar para dirigir, que usa o mesmo modelo dos esboços; "texto-diario-comentarios" (comentários adicionais do texto diário) também.

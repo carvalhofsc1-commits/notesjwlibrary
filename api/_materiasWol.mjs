@@ -71,7 +71,6 @@ export async function pesquisarPorPalavras(textos, { timeoutMs = 9000, maximo = 
   return melhor;
 }
 
-const linha = (valor, max) => String(valor || "").replace(/\s+/g, " ").trim().slice(0, max);
 const semUrlExtra = (url) => String(url || "").replace(/[#?].*$/, "");
 const rotuloCurto = (r) => (r.rotulo ? ` (${r.rotulo})` : "");
 const aspas = (titulos) => titulos.map((t) => `«${t}»`).join("; ");

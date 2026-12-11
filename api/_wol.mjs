@@ -2371,45 +2371,6 @@ async function metaPubMedia(pub, timeoutMs) {
   }
 }
 
-async function temaDoDocWol(docId, timeoutMs) {
-  if (!docId) return { tema: "", referencias: [], wolUrl: "" };
-  try {
-    const html = await baixar(`${BASE}/pt/wol/d/r5/lp-t/${docId}`, timeoutMs);
-    const titulo =
-      textoDe((html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "") ||
-      textoDe((html.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "").replace(/\s*[—–-]\s*BIBLIOTECA ON-LINE.*$/i, "");
-    const temaHtml = (html.match(/<p\b[^>]*class="[^"]*themeScrp[^"]*"[^>]*>([\s\S]*?)<\/p>/i) || [])[1] || "";
-    const tema = textoDe(temaHtml);
-    return {
-      titulo,
-      tema,
-      referencias: referenciasDe(temaHtml),
-      wolUrl: `${BASE}/pt/wol/d/r5/lp-t/${docId}`,
-    };
-  } catch {
-    return { titulo: "", tema: "", referencias: [], wolUrl: "" };
-  }
-}
-
-async function temaDaPaginaWol(url, timeoutMs) {
-  if (!url || !/^https:\/\/wol\.jw\.org\//i.test(url)) return { titulo: "", tema: "", referencias: [], wolUrl: "" };
-  try {
-    const html = await baixar(url, timeoutMs);
-    const titulo =
-      textoDe((html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "") ||
-      textoDe((html.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "").replace(/\s*[—–-]\s*BIBLIOTECA ON-LINE.*$/i, "");
-    const temaHtml = (html.match(/<p\b[^>]*class="[^"]*themeScrp[^"]*"[^>]*>([\s\S]*?)<\/p>/i) || [])[1] || "";
-    return {
-      titulo,
-      tema: textoDe(temaHtml),
-      referencias: referenciasDe(temaHtml),
-      wolUrl: url,
-    };
-  } catch {
-    return { titulo: "", tema: "", referencias: [], wolUrl: url };
-  }
-}
-
 // "FELICIDADE ETERNA" -> "Felicidade Eterna" (só quando o título vem todo em maiúsculas).
 function capitalizarTitulo(texto) {
   const t = String(texto || "").trim();
@@ -2764,23 +2725,6 @@ export async function paragrafoDaPesquisa(achado, timeoutMs, maxCaracteres = 160
 }
 
 // ---------- Matéria de capa da página inicial do jw.org (6.15.23) ----------
-// O destaque do alto da página inicial (div "billboard"): título, resumo, endereço e o número do documento (classe "docId-102026005" do botão
-// "Saiba mais"), que é o mesmo no wol.jw.org — o texto é lido lá. Guardada por 1 hora na instância (a capa muda poucas vezes por semana).
-let capaJw = null; // { quando, capa }
-const VALIDADE_CAPA_MS = 3600 * 1000;
-export function capaDaPaginaInicial(html) {
-  const ini = String(html || "").indexOf('class="billboard');
-  if (ini < 0) return null;
-  const bloco = html.slice(ini, ini + 12000);
-  const a = bloco.match(/<h3\b[^>]*billboardTitle[^>]*>[\s\S]*?<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
-  if (!a) return null;
-  const titulo = textoDe(a[2]);
-  const descricao = textoDe((bloco.match(/billboardDescription[^>]*>([\s\S]*?)<\/div>/) || [])[1] || "");
-  const docId = (bloco.match(/\bdocId-(\d{6,12})\b/) || [])[1] || "";
-  const link = a[1].startsWith("/") ? BASE_JW + a[1] : a[1];
-  if (!titulo || !/^https:\/\/www\.jw\.org\/pt\//.test(link)) return null;
-  return { titulo, descricao, link, docId };
-}
 // 6.15.31: o jw.org responde aos servidores na nuvem com uma verificação anti-robô (202, página vazia), então a capa não é mais lida de lá:
 // a pessoa cola o link da matéria (copiado do jw.org no celular) e o servidor acha a MESMA matéria no wol.jw.org — pela revista do link
 // (Despertai!/A Sentinela, número e ano → sumário da edição no wol) ou, se não for revista, pela pesquisa do wol com o título exato.
@@ -2896,42 +2840,6 @@ async function montarCapaDoWol(melhor, link, timeoutMs) {
       docId: melhor.docId,
     },
   };
-}
-
-// 6.15.30: no servidor a página inicial às vezes vinha sem o destaque (resposta 502 em 0,2 s). Agora: tenta de novo com o agente de navegador
-// comum, procura o número do documento na própria matéria quando o botão "Saiba mais" não o traz e registra no log o que veio, para diagnóstico.
-const AGENTE_NAVEGADOR = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
-async function baixarJw(url, timeoutMs, agente) {
-  const resposta = await fetch(url, {
-    headers: { "User-Agent": agente, "Accept-Language": "pt-BR,pt;q=0.9", Accept: "text/html,application/xhtml+xml" },
-    redirect: "follow",
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  const html = resposta.ok ? (await resposta.text()).slice(0, MAX_BYTES) : "";
-  return { status: resposta.status, url: resposta.url, html };
-}
-export async function lerCapaDoJw({ timeoutMs = 9000, forcar = false } = {}) {
-  if (!forcar && capaJw && Date.now() - capaJw.quando < VALIDADE_CAPA_MS) return capaJw.capa;
-  let capa = null;
-  const vistos = [];
-  for (const agente of [AGENTE, AGENTE_NAVEGADOR]) {
-    const r = await baixarJw(BASE_JW + "/pt/", timeoutMs, agente);
-    capa = capaDaPaginaInicial(r.html);
-    vistos.push(`${agente === AGENTE ? "app" : "navegador"}: ${r.status} ${r.url} ${r.html.length} bytes, billboard=${r.html.includes('class="billboard')}, título="${textoDe((r.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "").slice(0, 80)}"`);
-    if (capa) break;
-  }
-  if (capa && !capa.docId) {
-    try {
-      const r = await baixarJw(capa.link, timeoutMs, AGENTE_NAVEGADOR);
-      capa.docId = (r.html.match(/\bdocId-(\d{6,12})\b/) || [])[1] || "";
-      if (!capa.docId) vistos.push(`matéria sem docId: ${r.status} ${capa.link}`);
-    } catch (e) {
-      vistos.push(`matéria: ${e?.message}`);
-    }
-  }
-  if (!capa || !capa.docId) console.error("Matéria de capa do jw.org: não achada.", vistos.join(" | "));
-  if (capa && capa.docId) capaJw = { quando: Date.now(), capa };
-  return capa;
 }
 
 // ---------- Guia de Pesquisa para Testemunhas de Jeová (jw.org) ----------

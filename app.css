@@ -695,12 +695,6 @@
       border-color: var(--tint6-border);
     }
 
-    /* As seções 2 e 3 viraram <details> (accordion) e saíram da contagem de
-       nth-of-type("section"), então recebem a cor certa por classe explícita. */
-    .card.tint-2 {
-      background: var(--tint2-bg);
-      border-color: var(--tint2-border);
-    }
 
     /* Tela Reuniões: o cartão das reuniões tem a mesma cor do cartão do texto, logo acima. */
     .card.reunioes-card {
@@ -713,19 +707,9 @@
       border-color: var(--tint3-border);
     }
 
-    .card.tint-4 {
-      background: var(--tint4-bg);
-      border-color: var(--tint4-border);
-    }
-
     .card.tint-5 {
       background: var(--tint5-bg);
       border-color: var(--tint5-border);
-    }
-
-    .card.tint-6 {
-      background: var(--tint6-bg);
-      border-color: var(--tint6-border);
     }
 
     .card.tint-rosa {
@@ -870,15 +854,6 @@
       50% {
         transform: translateY(-4px);
       }
-    }
-
-    .funplayb-endereco {
-      display: block;
-      margin-top: 10px;
-      font-weight: 700;
-      font-size: .95rem;
-      color: var(--brand);
-      overflow-wrap: anywhere;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -2416,38 +2391,6 @@
       }
     }
 
-    /* "Puxe para atualizar" no app instalado (no navegador comum o próprio navegador já faz isso). */
-    .pull-refresh {
-      position: fixed;
-      top: calc(env(safe-area-inset-top, 0px) + 6px);
-      left: 50%;
-      z-index: 2100;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 14px;
-      border-radius: 999px;
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--accent);
-      box-shadow: 0 6px 18px rgba(15, 23, 42, .25);
-      font-size: .88rem;
-      font-weight: 700;
-      white-space: nowrap;
-      pointer-events: none;
-      opacity: 0;
-      transform: translate(-50%, -60px);
-    }
-
-    .pull-refresh-arrow {
-      display: inline-block;
-      font-size: 1.1rem;
-      transition: transform .15s ease;
-    }
-
-    .pull-refresh.ready .pull-refresh-arrow {
-      transform: rotate(180deg);
-    }
 
     /* Faixa fixa no topo da tela enquanto a IA trabalha: aparece em qualquer ponto da página, mesmo longe do botão. */
     .ai-floating {
@@ -2799,9 +2742,7 @@
     }
 
     .controls,
-    .controls-3,
     .symbol-toolbar,
-    .template-row,
     .template-toolbar,
     .style-full-row {
       display: grid;
@@ -2811,7 +2752,6 @@
     }
 
     .controls>div,
-    .controls-3>div,
     .symbol-toolbar>div {
       min-width: 0;
     }
@@ -3863,25 +3803,6 @@
       margin: 8px 0 0;
     }
 
-    .modal-title-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 10px;
-    }
-
-    .modal-title-row h2 {
-      margin: 0;
-    }
-
-    .modal-close-btn {
-      width: auto;
-      min-width: 44px;
-      padding: 8px 12px;
-      border-radius: 12px;
-    }
-
     .modal-actions {
       display: grid;
       grid-template-columns: 1fr;
@@ -4062,13 +3983,6 @@
       margin-top: 0;
     }
 
-    /* Linha que separa as opções do administrador (no fim da lista de Ajustes) das demais. */
-    .ajustes-separador {
-      border: 0;
-      border-top: 2px solid var(--muted);
-      opacity: .6;
-      margin: 22px 6px 10px;
-    }
 
     /* ---------- Página de prompts da IA (administrador) ---------- */
 
@@ -4135,37 +4049,6 @@
       background: var(--card);
       background: color-mix(in srgb, #10b981 14%, var(--card));
       border-color: color-mix(in srgb, #10b981 50%, var(--line));
-    }
-
-    .prompt-tint-ia {
-      background: var(--card);
-      background: color-mix(in srgb, #6366f1 13%, var(--card));
-      border-color: color-mix(in srgb, #6366f1 50%, var(--line));
-    }
-
-    .prompt-tint-ia label {
-      display: block;
-      margin: 10px 0 4px;
-      font-weight: 700;
-      font-size: .9rem;
-    }
-
-    .prompt-tint-ia select {
-      width: 100%;
-    }
-
-    .ia-custo {
-      font-size: .92rem;
-      line-height: 1.5;
-    }
-
-    .ia-custo p {
-      margin: 4px 0;
-    }
-
-    .ia-custo ul {
-      margin: 4px 0 8px;
-      padding-left: 20px;
     }
 
     .admin-code-row {
@@ -4546,24 +4429,6 @@
       margin-bottom: 8px;
     }
 
-    .anotacoes-programa-card > summary {
-      display: block;
-      line-height: 1.3;
-    }
-
-    .anotacoes-escolhido {
-      display: block;
-      margin-top: 3px;
-      color: var(--muted);
-      font-size: .82rem;
-      font-weight: 500;
-      line-height: 1.3;
-    }
-
-    .anotacoes-escolhido[hidden] {
-      display: none;
-    }
-
     .card h3.anotacoes-subtitulo {
       margin: 0 0 8px;
       font-size: 1rem;
@@ -4789,25 +4654,6 @@
       display: none;
     }
 
-    .anotacoes-partes-cab {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 12px 0 8px;
-    }
-
-    .anotacoes-partes-cab h3 {
-      flex: 1 1 auto;
-      margin: 0;
-    }
-
-    .anotacoes-partes-cab button {
-      flex: 0 0 auto;
-      min-height: 38px;
-      padding: 6px 12px;
-      font-size: .88rem;
-    }
-
     .anotacoes-partes {
       display: grid;
       gap: 6px;
@@ -4848,12 +4694,6 @@
     }
 
     .anotacoes-parte-item.aberta .anotacoes-parte {
-      border: 0;
-      border-radius: 0;
-    }
-
-    .anotacoes-parte-item.aberta .anotacoes-parte-extra {
-      margin: 0;
       border: 0;
       border-radius: 0;
     }
@@ -4927,10 +4767,6 @@
       border-color: var(--anot-cor);
     }
 
-    .screen-anotacoes .anotacoes-parte-item.preenchida .anotacoes-parte-extra {
-      background: color-mix(in srgb, var(--anot-cor) 10%, var(--card));
-    }
-
     /* Título de uma série de discursos: informativo (sem cartão), um pouco mais forte que música e cântico. */
     .anotacoes-parte-serie {
       color: var(--text);
@@ -4954,27 +4790,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .anotacoes-parte-extra {
-      display: grid;
-      gap: 2px;
-      margin: -1px 0 0;
-      padding: 8px 10px 10px;
-      border: 2px solid var(--anot-cor);
-      border-top: 0;
-      border-radius: 0 0 10px 10px;
-      background: var(--card);
-    }
-
-    .anotacoes-parte-extra label {
-      margin: 6px 0 0;
-      font-size: .8rem;
-      color: var(--muted);
-    }
-
-    .anotacoes-parte-extra input {
-      margin-top: 3px;
-    }
-
     .anotacoes-programa-acoes {
       display: flex;
       flex-wrap: wrap;
@@ -4991,18 +4806,6 @@
 
     .anotacoes-programa-acoes button[hidden] {
       display: none;
-    }
-
-    .anotacoes-ver-notas {
-      background: var(--anot-cor);
-      color: #0f172a;
-    }
-
-    .anotacoes-iniciar {
-      margin-top: 10px;
-      min-height: 46px;
-      background: var(--anot-cor);
-      color: #0f172a;
     }
 
     .anotacoes-parte[aria-expanded="true"] {
@@ -5055,41 +4858,6 @@
       margin-left: 18px;
     }
 
-    .anotacoes-programa-card.compacto {
-      margin: 0 0 8px;
-      padding: 0;
-      border: 0;
-      background: transparent;
-    }
-
-    .anotacoes-programa-card.compacto > summary {
-      pointer-events: none;
-      cursor: default;
-      text-align: center;
-    }
-
-    .anotacoes-programa-card.compacto > summary > span:first-child {
-      display: none;
-    }
-
-    .anotacoes-programa-card.compacto .anotacoes-escolhido {
-      margin: 0;
-      color: var(--text);
-      font-size: .9rem;
-      font-weight: 700;
-    }
-
-    /* O botão do JW Library usa o roxo do logo do app, como os outros botões do JW Library. */
-    .anotacoes-acoes .anotacoes-jwl {
-      flex: 1 1 100%;
-      background: #5b2d86;
-      border: 1px solid #4a2370;
-      color: #ffffff;
-    }
-
-    .anotacoes-acoes .anotacoes-jwl:hover {
-      background: #6d3a9c;
-    }
 
     .anotacoes-parte-sub .anotacoes-parte {
       min-height: 38px;
@@ -5584,13 +5352,6 @@
       line-height: 1.2;
     }
 
-    .anotacoes-ver-programa {
-      width: 100%;
-      min-height: 38px;
-      margin-top: 8px;
-      font-size: .88rem;
-    }
-
     .anotacoes-escrita {
       scroll-margin-top: calc(var(--topbar-h, 52px) + 8px);
     }
@@ -5698,24 +5459,6 @@
     .anotacoes-modo-versos {
       display: grid;
       gap: 8px;
-    }
-
-    .anotacoes-modos {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .anotacoes-modo-btn {
-      min-height: 38px;
-      padding: 6px 8px;
-      font-size: .84rem;
-    }
-
-    .anotacoes-modo-btn[aria-pressed="true"] {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
     }
 
     .anotacoes-opcoes {
@@ -6056,11 +5799,6 @@
       margin: 2px 0 8px;
     }
 
-    .anotacoes-escrita .anotacoes-gravar,
-    .anotacoes-escrita .anotacoes-acoes {
-      margin-top: 12px;
-    }
-
     .anotacoes-fmt button {
       min-height: 40px;
       padding: 6px 4px;
@@ -6072,19 +5810,6 @@
       display: block;
       border-color: var(--tint5-border);
       line-height: 1.5;
-    }
-
-    .anotacoes-acoes {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr)) 3.2rem;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .anotacoes-acoes button {
-      min-height: 44px;
-      padding: 8px 6px;
-      font-size: .88rem;
     }
 
     .anotacoes-jwl {
@@ -6178,10 +5903,6 @@
       }
     }
 
-    .anotacoes-partes-cab {
-      scroll-margin-top: calc(var(--topbar-h, 52px) + 10px);
-    }
-
     /* Botões mais finos e leves em toda a tela Anotações: texto numa linha só, sem negrito, fonte menor. */
     .screen-anotacoes button {
       font-weight: 500;
@@ -6264,19 +5985,6 @@
       font-size: .8rem;
     }
 
-    .screen-anotacoes .anotacoes-acoes {
-      grid-template-columns: repeat(3, minmax(0, 1fr)) 2.6rem;
-      gap: 10px;
-    }
-
-    .screen-anotacoes .anotacoes-acoes button {
-      min-height: 34px;
-      padding: 3px 4px;
-      font-size: .8rem;
-      line-height: 1.1;
-      white-space: nowrap;
-    }
-
     .screen-anotacoes .anotacoes-jwl,
     .screen-anotacoes .anotacoes-gravacao #anotacoesGravarBtn {
       min-height: 36px;
@@ -6296,16 +6004,10 @@
     }
 
     .screen-anotacoes .anotacoes-programa-acoes button,
-    .screen-anotacoes .anotacoes-mais,
-    .screen-anotacoes .anotacoes-partes-cab button {
+    .screen-anotacoes .anotacoes-mais {
       min-height: 34px;
       padding: 4px 10px;
       font-size: .82rem;
-    }
-
-    .screen-anotacoes .anotacoes-iniciar {
-      min-height: 38px;
-      font-size: .86rem;
     }
 
     /* Ver anotações, Atualizar programa e Exportar anotações dividem a linha (o texto de cada botão pode ir para uma segunda linha). */
@@ -6356,24 +6058,6 @@
       transform: rotate(90deg);
     }
 
-    /* Iniciar anotação e, ao lado, a lixeira que limpa o orador e a congregação. */
-    .anotacoes-parte-botoes {
-      display: flex;
-      gap: 10px;
-      margin-top: 10px;
-    }
-
-    .screen-anotacoes .anotacoes-parte-botoes .anotacoes-iniciar {
-      flex: 1 1 auto;
-      margin-top: 0;
-    }
-
-    .screen-anotacoes .anotacoes-lixeira-parte {
-      flex: 0 0 2.8rem;
-      min-height: 38px;
-      padding: 4px;
-      font-size: .9rem;
-    }
 
     .screen-anotacoes .anotacoes-trilha-btn {
       min-height: 32px;
@@ -6526,33 +6210,6 @@
       font-weight: 700;
     }
 
-    /* Linha do JW Library e do Formatar com IA: dividem a largura (o JW Library, quando aparece, fica com o que sobra). */
-    .anotacoes-linha-jw {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-
-    /* Dividindo a linha, o texto de cada botão pode ir para uma segunda linha. */
-    .screen-anotacoes .anotacoes-linha-jw button {
-      margin-top: 0;
-      min-width: 0;
-      min-height: 40px;
-      padding: 4px 8px;
-      font-size: .78rem;
-      line-height: 1.15;
-      white-space: normal;
-      text-align: center;
-    }
-
-    .anotacoes-linha-jw .anotacoes-jwl[hidden] {
-      display: none;
-    }
-
-    .anotacoes-linha-jw .anotacoes-jwl[hidden] + .anotacoes-ia {
-      grid-column: 1 / -1;
-    }
 
     .anotacoes-desfazer {
       display: block;
@@ -6872,11 +6529,6 @@
     .screen-anotacoes .anotacoes-revisao-card .anotacoes-fmt,
     .screen-anotacoes .anotacoes-revisao-card .anotacoes-fmt.anotacoes-fmt-modelos-resp {
       margin: 0 0 6px;
-    }
-
-    .screen-anotacoes .anotacoes-perguntas-card .anotacoes-msg {
-      margin: 0;
-      text-align: left;
     }
 
     .screen-anotacoes .anotacoes-perguntas-lista {
@@ -8105,29 +7757,9 @@
       display: none;
     }
 
-    .td-link,
-    .td-link:visited {
-      display: block;
-      width: fit-content;
-      margin: 10px auto 0;
-      font-weight: 650;
-      color: var(--brand);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-
     .td-acoes-ia {
       display: grid;
       grid-template-columns: 1fr 1fr;
-    }
-
-    .td-card .td-recuperar {
-      width: 100%;
-      margin-top: 8px;
-    }
-
-    .td-card .td-recuperar[hidden] {
-      display: none;
     }
 
     .td-status:empty {
@@ -8993,23 +8625,6 @@
 
     .backup-pane>.hint {
       margin: 4px 0 0;
-    }
-
-    .bk-import .bk-import-title {
-      margin: 0 0 4px;
-      font-weight: 700;
-      word-break: break-word;
-    }
-
-    .bk-import .hint {
-      margin: 6px 0 0;
-      font-weight: 400;
-    }
-
-    .bk-import-tags {
-      max-height: 340px;
-      overflow: auto;
-      margin-top: 8px;
     }
 
     .backup-summary {
@@ -10344,17 +9959,6 @@
       margin-left: 8px;
     }
 
-    .pill {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--soft);
-      color: var(--accent-dark);
-      font-size: .82rem;
-      font-weight: 700;
-      margin-left: 5px;
-    }
-
     /* Aviso de versão nova. Nunca recarrega sozinho: isso apagaria a nota
        que o usuário está escrevendo. */
     .update-bar {
@@ -10995,19 +10599,8 @@
     @media (min-width: 561px) {
 
       .controls,
-      .template-row,
       .symbol-toolbar {
         grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      }
-
-      .controls-3 {
-        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-        align-items: end;
-      }
-
-      .template-row {
-        grid-template-columns: 1fr auto;
-        align-items: end;
       }
 
       .modal-actions {
@@ -11037,11 +10630,6 @@
       }
     }
 
-    @media (min-width: 1280px) {
-      .controls-3 {
-        grid-template-columns: repeat(4, minmax(180px, 1fr));
-      }
-    }
 
     /* Em telas sensíveis ao toque, alvos menores que 44px são difíceis de acertar. */
     @media (hover: none) and (pointer: coarse) {
@@ -11982,14 +11570,6 @@
       text-align: center;
     }
 
-    /* Botão "Backup JW" da barra de baixo: o rótulo é mais comprido que os outros; fica numa linha só, com a letra um pouco menor, para os ícones continuarem alinhados. */
-    .app-nav .nav-rotulo-longo {
-      white-space: nowrap;
-      font-size: .6rem;
-      letter-spacing: -.02em;
-      line-height: 12px;
-      height: 12px;
-    }
 
     /* Mesclar backups (2 a 5 arquivos). */
     .backup-open-row #backupMergeBtn {
@@ -12265,29 +11845,9 @@
       gap: 8px;
     }
 
-    .merge-slot button.merge-filtro-btn {
-      min-height: 0;
-      padding: 0 2px;
-      background: transparent;
-      border: 0;
-      color: var(--muted);
-      font-size: .78rem;
-      font-weight: 600;
-      text-decoration: underline;
-    }
-
-    .merge-slot button.merge-filtro-btn.ativo {
-      color: #d97706;
-      font-weight: 800;
-    }
-
     .merge-filtro {
       border-top: 1px dashed var(--muted);
       padding-top: 6px;
-    }
-
-    .merge-filtro-secao {
-      margin: 6px 0;
     }
 
     .merge-filtro-cab {
@@ -12335,12 +11895,6 @@
       min-height: 0;
       margin: 0;
       flex: none;
-    }
-
-    .merge-filtro-resumo {
-      margin: 0 0 6px;
-      font-size: .82rem;
-      font-weight: 700;
     }
 
     .merge-filtro-det {
@@ -12918,10 +12472,6 @@ details.subsection.ebc-subsection#publicoBox.s34-bloqueado {
   display: none;
 }
 
-.tr-dica {
-  margin: 2px 0 6px;
-}
-
 /* Áudio em texto: gravar um áudio agora. */
 .transcricao-gravacao {
   margin: 8px 0;
@@ -13146,16 +12696,6 @@ details.transcricao-bloco:not([open]) {
 #transcricaoCorrigidoBloco[hidden],
 #transcricaoResumoBloco[hidden] {
   display: none;
-}
-
-.transcricao-ia-acoes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.transcricao-ia-acoes button {
-  font-size: .9rem;
 }
 
 #transcricaoResumoBloco[hidden],
@@ -13909,8 +13449,7 @@ body.biblia-resumo-aberto { overflow: hidden; }
 }
 .biblia-resumo-leitura[hidden] { display: none; }
 .biblia-resumo-leitura p { margin: 0 0 .8em; }
-.biblia-resumo-leitura p:last-child { margin-bottom: 0; }
-.biblia-resumo-leitura p.fonte-muda { color: var(--muted); font-size: .85em; } /* a linha das fontes aparece, mas não é lida */
+.biblia-resumo-leitura p:last-child { margin-bottom: 0; } /* a linha das fontes aparece, mas não é lida */
 .biblia-resumo-leitura .br-fonte { color: var(--muted); font-size: .85em; } /* a linha das fontes aparece, mas não é lida */
 .biblia-resumo-leitura .br-titulo { margin-bottom: .6em; font-size: 1.15em; font-weight: 800; color: var(--brand); }
 .biblia-resumo-leitura .br-secao { margin: 1.1em 0 .4em; padding-bottom: 2px; font-weight: 800; letter-spacing: .02em; border-bottom: 2px solid currentColor; }
@@ -14095,10 +13634,6 @@ body.biblia-resumo-aberto { overflow: hidden; }
 
 /* ▶ Ouvir o capítulo: botão pequeno, redondo, ao lado do WOL; barra fina de andamento no pé da linha enquanto toca. */
 
-@media (max-width: 420px) { /* com o ▶ a linha ganha um botão: os dois maiores ficam um pouco mais estreitos para a data caber */
-  
-  
-}
 
 /* "Última leitura em: dd/mm/aaaa", logo abaixo do título da tela: pequena e discreta. */
 .biblia-ultima {
@@ -14668,66 +14203,6 @@ button.processando:disabled { opacity: 1; cursor: progress; }
       font-size: 1rem;
     }
 
-    /* Ajustes → Conta do Google: as duas contas como opções (a principal e a de reserva). */
-    .google-conta-lista {
-      display: grid;
-      gap: 0;
-      margin: 4px 0 8px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--card);
-      overflow: hidden;
-    }
-
-    .google-conta-lista .google-conta-item {
-      display: flex;
-      margin: 0;
-      font-weight: 400;
-      font-size: inherit;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-    }
-
-    .google-conta-lista .google-conta-item + .google-conta-item {
-      border-top: 1px solid var(--line);
-    }
-
-    .google-conta-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      margin: 0;
-      padding: 10px 12px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--card);
-      cursor: pointer;
-    }
-
-    .google-conta-item input {
-      flex: none;
-      width: auto;
-      margin-top: 3px;
-    }
-
-    .google-conta-item.google-conta-vazia {
-      opacity: .65;
-      cursor: not-allowed;
-    }
-
-    .google-conta-texto {
-      display: grid;
-      gap: 2px;
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-
-    .google-conta-texto small {
-      color: var(--muted);
-      font-size: .8rem;
-      line-height: 1.3;
-    }
 
     .faturamento-custo {
       margin: 2px 0 6px;
@@ -14754,74 +14229,11 @@ button.processando:disabled { opacity: 1; cursor: progress; }
   font-size: 1rem;
 }
 
-/* Cada parte da tela (IA de texto, gasto, Google Cloud) numa moldura própria, com a cor dela. */
-.modelos-ia-grupo {
-  border: 1px solid color-mix(in srgb, var(--grupo-cor, var(--muted)) 55%, var(--line));
-  border-radius: 16px;
-  padding: 2px 12px 14px;
-  margin: 14px 0 0;
-  background: color-mix(in srgb, var(--grupo-cor, var(--muted)) 7%, var(--card));
-}
-
-.modelos-ia-grupo > .modelos-ia-titulo {
-  margin: 12px 0 2px;
-  text-align: center;
-}
-
-.modelos-ia-grupo .prompt-item,
-.modelos-ia-grupo details.subsection {
-  background: var(--card);
-}
 
 .modelos-ia-body > .modelos-ia-titulo:first-of-type {
   margin-top: 10px;
 }
 
-/* Subtítulo dentro de um cartão de Modelos e agentes de IA (ex.: "Conta do Google: escolha"). */
-.modelos-ia-sub {
-  margin: 8px 0 2px;
-  font-weight: 650;
-}
-
-/* 📋 Definições em vigor (alto de Modelos e agentes de IA): tabela de duas colunas, numa moldura. */
-.modelos-resumo {
-  border: 1px solid color-mix(in srgb, var(--accent, #2563eb) 45%, var(--line));
-  border-radius: 16px;
-  padding: 2px 12px 12px;
-  margin: 4px 0 0;
-  background: color-mix(in srgb, var(--accent, #2563eb) 6%, var(--card));
-}
-
-/* Recolhida: abre ao tocar no título (seta como nos outros cartões). */
-.modelos-resumo > summary {
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.modelos-resumo > summary::-webkit-details-marker {
-  display: none;
-}
-
-.modelos-resumo > summary::after {
-  content: '▸';
-  color: var(--muted);
-  font-size: 1.2rem;
-  transition: transform .15s ease;
-}
-
-.modelos-resumo[open] > summary::after {
-  transform: rotate(90deg);
-}
-
-.modelos-resumo > summary .modelos-ia-titulo {
-  margin: 10px 0;
-  text-align: center;
-}
 
 /* Cabeçalho de cada parte da tabela (Contas, Texto, Voz e áudio). */
 .modelos-resumo-tabela tr.modelos-resumo-secao th {
@@ -15043,11 +14455,6 @@ button.modelos-salvar {
 }
 .modelos-salvar-linha > button { width: 100%; margin: 0; }
 
-/* 📋 Copiar as definições: abaixo da tabela das Definições em vigor, na largura dela. */
-button.modelos-copiar {
-  width: 100%;
-  margin-top: 10px;
-}
 
 /* Aviso de esboço pronto (mesma barra do "Nova versão disponível"), com o botão de fechar menor. */
 .esboco-pronto-bar button.secondary {
@@ -15081,12 +14488,6 @@ button.modelos-copiar {
   color: #166534;
   background: color-mix(in srgb, #22c55e 18%, var(--card));
   border: 1px solid color-mix(in srgb, #22c55e 45%, var(--line));
-}
-
-.bk-seletor-item.publico-legenda {
-  font-size: .78rem;
-  color: var(--muted);
-  cursor: default;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -16586,7 +15987,7 @@ a.pesq-link-botao {
   border-radius: 6px;
 }
 .pesq-editando .pesq-res-corpo { min-height: 4em; }
-.pesq-res-corpo mark, .pesq-res-corpo .pesq-mark { background: #fff59d; color: inherit; padding: 0 2px; border-radius: 2px; }
+.pesq-res-corpo mark { background: #fff59d; color: inherit; padding: 0 2px; border-radius: 2px; }
 .pesq-res-corpo ul, .pesq-res-corpo ol { margin: 0 0 10px; padding-left: 1.4em; }
 .pq-doc mark { background: #fff59d; color: inherit; }
 /* Aba Vídeo: as opções da busca somem; a transcrição fica num quadro recolhido no resultado (como na Nossa vida cristã). */
@@ -16603,8 +16004,6 @@ a.pesq-link-botao {
 .pesq-transcricao h5 { margin: 12px 0 4px; font-size: .92rem; }
 .pesq-transcricao p { font-size: .9rem; }
 .pq-doc .pq-doc-transc { font-size: .91em; }
-/* Aba Vídeo: o atalho para os vídeos do jw.org e a busca de vídeos por assunto (sugestões com motivo, Usar e Assistir). */
-a.pesq-videos-jw { display: flex; width: 100%; box-sizing: border-box; margin: 0 0 10px; }
 .pesq-videos-busca { margin: 0 0 12px; border-radius: 10px; }
 .pesq-videos-busca > summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
 .pesq-videos-busca[open] > summary { margin-bottom: 8px; }
@@ -16617,9 +16016,6 @@ a.pesq-videos-jw { display: flex; width: 100%; box-sizing: border-box; margin: 0
 @media (max-width: 640px) {
   .pesq-editar-linha > #pesquisaEditarBtn { flex: 1 1 100%; width: 100%; }
 }
-/* Busca de vídeos: o botão de voltar à lista (sob o campo do link) e o vídeo em uso marcado na lista. */
-.pesq-videos-voltar { width: 100%; margin-top: 6px; white-space: normal; text-align: center; }
-.pesq-videos-voltar[hidden] { display: none; }
 .pesq-videos-lista > li.pesq-video-em-uso { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 /* Aba Vídeo: os dois atalhos (jw.org e JW Library) lado a lado; na lista de sugestões, os três botões dividem a linha. */
 .pesq-videos-atalhos { margin: 0 0 10px; }
@@ -16640,8 +16036,6 @@ a.pesq-videos-jw { display: flex; width: 100%; box-sizing: border-box; margin: 0
 .pesq-abas .pesq-aba[aria-selected="true"] { background: var(--pesq-cor); border-color: var(--pesq-cor); }
 .pesq-card .pesq-opcao input, .pesq-card .pesq-escolha-item input { accent-color: var(--pesq-cor); }
 .pesq-videos-busca { background: transparent; border: 0; padding: 0; }
-/* Busca de vídeos: o campo Seção, a caixinha das falas e os trechos da fala (com o tempo) em cada sugestão. */
-.pesq-videos-secao { margin: 0 0 6px; }
 .pesq-opcao input { flex: 0 0 18px; min-height: 0; padding: 0; }
 .pesq-opcao-falas { margin: 0 0 8px; align-items: flex-start; }
 /* Opções adicionais de pesquisa: quadro recolhível com o título no padrão dos botões finos. */
@@ -16759,8 +16153,6 @@ a.pesq-videos-jw { display: flex; width: 100%; box-sizing: border-box; margin: 0
 /* 6.10.45: o nome NoteStyle maior, em proporção com o logo (14 pt no Word) */
 .pq-doc .pq-doc-marca span { font-size: 1.75em; color: #6b7280; line-height: 1.1; }
 
-/* 6.10.46: o cartão dos atalhos do Início em azul (não mais verde-água) */
-.card.tint-1 { background: var(--tint1-bg); border-color: var(--tint1-border); }
 
 /* 6.10.47: os cartões do Início sem cor (brancos no claro, a cor normal dos cartões no escuro); vence a cor por posição (.card:nth-of-type) */
 .card.td-card,
@@ -17110,10 +16502,10 @@ body.so-consumo #consumoSection > summary { pointer-events: none; } /* o card fi
 /* ===================== 6.10.72: SETAS DOS CARDS RECOLHÍVEIS =====================
    Em todo o app: recolhido, a seta aponta para baixo (▾); aberto, para cima (▴ — a mesma seta virada). Antes: › / ▸ recolhido e ▾ aberto. */
 .historico-cat>summary::after, .historico-anot-grupo>summary::after, details.subsection>summary::after, .backup-ajuda>summary::after,
-.backup-conteudo>summary::after, .biblia-modo>summary::after, .modelos-resumo>summary::after, .anotacoes-perguntas-box>summary::before,
+.backup-conteudo>summary::after, .biblia-modo>summary::after, .anotacoes-perguntas-box>summary::before,
 .bk-node>summary::before, .acesso-site-item>summary.acesso-site-resumo::before, .extrato-grupo>summary::after { content: '▾'; transform: none; }
 .historico-cat[open]>summary::after, .historico-anot-grupo[open]>summary::after, details.subsection[open]>summary::after, .backup-ajuda[open]>summary::after,
-.backup-conteudo[open]>summary::after, .biblia-modo[open]>summary::after, .modelos-resumo[open]>summary::after, .anotacoes-perguntas-box[open]>summary::before,
+.backup-conteudo[open]>summary::after, .biblia-modo[open]>summary::after, .anotacoes-perguntas-box[open]>summary::before,
 .bk-node[open]>summary::before, .acesso-site-item[open]>summary.acesso-site-resumo::before, .extrato-grupo[open]>summary::after { content: '▾'; transform: rotate(180deg); }
 details.prompt-item>summary::after, details.prompt-cat>summary::after, .td-ia:not([open])>.td-ia-titulo::after { content: '▾'; }
 details.prompt-item[open]>summary::after, details.prompt-cat[open]>summary::after, .td-ia[open]>.td-ia-titulo::after { content: '▴'; }
@@ -17291,15 +16683,6 @@ body[data-screen="familia"] :is(.screen-inicio, .screen-editor, .screen-formatar
 .fam-perfil-topo[hidden] { display: none; }
 .fam-perfil-concluir { display: none; }
 #familiaCard[data-vista] .fam-perfil-concluir { display: block; width: 100%; }
-.fam-perfil-resumo {
-  grid-column: 1;
-  font-size: .82rem;
-  font-weight: 500;
-  color: var(--muted, #666);
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-.fam-perfil-resumo:empty { display: none; }
 .fam-perfil-corpo {
   display: grid;
   gap: 10px;
@@ -17477,18 +16860,12 @@ button.secondary.fam-atalho-ativo { background: color-mix(in srgb, #3b82f6 18%, 
 .fam-salva-titulo-tema { font-size: 1.05em; font-weight: 800; color: #6d28d9; overflow-wrap: anywhere; white-space: normal; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fam-salva-titulo-tema { color: #c4b5fd; } }
 :root[data-theme="dark"] .fam-salva-titulo-tema { color: #c4b5fd; }
-/* Cada opção salva num contêiner próprio, para ser vista e escolhida separadamente. */
-.fam-salva-op { display: grid; gap: 4px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line, #cbd5e1); border-radius: 10px; background: color-mix(in srgb, #3b82f6 6%, transparent); }
-.fam-salva-abrir-op { width: 100%; margin: 4px 0 0; }
 .fam-salva-tema { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .fam-salva .fam-lista { margin: 0; padding-left: 1.2em; }
 .fam-salva .fam-lista li { overflow-wrap: anywhere; }
 /* Jogos aceitos, jogo pronto de cada parte e tema do FunPlayB (6.11.24). */
 .fam-jogos-box { border: 1px solid var(--line, #cbd5e1); border-radius: 10px; padding: 0 10px 10px; margin-top: 8px; min-width: 0; }
 .fam-jogos-box > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
-.fam-jogos-box .fam-checks.fam-desligado { opacity: .5; }
-/* Rodapé da caixa de jogos alinhado: os dois botões em duas colunas iguais. */
-.fam-jogos-rodape { display: grid; gap: 10px; margin-top: 8px; min-width: 0; width: 100%; box-sizing: border-box; }
 .fam-acoes-dupla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; min-width: 0; width: 100%; }
 .fam-acoes-dupla > .fam-fino { width: 100%; min-width: 0; margin: 0; }
 /* 6.13.45: Verdadeiro (verde) e Falso (vermelho) no jogo Verdadeiro ou falso */
@@ -17509,7 +16886,6 @@ button.secondary.fam-atalho-ativo { background: color-mix(in srgb, #3b82f6 18%, 
 .fam-jogo { display: grid; gap: 6px; min-width: 0; margin-top: 8px; padding: 8px 10px; border-left: 3px solid #f59e0b; border-radius: 6px; background: color-mix(in srgb, #f59e0b 8%, transparent); }
 .fam-jogo-itens > summary { cursor: pointer; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
 .fam-jogo-itens .fam-lista { padding-left: 1.4em; }
-.fam-link-botao { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }
 /* Montar a minha programação com partes das duas opções (6.11.19). */
 /* Situação espiritual, ano e privilégios de cada membro (6.11.17). */
 .fam-membro .fam-situacao { grid-area: situacao; min-width: 0; }
@@ -17654,11 +17030,6 @@ button.secondary.fam-atalho-ativo { background: color-mix(in srgb, #3b82f6 18%, 
   border-radius: 8px;
 }
 .fam-adicionar-sel { width: 100%; min-width: 0; box-sizing: border-box; }
-/* 6.13.26: o presidente da reunião entra no jogo com um nome (o campo cresce; o botão ao lado) */
-.fam-sessao-jogar-tambem { display: grid; gap: 6px; min-width: 0; margin: 8px 0; padding: 10px; border: 1px solid var(--sv-azul-bd, #bfdbfe); border-radius: 10px; }
-.fam-sessao-jogar-linha { display: flex; gap: 6px; min-width: 0; align-items: stretch; }
-.fam-sessao-jogar-linha > .fam-campo { flex: 1 1 auto; min-width: 0; margin: 0; }
-.fam-sessao-jogar-linha > button { flex: 0 0 auto; margin: 0; }
 /* 6.13.31: painel "Quem está participando", no topo da tela da adoração, para todos */
 /* 6.13.32: fundo roxo claro, para se destacar dos controles do presidente da reunião */
 #participarSessao .fam-sessao-presentes { margin: 10px 0; padding: 10px 12px; border: 1.5px solid color-mix(in srgb, #8b5cf6 55%, var(--card, #fff)); border-radius: 12px; background: color-mix(in srgb, #8b5cf6 16%, var(--card, #fff)); min-width: 0; }
@@ -17690,7 +17061,7 @@ button.secondary.fam-atalho-ativo { background: color-mix(in srgb, #3b82f6 18%, 
 .fam-parte.fam-parte-recolhivel > .fam-parte-topo .fam-parte-nome::before { content: "▾ "; color: color-mix(in srgb, #3b82f6 70%, var(--text)); }
 .fam-parte.fam-parte-recolhivel.fam-recolhida > .fam-parte-topo .fam-parte-nome::before { content: "▸ "; }
 .fam-parte.fam-recolhida > :not(.fam-parte-topo) { display: none !important; }
-.fam-parte-min, .fam-parte-resp { margin: 0; font-size: .85rem; color: var(--muted, #666); }
+.fam-parte-min { margin: 0; font-size: .85rem; color: var(--muted, #666); }
 .fam-parte-desc { margin: 0; font-size: .92rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .fam-lista { margin: 0; padding-left: 1.2em; font-size: .9rem; line-height: 1.4; overflow-wrap: anywhere; }
 .fam-lista li { margin: 0 0 4px; }
@@ -17853,14 +17224,7 @@ body[data-screen="participar"] :is(.screen-inicio, .screen-editor, .screen-forma
   .fam-sessao-sorteado.novo, .fam-sessao-resposta.revelada { animation: none; }
 }
 
-/* ---- 6.11.51: cronômetro da parte e modo tela grande ---- */
-.fam-sessao-cron-linha { margin: 6px 0; padding: 6px 12px; border-radius: 10px; background: #f3f7fd; border: 1px solid #d6e2f3; color: #2d4f86; font-weight: 600; font-variant-numeric: tabular-nums; display: inline-block; }
-.fam-sessao-cron-linha.pausado { background: #f6f7f9; }
-.fam-sessao-cron-linha.esgotado, .fam-sessao-cron.esgotado { background: #fdf1e6; border-color: #f2d3b5; }
-.fam-sessao-cron { font-size: .82em; font-variant-numeric: tabular-nums; padding: 2px 8px; border-radius: 999px; background: #f3f7fd; border: 1px solid #d6e2f3; color: #2d4f86; }
 .fam-sessao-grande-btn { display: block; width: 100%; margin: 6px 0; }
-.fam-sessao-cron-ctrl { align-items: center; }
-.fam-sessao-cron-rotulo { font-size: .92em; color: #44506a; margin-right: 4px; }
 .fam-sessao-grande-barra { display: none; }
 body.fam-tela-grande :is(.app-topbar, #appNav) { display: none !important; }
 body.fam-tela-grande #participarCard { font-size: 1.35rem; max-width: none; width: auto; margin: 0; border: 0; box-shadow: none; min-height: 100vh; padding-bottom: 80px; }
@@ -17869,8 +17233,6 @@ body.fam-tela-grande #participarCard :is(.fam-topo, .fam-sessao-dirigente, .fam-
 body.fam-tela-grande .fam-sessao-secao:not(.atual) { display: none; } /* 6.12.36: a Oração inicial/final também é uma "página" (só a atual aparece) */
 body.fam-tela-grande .fam-sem-atual .fam-sessao-cabeca { display: none; } /* na tela de boas-vindas, o card já traz o título */
 body.fam-tela-grande .fam-sessao-oracao.atual .fam-sessao-secao-topo { padding: 48px 12px; font-size: 1.6em; }
-body.fam-tela-grande .fam-sessao-cron-linha { display: block; font-size: 1.9em; text-align: center; }
-body.fam-tela-grande .fam-sessao-cron-linha[hidden] { display: none !important; }
 body.fam-tela-grande .fam-sessao-sorteado { font-size: 1.6em; }
 body.fam-tela-grande .fam-sessao-grande-barra { display: flex; position: fixed; left: 12px; right: 12px; bottom: 12px; gap: 8px; z-index: 60; }
 body.fam-tela-grande .fam-sessao-grande-barra > button { flex: 1 1 0; min-width: 0; margin: 0; }
@@ -17905,7 +17267,6 @@ body[data-screen="jogos"] :is(.screen-inicio, .screen-editor, .screen-formatar, 
 .jogos-instrucoes > summary { cursor: pointer; font-weight: 700; font-size: .9rem; min-height: 24px; display: flex; align-items: center; }
 .jogos-instrucoes-corpo { display: grid; gap: 8px; margin-top: 8px; min-width: 0; }
 .jogos-instrucoes-corpo > * { margin: 0; }
-.jogos-painel-titulo { margin: 0; font-weight: 800; font-size: 1.05rem; overflow-wrap: anywhere; }
 .jogos-painel .fam-campo { width: 100%; box-sizing: border-box; }
 .jogos-pronto { display: grid; min-width: 0; }
 .jogos-pronto-meta { margin: 0; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
@@ -17946,14 +17307,12 @@ body[data-screen="jogos"] :is(.screen-inicio, .screen-editor, .screen-formatar, 
 
 /* 6.11.66: tela compartilhada legível no tema escuro (cores seguem o tema) e controles do dirigente sem aperto. */
 .fam-sessao-dirigente { background: color-mix(in srgb, var(--accent) 9%, var(--card)); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); color: var(--text); }
-.fam-sessao-quem, .fam-sessao-cron-rotulo { color: var(--text); }
+.fam-sessao-quem { color: var(--text); }
 .fam-sessao-secao { background: var(--card); color: var(--text); border-color: var(--line); }
 .fam-sessao-secao.bloqueada { background: color-mix(in srgb, var(--muted) 12%, var(--card)); }
 .fam-sessao-secao.bloqueada .fam-sessao-secao-nome, .fam-sessao-secao-min, .fam-sessao-aviso { color: var(--muted); }
 .fam-sessao-secao.atual { border-color: var(--accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
-.fam-sessao-agora, .fam-sessao-cron, .fam-sessao-cron-linha { background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-.fam-sessao-cron-linha.pausado { background: color-mix(in srgb, var(--muted) 14%, var(--card)); color: var(--text); border-color: var(--line); }
-.fam-sessao-cron-linha.esgotado, .fam-sessao-cron.esgotado { background: color-mix(in srgb, #f59e0b 20%, var(--card)); color: var(--text); border-color: color-mix(in srgb, #f59e0b 55%, var(--line)); }
+.fam-sessao-agora { background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .fam-sessao-extras { border-top-color: color-mix(in srgb, var(--accent) 35%, var(--line)); color: var(--text); }
 .fam-sessao-sorteado { background: color-mix(in srgb, #f59e0b 18%, var(--card)); border-color: color-mix(in srgb, #f59e0b 50%, var(--line)); color: var(--text); }
 .fam-sessao-resposta.escondida { background: color-mix(in srgb, var(--muted) 12%, var(--card)); border-color: var(--line); color: var(--muted); }
@@ -17968,10 +17327,6 @@ body[data-screen="jogos"] :is(.screen-inicio, .screen-editor, .screen-formatar, 
 /* Controles do dirigente: Passar o código e Passar a direção 50/50; Encerrar na linha inteira. */
 .fam-sessao-dirigente .fam-acoes > :is(button, a) { flex: 1 1 calc(50% - 6px); min-width: 0; white-space: normal; }
 .fam-sessao-dirigente .fam-acoes > .fam-principal, .fam-sessao-dirigente .fam-acoes > .limpar-btn { flex: 1 1 100%; min-width: 0; }
-/* Cronômetro: o rótulo ocupa a linha e os três botões dividem a linha seguinte. */
-.fam-sessao-cron-ctrl { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.fam-sessao-cron-ctrl > .fam-sessao-cron-rotulo { flex: 1 1 100%; margin: 0; }
-.fam-sessao-cron-ctrl > button { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
 .fam-sessao-secao-acoes > :is(button, a) { flex: 1 1 140px; min-width: 0; }
 
 /* 6.11.54: Considerações para o serviço de campo. Reaproveita os campos e as caixas de marcar da Adoração em Família (.fam-campo,
@@ -17980,9 +17335,6 @@ body[data-screen="jogos"] :is(.screen-inicio, .screen-editor, .screen-formatar, 
 .campo-form > .fam-rotulo { display: block; margin: 12px 0 4px; }
 .campo-form .fam-linha-dupla { margin-top: 10px; }
 .campo-form .fam-meia > label { margin: 0; }
-/* 6.11.57: a caixa "Logo depois de uma reunião" voltou a ser uma caixa de marcar de verdade (a regra dos rótulos a deixava em bloco e o texto
-   passava por cima da moldura); as caixas ficam todas com a mesma altura mínima e o texto centralizado na vertical. */
-.campo-form .campo-check-unica { margin-top: 10px; display: grid; }
 .campo-form .fam-check { align-items: center; min-height: 44px; }
 .campo-form .fam-check input[type="checkbox"] { margin: 0; }
 /* Data, hora e listas: todos com a mesma altura e o texto à esquerda (no iPhone o campo de data é mais alto e centraliza o texto). */
@@ -18076,9 +17428,6 @@ input[type="date"].fam-campo::-webkit-calendar-picker-indicator { margin: 0; pad
 /* 6.12.00: mais espaço entre o texto explicativo do card e a adoração listada logo abaixo. */
 .fam-dirigindo-box > .fam-dica { margin-bottom: 18px; }
 
-/* 6.11.56: áudio dos versículos e vídeo com transcrição na tela da adoração (dirigente e participantes). */
-.fam-audio-linha { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; min-width: 0; }
-.fam-audio-linha > :is(button, a) { flex: 1 1 140px; min-width: 0; justify-content: center; text-align: center; }
 /* 6.11.95: jogo ao vivo — enunciado num card, botões na largura toda e cada questão num card exclusivo. */
 #participarSessao .fam-jogo-enunciado { padding: 10px 12px; margin: 0 0 10px; border: 1px solid color-mix(in srgb, #f59e0b 60%, var(--line)); border-radius: 12px; background: color-mix(in srgb, #f59e0b 10%, var(--card)); color: var(--text); }
 #participarSessao .fam-jogo-enunciado > p { margin: 0 0 6px; }
@@ -18377,17 +17726,11 @@ body.fam-tela-grande .fam-video-texto { font-size: 1.05em; max-height: 50vh; }
 .fam-jogo-local-tabela td { padding: 6px 4px; border-top: 1px solid var(--line, #cbd5e1); }
 .fam-jogo-local-pts { width: 3.5em; text-align: right; font-weight: 700; }
 .fam-jogo-local-bicho { margin-right: 6px; }
-/* 6.12.77: "Ordem e data" na Adoração compartilhada: a ordem revelada e os botões de quem dirige na largura toda. */
-#participarSessao .fam-sessao-ordem { display: grid; gap: 10px; margin: 10px 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, #3b82f6 30%, var(--line)); border-radius: 12px; background: var(--card); }
-#participarSessao .fam-sessao-ordem[hidden] { display: none; }
-#participarSessao .fam-sessao-ordem > p { margin: 0; }
-#participarSessao .fam-sessao-ordem .fam-sessao-revelar { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 0; }
 #participarSessao .fam-sessao-ordem-resultado { font-weight: 700; }
 
 /* 6.13.50: Jogos bíblicos: nomes dentro de uma moldura, campo do jogador largo e botão só com o "+", grupo recolhido e partida sozinho */
 .jogos-grupo .fam-sessao-nomes { padding: 10px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 12px; background: var(--card); }
 .jogos-grupo .fam-sessao-add > .fam-add-mais { flex: 0 0 44px; width: 44px; min-width: 44px; padding: 0; font-size: 1.4rem; font-weight: 700; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
-.jogos-grupo-det > .jogos-grupo { margin-top: 10px; }
 .jogos-solo { display: grid; gap: 10px; min-width: 0; }
 .jogos-solo > * { margin: 0; }
 .fam-placar-solo { text-align: center; font-weight: 800; }
@@ -18963,22 +18306,9 @@ body[data-screen="jogos"] main { padding-top: 10px; padding-bottom: 6px; }
   :root:not([data-theme="light"]) #participarSessao .fam-sessao-presente-nome { color: color-mix(in srgb, var(--cor-nome, #e2e8f0) 45%, #fff); }
 }
 
-/* 6.14.19: Ordem e data: os acontecimentos sempre a vista, cada um no seu quadro (segue o tema claro e o escuro) */
-#participarSessao .fam-sessao-eventos { display: grid; gap: 8px; min-width: 0; margin: 0 0 10px; }
-#participarSessao .fam-sessao-eventos > .fam-secao-titulo { margin: 0; }
-#participarSessao .fam-sessao-eventos > ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style-position: inside; }
-#participarSessao .fam-sessao-eventos li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow-wrap: anywhere; line-height: 1.35; }
 
 /* 6.14.20: Ordem e data: o placar em cima, como nos outros jogos; sozinho, a lista para arrumar */
-#participarSessao.fam-sessao-jogo-avulso .fam-sessao-jogo > .fam-sessao-eventos,
-#participarSessao.fam-sessao-jogo-avulso .fam-sessao-jogo > .fam-sessao-ordem,
 #participarSessao.fam-sessao-jogo-avulso .fam-sessao-jogo > .fam-jogo-itens { order: 6; }
-#participarSessao .fam-ordem-solo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
-#participarSessao .fam-ordem-solo > [hidden] { display: none; }
-#participarSessao .fam-ordem-topo { display: grid; justify-items: center; gap: 10px; margin: 0; text-align: center; }
-#participarSessao .fam-ordem-topo > strong { font-size: 1.25rem; font-weight: 900; }
-#participarSessao .fam-ordem-vale { padding: 4px 12px; border-radius: 999px; background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e; font-weight: 900; }
-#participarSessao .fam-ordem-vale:empty { display: none; }
 #participarSessao .fam-ordem-arrumar { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 #participarSessao .fam-ordem-arrumar > li { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 6px 6px 8px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); }
 #participarSessao .fam-ordem-arrumar > li.certo { border-color: #8b5cf6; background: color-mix(in srgb, #8b5cf6 20%, var(--card)); }
@@ -18989,17 +18319,14 @@ body[data-screen="jogos"] main { padding-top: 10px; padding-bottom: 6px; }
 #participarSessao .fam-ordem-texto { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
 #participarSessao .fam-ordem-arrumar button.fam-ordem-seta { flex: 0 0 40px; width: 40px; min-width: 40px; height: 40px; min-height: 40px; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: .95rem; }
 #participarSessao .fam-ordem-arrumar button.fam-ordem-seta:disabled { opacity: .3; }
-#participarSessao .fam-ordem-aviso, #participarSessao .fam-ordem-solo > .fam-sessao-ordem-resultado { margin: 0; text-align: center; font-weight: 700; }
+#participarSessao .fam-ordem-aviso { margin: 0; text-align: center; font-weight: 700; }
 #participarSessao .fam-ordem-acoes > button { margin: 0; min-height: 44px; }
 #participarSessao .fam-ordem-acoes > button.fam-principal { background: #2563eb; border-color: #1d4ed8; color: #fff; }
 #participarSessao .fam-ordem-acoes > button.fam-principal:disabled { opacity: .55; }
 #participarSessao .fam-ordem-acoes > button.fam-nao-sei { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.1; background: #dc2626; border-color: #b91c1c; color: #fff; }
 #participarSessao .fam-ordem-certa { display: grid; gap: 6px; margin: 0; padding: 0; list-style-position: inside; }
 #participarSessao .fam-ordem-certa > li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow-wrap: anywhere; line-height: 1.35; }
-:root[data-theme="dark"] #participarSessao .fam-ordem-vale { background: #33270f; border-color: #b45309; color: #fcd34d; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) #participarSessao .fam-ordem-vale { background: #33270f; border-color: #b45309; color: #fcd34d; }
-}
+
 
 /* 6.14.21: os botoes do fim do jogo logo antes de Regras e Tela grande; o "Ordem e data" em rodadas */
 #participarSessao.fam-sessao-jogo-avulso > .fam-jogo-fim { order: 7; }
@@ -19060,7 +18387,6 @@ body:not(.fam-tela-grande) #participarSessao.fam-na-secao .fam-sessao-secao.na-t
 #familiaCard :is(.fam-perfil-corpo, .fam-bloco) > * { margin-top: 0; margin-bottom: 0; }
 #familiaCard .fam-bloco > .fam-rotulo { margin: 0 0 -6px; }
 #familiaCard :is(.fam-membros, .fam-membro, .fam-checks, .fam-circ-grupos, .fam-linha-dupla, .fam-acoes, .fam-acoes-dupla, .fam-jogos-rodape, .fam-salvas-lista, .fam-sessao-itens) { gap: 10px; }
-#familiaCard .fam-jogos-rodape { margin-top: 10px; }
 /* sem "há quanto tempo", a linha dele sai da grade do membro (senão ficava um espaço dobrado) */
 @media (max-width: 639px) { #familiaCard .fam-membro:has(> .fam-ano-sit[hidden]) { grid-template-areas: "apelido tirar" "papel papel" "ano ano" "situacao situacao" "priv priv"; } }
 #familiaCard .fam-salva { gap: 10px; }

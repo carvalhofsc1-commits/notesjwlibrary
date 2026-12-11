@@ -2769,62 +2769,8 @@ async function responderPesquisa(res, body, P) {
 }
 
 // ---------- Adoração em Família (6.11.02) ----------
-// A tela Adoração em Família (atalho do Início e menu, liberada pelo código de pesquisa) manda o perfil da família: só apelidos, papéis e
-// idades (calculadas no aparelho), as circunstâncias, os quadros marcados (6.12.70; a duração é a soma deles) e o assunto da semana (opcional).
-// O servidor junta as matérias do wol.jw.org sobre o assunto, os cânticos e os vídeos do jw.org que combinam com a família, e a IA (a mesma da
-// resposta final das pesquisas) prepara UMA programação completa. Nada do perfil fica guardado no servidor nem vai para o log.
-const SaidaAdoracaoFamilia = z.object({
-  opcoes: z.array(
-    z.object({
-      titulo: z.string(),
-      emoji: z.string().nullable(),
-      resumo: z.string(),
-      objetivo: z.string(),
-      partes: z.array(
-        z.object({
-          nome: z.string(),
-          minutos: z.number(),
-          responsavel: z.string().nullable(),
-          descricao: z.string(),
-          textos: z.array(z.string()),
-          videos: z.array(z.string()),
-          canticos: z.array(z.number()),
-          publicacoes: z.array(z.string()),
-          perguntas: z.array(z.string()),
-          // 6.12.48: "Leitura de um trecho de uma matéria": a matéria da lista (P1, P2…) e os números dos parágrafos; o servidor lê esses parágrafos no wol.
-          leitura: z.object({ materia: z.string(), paragrafos: z.string() }).nullable(),
-          // Jogo da parte, todo PRONTO para jogar (6.11.24): regras, material e o conteúdo (rodadas, perguntas, personagens, abreviações…).
-          // 6.11.46: nos jogos de pergunta e resposta, cada rodada vem separada (pergunta, resposta e referência), para a resposta poder ficar
-          // escondida até ser revelada; "itens" fica com o conteúdo sem resposta (cartela do bingo, pares da memória, cenas da mímica…).
-          jogo: z
-            .object({
-              tipo: z.string(),
-              nome: z.string(),
-              comoJogar: z.string(),
-              material: z.string().nullable(),
-              rodadas: z.array(z.object({ pergunta: z.string(), resposta: z.string(), referencia: z.string(), licao: z.string() })),
-              itens: z.array(z.string()),
-            })
-            .nullable(),
-        })
-      ),
-      preparacao: z.array(z.string()),
-      tarefas: z.array(z.object({ membro: z.string(), tarefa: z.string() })),
-      dicaParaOChefe: z.string().nullable(),
-      // 6.12.70: o campo "funplayb" (tema personalizado do FunPlayB) saiu; programações antigas que o têm continuam abrindo no app.
-    })
-  ),
-});
 
 // Os 6 tipos de jogo aceitos (6.12.70) vêm de _familiaQuadros.mjs (JOGOS_FAMILIA), com o catálogo dos quadros.
-
-// As atividades da estrutura da programação (6.12.63), como a mensagem à IA as descreve.
-const ESTRUTURA_FAMILIA_TEXTO = {
-  materia: "LEITURA DE UM TRECHO DE UMA MATÉRIA (campo \"leitura\" e a matéria em \"publicacoes\", mais uma ou duas perguntas)",
-  biblia: "LEITURA DE UM TRECHO DA BÍBLIA OU DE VERSÍCULOS (campo \"textos\", mais uma ou duas perguntas sobre os textos)",
-  video: "UM OU DOIS VÍDEOS sobre o assunto (campo \"videos\", com uma conversa curta depois)",
-  jogo: "UM JOGO BÍBLICO pronto (campo \"jogo\")",
-};
 
 // Jogos de pergunta e resposta (as rodadas podem esconder a resposta); memória, bingo, mímica e desenho não entram.
 // A mesma regra e a mesma separação estão no app (familiaConteudoDoJogo), para as programações salvas antes da 6.11.46.
@@ -2997,38 +2943,12 @@ function videosParaAFamilia(catalogo, perfil) {
   return escolhidos;
 }
 
-// 6.12.62: toda opção tem Oração inicial + 4 atividades + Oração final. Se a IA criar uma parte "solta" a mais (só conversa: "Troca de ideias",
-// "Reflexão", "Aplicação"… sem textos, vídeo, jogo, leitura nem publicação), ela sai e os minutos e as perguntas vão para a atividade vizinha.
-// Partes com conteúdo nunca são apagadas. Devolve a lista nova (a mesma, se já estava certa).
-export function enxugarAtividadesFamilia(partes, maximo = 4) {
-  const temConteudo = (p) => Boolean((p.textos && p.textos.length) || (p.videos && p.videos.length) || p.jogo || p.leitura || (p.publicacoes && p.publicacoes.length));
-  const ehOracao = (p) => /oraç[aã]o/i.test(p.nome) && !temConteudo(p);
-  const lista = partes.slice();
-  const inicio = lista.length && ehOracao(lista[0]) ? [lista.shift()] : [];
-  const fim = lista.length > 1 && ehOracao(lista[lista.length - 1]) ? [lista.pop()] : [];
-  let tirou = false;
-  while (lista.length > maximo) {
-    let i = -1;
-    for (let k = lista.length - 1; k >= 0; k--) if (!temConteudo(lista[k])) { i = k; break; }
-    if (i < 0) break;
-    const [solta] = lista.splice(i, 1);
-    const vizinha = lista[i - 1] || lista[i];
-    if (vizinha) {
-      vizinha.minutos = Math.min(120, vizinha.minutos + solta.minutos);
-      const limite = vizinha.textos && vizinha.textos.length ? 2 : 5;
-      for (const q of solta.perguntas || []) if (vizinha.perguntas.length < limite && !vizinha.perguntas.includes(q)) vizinha.perguntas.push(q);
-    }
-    tirou = true;
-  }
-  return tirou ? [...inicio, ...lista, ...fim] : partes;
-}
-
 // ---------- Adoração em Família por quadros (6.12.71; 6.12.72: todos os quadros com chamada própria, memória "evitar" e repetição) ----------
 // A geração nova tem duas fases, orquestradas pelo app: a fase "plano" (uma chamada curta: título, objetivo, assunto da noite e o ângulo de cada
 // quadro ligado ao tema) e a fase "quadro" (uma chamada por quadro, até 4 ao mesmo tempo, feitas pelo app). As orações e os cânticos inicial e
 // final são postos pelo app, sem IA. A IA só ESCOLHE entre as fontes enviadas (pelo identificador); o servidor transcreve o texto literal delas
 // (artigo do wol pelo docId, trecho do livro, entrada do Princípios Bíblicos, verbete do Perspicaz) e confere os textos bíblicos.
-// Pedidos sem "fase" seguem a chamada única de antes (versões antigas do app). Nada do perfil vai para o log: só contagens e tempos.
+// Pedidos sem "fase" (versões muito antigas do app) recebem o aviso para atualizar. Nada do perfil vai para o log: só contagens e tempos.
 
 const linhaFamilia = (v, max) => limparLinha(semCulto(semGotica(typeof v === "string" ? v : "")), max);
 
@@ -3089,7 +3009,7 @@ function jogoDaFamilia(jogos, j) {
   return { tipo: linhaFamilia(j.tipo, 80), nome: nomeJogo, comoJogar, material: !/papel|l[aá]pis|caneta/i.test(String(j.material || "")) ? limparTextoGerado(j.material, 300) : "", rodadas, itens };
 }
 
-// O perfil da família como vai na mensagem do plano (e na chamada única de antes): de "FORMAÇÃO DA FAMÍLIA" a "CIRCUNSTÂNCIAS".
+// O perfil da família como vai na mensagem do plano: de "FORMAÇÃO DA FAMÍLIA" a "CIRCUNSTÂNCIAS".
 function mensagemDoPerfilFamilia(perfil) {
   const membros = perfil.membros.map((m) => descricaoDaPessoa(m, "membro da família")).join("\n");
   const cv = perfil.convidados;
@@ -3367,25 +3287,6 @@ async function leituraDoArtigoFamilia(a, rotulo = "Trecho do artigo", maxChars =
   // 6.12.86: os dados da publicação (revista, edição e página) no lugar da seção do catálogo, e o texto em parágrafos com os subtítulos ("## ").
   const fonte = [lido.publicacao, lido.citacao].filter(Boolean).join(" · ") || a.secao || "Ensinos Bíblicos";
   return { titulo: limparLinha(lido.titulo || a.titulo, 200), fonte: limparLinha(fonte, 240), paragrafos: "", texto: leituraEmParagrafos(lido.texto, maxChars), url: lido.url || url, rotulo };
-}
-// 6.12.94: a matéria do Princípios Bíblicos em linhas: "## Versículos citados" e cada referência em negrito ("**Col 1:9**") numa linha; "## Relatos
-// bíblicos importantes" e, em cada linha, a referência em negrito, o travessão e o resumo. Sem versículos nem relatos estruturados, vale o texto corrido.
-function textoDoPrincipioEmLinhas(e) {
-  const refs = (Array.isArray(e?.versiculos) ? e.versiculos : []).map((r) => limparLinha(String(r || ""), 80)).filter(Boolean);
-  const relatos = (Array.isArray(e?.relatos) ? e.relatos : []).filter((r) => r && r.referencia);
-  if (!refs.length && !relatos.length) return leituraLimpa(e?.texto);
-  const linhas = [];
-  if (refs.length) linhas.push("## Versículos citados", ...refs.map((r) => `**${r}**`));
-  const grupos = [
-    ["Relatos bíblicos importantes", relatos.filter((r) => r.tipo === "importante")],
-    [refs.length || relatos.some((r) => r.tipo === "importante") ? "Outros relatos bíblicos" : "Relatos bíblicos", relatos.filter((r) => r.tipo !== "importante")],
-  ];
-  for (const [titulo, lista] of grupos) {
-    if (!lista.length) continue;
-    linhas.push(`## ${titulo}`);
-    for (const r of lista) linhas.push(`**${limparLinha(String(r.referencia), 80)}**${r.texto ? ` — ${limparLinha(String(r.texto).replace(/[*#]/g, ""), 500)}` : ""}`);
-  }
-  return linhas.join("\n");
 }
 // 6.13.13: a matéria do Princípios Bíblicos como o livro a apresenta, com tudo explícito: a pergunta e a subentrada ("Que qualidades os cristãos
 // devem ter? › Perseverar; não desistir"), "Textos relacionados" com cada referência em negrito e a TRANSCRIÇÃO logo embaixo, "Relatos bíblicos
@@ -4460,7 +4361,7 @@ async function apelarParaIaNoJogo(res, body, P) {
   }
 }
 
-// Chamada única de antes (versões antigas do app, sem "fase").
+// A Adoração em Família por fases (plano, quadro e apelação). Um app muito antigo (sem "fase") recebe só o aviso para atualizar.
 async function responderAdoracaoFamilia(res, body, P) {
   // 6.12.75: o "Ajustar com a IA" da programação montada com partes de duas opções saiu (o app não monta mais programação com partes de duas
   // opções). Um app antigo, ainda em cache, recebe só o aviso para atualizar, sem gastar uma chamada da IA.
@@ -4468,204 +4369,7 @@ async function responderAdoracaoFamilia(res, body, P) {
   if (body.fase === "plano") return gerarPlanoFamilia(res, body, P);
   if (body.fase === "quadro") return gerarQuadroFamilia(res, body, P);
   if (body.fase === "apelar") return apelarParaIaNoJogo(res, body, P);
-  const perfil = perfilDaFamilia(body);
-  if (!perfil.formacao && !perfil.membros.length) return erro(res, 400, "Descreva a família: a formação e os membros.");
-  precarregarFontes({ biblia: true, livros: true });
-  const consulta = perfil.assunto.length >= 8 ? perfil.assunto : perfil.assunto ? perfil.assunto + " família" : "";
-  const usaCanticos = perfil.canticoInicial || perfil.canticoFinal || perfil.quadros.includes("canticos");
-  // Os quadros marcados que entram DENTRO das atividades da estrutura (ponte até a geração por quadros da Fase 3).
-  const atividadesGerais = perfil.atividades;
-  // 6.12.58: os livros e brochuras guardados no servidor (Imite a Sua Fé, Jovens Perguntam, Mantenha-se no Amor de Deus…) entram como base de apoio:
-  // a busca usa o assunto e, sem assunto, as circunstâncias e a formação da família.
-  const consultaLivros = [perfil.assunto, ...perfil.circunstancias, perfil.outrasCircunstancias, perfil.assunto ? "" : perfil.formacao].filter(Boolean).join(" ").slice(0, 700);
-  const [canticos, catalogo, materias, livrosApoio] = await Promise.all([
-    usaCanticos ? lerCanticos().catch(() => null) : Promise.resolve(null),
-    perfil.incluirVideo ? catalogoDeVideos(12000).catch(() => []) : Promise.resolve([]),
-    consulta && perfil.estrutura.includes("materia") ? pesquisarNoWol(consulta, 8000, 6).catch(() => []) : [], // sem atividade de matéria na estrutura, não se pesquisa matéria
-    fontesConfiguradas() && consultaLivros ? buscarNosLivros(consultaLivros, { max: 6, maxChars: 900 }).catch(() => []) : [],
-  ]);
-  const videos = videosParaAFamilia(catalogo || [], perfil);
-  const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const quadrosDaNoite = QUADROS_FAMILIA.filter((q) => perfil.quadros.includes(q.id)).map((q) => (q.minutos ? `${q.nome} (${q.minutos} min)` : q.nome));
-  const mensagem =
-    `DATA: ${hoje}\n` +
-    `QUANTIDADE: prepare UMA programação só (o campo "opcoes" com exatamente 1 item).\n` +
-    mensagemDoPerfilFamilia(perfil) +
-    `QUADROS DA PROGRAMAÇÃO ESCOLHIDOS PELO CHEFE: ${quadrosDaNoite.join("; ")}\n` +
-    `ESTRUTURA DA PROGRAMAÇÃO (obrigatória): 1) "Oração inicial"; ` +
-    perfil.estrutura.map((k, i) => `${i + 2}) ${ESTRUTURA_FAMILIA_TEXTO[k]}`).join("; ") +
-    `; ${perfil.estrutura.length + 2}) "Oração final". São EXATAMENTE ${perfil.estrutura.length} ${perfil.estrutura.length === 1 ? "atividade" : "atividades"} entre as orações, nesta ordem, e nenhuma outra (a conversa fica dentro delas).\n` +
-    `QUADROS DENTRO DAS ATIVIDADES (entram DENTRO das atividades da estrutura, nunca como atividade a mais): ${atividadesGerais.length ? atividadesGerais.join("; ") : "nenhum além das atividades da estrutura"}\n` +
-    `CÂNTICO INICIAL: ${perfil.canticoInicial ? "SIM (inclua cântico na abertura)" : "NÃO (não inclua cântico na abertura)"}\n` +
-    `CÂNTICO FINAL: ${perfil.canticoFinal ? "SIM (inclua cântico no encerramento)" : "NÃO (não inclua cântico no encerramento)"}\n` +
-    `VÍDEO DO JW.ORG: ${
-      perfil.incluirVideo
-        ? videos.length
-          ? `OBRIGATÓRIO (inclua obrigatoriamente pelo menos 1 vídeo da lista abaixo no campo "videos" de uma das partes, pelo identificador ex.: "V3", levando a duração dele em conta nos minutos da parte)`
-          : 'marcado, mas a lista de vídeos não está disponível agora (deixe "videos" vazio)'
-        : 'NÃO (deixe "videos" vazio [] em todas as partes)'
-    }\n` +
-    (perfil.jogos.length
-      ? `JOGOS ACEITOS PELA FAMÍLIA (use SÓ estes tipos): ${perfil.jogos.join("; ")}\n` +
-        `JOGO OBRIGATÓRIO: inclua UMA parte com jogo, preenchendo o campo "jogo" TODO PRONTO para jogar no próprio app, sem nada fora dele (nada de papel, lápis ou outro material): regras curtas e o conteúdo completo (nos jogos de pergunta e resposta, cada rodada em "rodadas" com a pergunta SEM a resposta, a resposta e a referência separadas; na ordem e data dos acontecimentos, em "itens"). Nível de adulto batizado: nada de pergunta fácil ou óbvia, mas só dados confirmáveis na Bíblia e nas publicações, nada inventado.\n`
-      : `JOGOS: NÃO (o quadro Jogo bíblico não foi marcado; deixe "jogo" = null em todas as partes).\n`) +
-    `DURAÇÃO TOTAL: ${perfil.duracao} minutos (a soma dos quadros, sem contar as orações)\n` +
-    `ASSUNTO PEDIDO PARA ESTA SEMANA: ${perfil.assunto || "nenhum (escolha o assunto que melhor sirva para esta família)"}\n` +
-    (materias.length
-      ? `\nMATÉRIAS DO WOL.JW.ORG SOBRE O ASSUNTO (cite pelo identificador, ex.: "P2"):\n${materias.map((m, i) => `[P${i + 1}] "${m.titulo}" (${m.rotulo}) — ${m.trecho.slice(0, 300)}`).join("\n")}\n`
-      : "") +
-    (livrosApoio.length
-      ? "\n" + trocar(P.frases.pedidos["Livros de apoio (Adoração em Família)"] || "", { trechos: livrosApoio.map((a, i) => `[L${i + 1}] ${a.livro}: ${a.trecho}`).join("\n\n") }) + "\n"
-      : "") +
-    (!usaCanticos
-      ? `\nCÂNTICOS: o chefe optou por não incluir cânticos. Deixe "canticos" vazio ([]) em todas as partes.\n`
-      : canticos && canticos.length
-        ? `\nCÂNTICOS DISPONÍVEIS (número. título [assunto]):\n${canticos.map((c) => `${c.numero}. ${c.titulo}${c.assunto ? ` [${c.assunto}]` : ""}`).join("\n")}\n`
-        : `\nCÂNTICOS: a lista não está disponível agora. Deixe "canticos" vazio e, na descrição, fale de um cântico à escolha da família.\n`) +
-    (!perfil.incluirVideo
-      ? `\nVÍDEOS: a opção de vídeo está desmarcada. Deixe "videos" vazio ([]) em todas as partes.\n`
-      : videos.length
-        ? `\nVÍDEOS DO JW.ORG DISPONÍVEIS (OBRIGATÓRIO incluir pelo menos 1 vídeo, citando pelo identificador no campo "videos", ex.: "V3"):\n${videos.map((v, i) => `[V${i + 1}] "${v.titulo}" (${[v.duracao, v.categoria, (v.publicado || "").slice(0, 4)].filter(Boolean).join("; ")})`).join("\n")}\n`
-        : `\nVÍDEOS: a lista não está disponível agora. Deixe "videos" vazio em todas as partes.\n`);
-  try {
-    const client = criarClienteIa({ maxRetries: 0, timeout: 240_000 }, P.ia.provedorTarefa);
-    const inicio = Date.now();
-    const resposta = await chamarIa(
-      client,
-      P,
-      { max_tokens: P.ia.provedorTarefa === "gemini" ? 32000 : 16000, system: P.sistemaAdoracaoFamilia, messages: [{ role: "user", content: mensagem }] },
-      { schema: SaidaAdoracaoFamilia, tarefa: "adoracao-familia" }
-    );
-    if (resposta.stop_reason === "refusal" || !resposta.parsed_output) return erro(res, 502, "A IA não conseguiu preparar a programação. Tente de novo.");
-    const linha = (v, max) => limparLinha(semCulto(semGotica(typeof v === "string" ? v : "")), max);
-    const porNumero = new Map((canticos || []).map((c) => [c.numero, c]));
-    // Textos bíblicos: cada referência conferida na Bíblia do servidor (com o texto); a que não for achada fica só com a referência.
-    const textosDe = (refs) => textosBiblicosFamilia(refs, 4);
-    // "V3" (ou "[V3]", "V3 - título") -> o vídeo da lista enviada; o resto sai.
-    const videoDe = (codigo) => videoDaLista(videos, codigo);
-    // "P2" -> a matéria do wol.jw.org enviada (título, publicação e endereço); um nome de publicação escrito pela IA fica como veio, sem endereço.
-    const publicacaoDe = (valor) => {
-      const texto = linha(valor, 200);
-      if (!texto) return null;
-      const m = texto.match(/^\[?P\s*(\d{1,2})\]?(?![\p{L}\d])/iu);
-      const materia = m ? materias[Number(m[1]) - 1] : null;
-      if (m && !materia) return null;
-      return materia ? { titulo: limparLinha(materia.titulo, 200), fonte: limparLinha(materia.rotulo, 120), url: materia.url } : { titulo: texto, fonte: "", url: "" };
-    };
-    const semRepetir = (lista, chave) => {
-      const vistos = new Set();
-      return lista.filter((x) => x && !vistos.has(chave(x)) && vistos.add(chave(x)));
-    };
-    // "Leitura de um trecho de uma matéria" (6.12.48): { materia: "P2", paragrafos: "3-6" } -> o servidor lê esses parágrafos (até 8) da matéria no wol
-    // e entrega o texto pronto para ler. Sem matéria da lista, sem parágrafos numerados ou com falha na leitura: sem leitura (a parte continua).
-    // 6.12.51: a matéria pode vir como "P2" (da lista) ou pelo nome ("Seja Feliz para Sempre!, lição 22"): neste caso o servidor pesquisa no wol e usa o primeiro resultado.
-    // Sem parágrafos numerados (como nas lições dos livros), vale o começo do texto da matéria. Sempre devolve título, trecho e um link específico (com a faixa de parágrafos).
-    const leituraDe = async (l) => {
-      if (!l || typeof l !== "object") return null;
-      const textoMateria = String(l.materia || "").trim();
-      const m = textoMateria.match(/^\[?P\s*(\d{1,2})\]?(?![\p{L}\d])/iu);
-      let materia = m ? materias[Number(m[1]) - 1] : null;
-      if (!materia && textoMateria && !m) {
-        const achados = await pesquisarNoWol(textoMateria.replace(/[()]/g, " "), 8000, 3).catch(() => []);
-        materia = achados[0] || null;
-      }
-      const doc = materia && (String(materia.url || "").match(/lp-t\/(\d{5,12})/) || [])[1];
-      if (!doc) return null;
-      const f = String(l.paragrafos || "").match(/(\d{1,3})(?:\s*[-–a]\s*(\d{1,3}))?/);
-      if (f) {
-        const de = Number(f[1]);
-        const ate = Math.min(Math.max(de, f[2] ? Number(f[2]) : de), de + 7);
-        const r = await paragrafosPorNumero(doc, de, ate, 8000).catch(() => null);
-        if (r && r.texto) return { titulo: limparLinha(r.titulo || materia.titulo, 200), fonte: limparLinha(materia.rotulo, 120), paragrafos: r.paragrafos ? String(r.paragrafos) : de === ate ? String(de) : `${de}-${ate}`, texto: limparTextoGerado(r.texto, 2600), url: r.url };
-      }
-      const artigo = await lerArtigoDoWol(materia.url, { timeoutMs: 8000, maxCaracteres: 2200 }).catch(() => null);
-      if (!artigo || !artigo.texto) return null;
-      return { titulo: limparLinha(artigo.titulo || materia.titulo, 200), fonte: limparLinha(materia.rotulo, 120), paragrafos: "", texto: limparTextoGerado(artigo.texto, 2600), url: artigo.url || materia.url };
-    };
-    // O jogo da parte: só com tipos aceitos (ver jogoDaFamilia).
-    const jogoDe = (j) => jogoDaFamilia(perfil.jogos, j);
-    const opcoes = [];
-    for (const o of resposta.parsed_output.opcoes.slice(0, 1)) {
-      const partes = [];
-      const partesBrutas = (o.partes || []).slice(0, 16);
-      for (let idxParte = 0; idxParte < partesBrutas.length; idxParte++) {
-        const p = partesBrutas[idxParte];
-        const nome = linha(p.nome, 80);
-        if (!nome) continue;
-        const ehOracaoInicial = (idxParte === 0 && /oraç[aã]o/i.test(nome)) || /oraç[aã]o\s+inicial/i.test(nome);
-        const bloquearInicial = !perfil.canticoInicial && idxParte === 0 && !/treino/i.test(nome);
-        const bloquearFinal = !perfil.canticoFinal && idxParte === partesBrutas.length - 1 && idxParte > 0 && !/treino/i.test(nome);
-        const bloquearCantico = bloquearInicial || bloquearFinal;
-        const textosDaParte = await textosDe(p.textos);
-        // 6.12.44: toda atividade com textos bíblicos sempre traz uma ou duas perguntas sobre eles; se a IA esqueceu, entram perguntas simples sobre os textos.
-        let perguntasDaParte = (p.perguntas || []).map((q) => limparTextoGerado(q, 300)).filter(Boolean);
-        if (textosDaParte.length) {
-          if (!perguntasDaParte.length) {
-            const refs = textosDaParte.map((t) => t.referencia).filter(Boolean);
-            perguntasDaParte = refs.length > 1
-              ? [`O que ${refs.slice(0, 2).join(" e ")} nos ensinam?`, "Como podemos aplicar isso na nossa vida esta semana?"]
-              : [`O que ${refs[0] || "este texto"} nos ensina?`, "Como podemos aplicar isso na nossa vida esta semana?"];
-          }
-          perguntasDaParte = perguntasDaParte.slice(0, 2);
-        } else perguntasDaParte = perguntasDaParte.slice(0, 5);
-        // 6.12.52: toda publicação citada leva um endereço: as que a IA citou só pelo nome ("Imite a Sua Fé, capítulo 12") são procuradas no wol.
-        const publicacoesDaParte = await Promise.all(
-          semRepetir((p.publicacoes || []).map(publicacaoDe), (x) => x.titulo.toLowerCase())
-            .slice(0, 4)
-            .map(async (pub) => {
-              if (pub.url) return pub;
-              const achados = await pesquisarNoWol([pub.titulo, pub.fonte].filter(Boolean).join(" ").replace(/[()]/g, " "), 8000, 1).catch(() => []);
-              return achados[0] && achados[0].url ? { ...pub, url: achados[0].url } : pub;
-            })
-        );
-        partes.push({
-          nome,
-          minutos: Math.min(120, Math.max(1, Math.round(Number(p.minutos) || 0))),
-          responsavel: "", // nunca nomes nas atividades (6.11.95)
-          descricao: limparTextoGerado(p.descricao, 1500),
-          textos: textosDaParte,
-          videos: perfil.incluirVideo ? semRepetir((p.videos || []).map(videoDe), (v) => v.link).slice(0, 3) : [],
-          canticos: bloquearCantico ? [] : semRepetir((p.canticos || []).map((n) => porNumero.get(Math.round(Number(n)))), (c) => c.numero).slice(0, 3).map((c) => ({ numero: c.numero, titulo: c.titulo })),
-          publicacoes: publicacoesDaParte,
-          perguntas: perguntasDaParte,
-          leitura: await leituraDe(p.leitura),
-          jogo: jogoDe(p.jogo),
-        });
-      }
-      if (!partes.length) continue;
-      partes.splice(0, partes.length, ...enxugarAtividadesFamilia(partes, perfil.estrutura.length));
-      if (perfil.incluirVideo && videos.length && !partes.some((p) => p.videos.length)) {
-        for (const p of partes) {
-          const citados = [...String(p.descricao || "").matchAll(/\[?V\s*(\d{1,3})\]?(?![\p{L}\d])/gi)].map((m) => videoDe(m[0]));
-          const achados = semRepetir(citados, (v) => v.link).slice(0, 3);
-          if (achados.length) {
-            p.videos = achados;
-            break;
-          }
-        }
-      }
-      opcoes.push({
-        titulo: linha(o.titulo, 120) || `Opção ${opcoes.length + 1}`,
-        emoji: emojiDoComentario(o.emoji),
-        resumo: limparTextoGerado(o.resumo, 600),
-        objetivo: limparTextoGerado(o.objetivo, 400),
-        partes,
-        duracaoTotal: partes.reduce((s, p) => s + p.minutos, 0),
-        preparacao: (o.preparacao || []).map((t) => limparTextoGerado(t, 300)).filter(Boolean).slice(0, 8),
-        tarefas: (o.tarefas || [])
-          .map((t) => ({ membro: linha(t.membro, 40), tarefa: limparTextoGerado(t.tarefa, 400) }))
-          .filter((t) => t.tarefa && !/fazer a oraç[aã]o inicial|^oraç[aã]o inicial$/i.test(t.tarefa))
-          .slice(0, 10),
-        dicaParaOChefe: o.dicaParaOChefe ? limparTextoGerado(o.dicaParaOChefe, 800) : "",
-      });
-    }
-    // Sem dados pessoais no log: só as contagens.
-    console.log("Adoração em Família:", JSON.stringify({ modelo: P.ia.modelo, membros: perfil.membros.length, assunto: Boolean(perfil.assunto), quadros: perfil.quadros.length, duracao: perfil.duracao, videos: videos.length, canticos: canticos ? canticos.length : 0, materias: materias.length, opcoes: opcoes.length, segundosIa: Math.round((Date.now() - inicio) / 100) / 10, entrada: resposta.usage?.input_tokens || 0, saida: resposta.usage?.output_tokens || 0 }));
-    if (!opcoes.length) return erro(res, 502, "A IA não conseguiu preparar a programação. Tente de novo.");
-    return res.status(200).json({ opcoes, quadros: perfil.quadros, duracao: perfil.duracao, assunto: perfil.assunto, modelo: nomeDoModelo(P.ia.modelo), data: new Date().toISOString() });
-  } catch (e) {
-    return tratarErro(e, res);
-  }
+  return erro(res, 410, "Esta versão do app é antiga. Atualize o app (feche e abra de novo) e gere a programação outra vez.");
 }
 
 async function responderParte(res, body, P, tarefa) {

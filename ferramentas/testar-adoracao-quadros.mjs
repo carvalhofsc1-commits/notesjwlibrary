@@ -219,18 +219,12 @@ teste("perfilDaFamilia: duração = soma dos quadros, estrutura, jogos só com o
   assert.ok(p.estrutura.some((e) => /jogo/i.test(e)), "com o quadro Jogo, a estrutura tem o jogo");
 });
 
-teste("prompt e formato da Adoração: uma programação, os 6 jogos e nada de FunPlayB, mímica, charadas, torta ou papel e lápis", () => {
-  const parte = prompts.PARTES.find((p) => p.id === "adoracao_familia");
-  const formato = prompts.travadosDe({}).find((t) => t.id === "formato_adoracao_familia").texto;
-  const montagem = prompts.travadosDe({}).find((t) => t.id === "montagem_pedidos").texto;
-  for (const [nome, t] of [["padrão", parte.padrao], ["formato", formato]]) {
-    assert.doesNotMatch(t, /funplayb|mímica|charada|torta|papel e l[aá]pis/i, nome);
-    assert.doesNotMatch(t, /culto/i, nome);
-  }
-  assert.match(formato, /exatamente 1 item/);
-  for (const j of JOGOS_FAMILIA) assert.ok(parte.padrao.includes(j.replace(/\s*\(.*$/, "")), "padrão sem o jogo " + j);
-  assert.match(parte.padrao, /ADULTO BATIZADO/i);
-  assert.match(montagem, /QUADROS DA PROGRAMAÇÃO ESCOLHIDOS PELO CHEFE/);
+teste("a programação num pedido só (versões muito antigas do app) saiu dos prompts; a montagem descreve os quadros", () => {
+  const travados = prompts.travadosDe({});
+  assert.ok(!prompts.PARTES.some((p) => p.id === "adoracao_familia"));
+  assert.ok(!travados.some((t) => t.id === "formato_adoracao_familia"));
+  const montagem = travados.find((t) => t.id === "montagem_pedidos").texto;
+  assert.match(montagem, /Adoração em Família por quadros/);
   assert.doesNotMatch(montagem, /funplayb/i);
 });
 
@@ -407,7 +401,6 @@ teste("montagem no app: cântico inicial → oração → quadros na ordem do ca
 teste("servidor: fases plano/quadro, limite 16 partes, limite por hora dos quadros e leitura com rótulo na sessão", () => {
   assert.match(servidorJs, /if \(body\.fase === "plano"\) return gerarPlanoFamilia\(res, body, P\);/);
   assert.match(servidorJs, /if \(body\.fase === "quadro"\) return gerarQuadroFamilia\(res, body, P\);/);
-  assert.match(servidorJs, /const partesBrutas = \(o\.partes \|\| \[\]\)\.slice\(0, 16\);/);
   assert.doesNotMatch(servidorJs, /const partesBrutas = \(o\.partes \|\| \[\]\)\.slice\(0, 10\);/);
   // 6.12.75: o ajuste da programação montada (ajustarProgramaFamilia) saiu; um app antigo recebe 410 sem chamar a IA.
   assert.ok(!servidorJs.includes("ajustarProgramaFamilia"), "ajustarProgramaFamilia saiu");
@@ -424,7 +417,7 @@ teste("servidor: fases plano/quadro, limite 16 partes, limite por hora dos quadr
 teste("prompts dos quadros: partes editáveis na categoria, sem \"culto\", sistemas montados com vocabulário, fontes e formato travado", () => {
   const ids = ["adoracao_q_base", "adoracao_q_plano", "adoracao_q_abertura", "adoracao_q_principio", "adoracao_q_personagem", "adoracao_q_jesus", "adoracao_q_video", "adoracao_q_criador", "adoracao_q_saiba", "adoracao_q_ministerio", "adoracao_q_jogo", "adoracao_q_conferir", "adoracao_q_canticos"];
   assert.ok(!prompts.PARTES.some((x) => x.id === "adoracao_q_generico"), "a parte genérica saiu");
-  const cat = prompts.CATEGORIAS.find((c) => (c.partes || []).includes("adoracao_familia"));
+  const cat = prompts.CATEGORIAS.find((c) => c.id === "adoracao_familia");
   assert.ok(cat, "categoria da Adoração");
   for (const id of ids) {
     const p = prompts.PARTES.find((x) => x.id === id);
@@ -1383,7 +1376,6 @@ teste("6.12.77: telas dos jogos (uma questão por vez, Mostrar resposta, ordem r
   // CSS: botões na largura toda (crescem e quebram a linha), sem verde.
   const bloco = css.slice(css.indexOf("6.12.77: jogo sem compartilhar"));
   assert.match(bloco, /\.fam-jogo-questao-botoes > button, \.fam-jogo-questao-nav > button \{ flex: 1 1 140px/);
-  assert.match(bloco, /#participarSessao \.fam-sessao-ordem \.fam-sessao-revelar \{[^}]*width: 100%/);
   assert.ok(!/#(?:22c55e|16a34a|10b981|059669|4ade80)|green/i.test(bloco), "sem verde");
   assert.ok(!/culto/i.test(corpo + bloco));
 });
@@ -1463,7 +1455,7 @@ teste("6.12.78: prompt da conferência (editável), formato travado, sistema mon
   assert.match(parte.padrao, /QUEM fez o quê e A QUEM/);
   assert.match(parte.padrao, /Na dúvida, use "nao_consta", NUNCA "contradiz"/);
   assert.match(parte.padrao, /não os condenes por este pecado/, "o caso de Estêvão está no prompt");
-  const cat = prompts.CATEGORIAS.find((c) => (c.partes || []).includes("adoracao_familia"));
+  const cat = prompts.CATEGORIAS.find((c) => c.id === "adoracao_familia");
   assert.ok(cat.partes.includes("adoracao_q_conferir"), "a parte aparece na tela de prompts");
   const travado = prompts.travadosDe({}).find((x) => x.id === "formato_familia_conferir_jogo");
   assert.ok(travado, "o formato é só leitura na tela de prompts");
@@ -1680,7 +1672,7 @@ teste("6.12.79 (4): prazo total do quadro (270 s): cada chamada com o tempo que 
   assert.ok(270000 + 5000 < espera, "o prazo do servidor termina antes de o app desistir");
   // Todas as chamadas do quadro usam o cliente com prazo (nenhum cliente de 120 s fixo sobrou na função).
   const ini = servidorJs.indexOf("async function gerarQuadroFamilia(res, body, P)");
-  const fim = servidorJs.indexOf("// Chamada única de antes (versões antigas do app, sem \"fase\").", ini);
+  const fim = servidorJs.indexOf("// A Adoração em Família por fases", ini);
   const corpo = servidorJs.slice(ini, fim);
   assert.ok(ini > 0 && fim > ini);
   assert.ok(!/criarClienteIa\(\{ maxRetries: 0, timeout: 120_000 \}/.test(corpo), "sem cliente de 120 s fixo");
@@ -1946,9 +1938,7 @@ teste("6.12.92: fonte, depois título (fora e dentro do campo), 🔊 na linha do
 });
 
 teste("6.12.94: Princípios Bíblicos em linhas, referência em negrito e a matéria antes dos textos", async () => {
-  assert.ok(servidorJs.includes("function textoDoPrincipioEmLinhas(e)"));
   assert.ok(servidorJs.includes("texto: await materiaDoPrincipio(e),") && servidorJs.includes("primeiro: true,"));
-  assert.ok(servidorJs.includes('"## Versículos citados"'));
   assert.ok(appJs.includes("par.match(/^\\*\\*(.+?)\\*\\*(.*)$/)"));
   assert.ok(sessaoJs.includes('.replace(/\\*\\*/g, "")'));
 });

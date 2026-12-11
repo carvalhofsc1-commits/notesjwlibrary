@@ -19,13 +19,6 @@ export const CATEGORIAS = [
   { id: "audio", nome: "Áudio em texto (transcrição)", unidade: "minuto de áudio", campos: ["minuto"] },
 ];
 
-export const PRECOS_PADRAO = {
-  texto: { entrada: 0, saida: 0 },
-  esbocos: { entrada: 0, saida: 0 },
-  voz: { mil: 0 },
-  audio: { minuto: 0 },
-};
-
 // acesso: basta um dos códigos (o do dirigente para o S-34 vale junto com o do S-34).
 export const RECURSOS = [
   { id: "formatar", rotulo: "Formatar com IA (Formatar e Anotações)", cat: "texto", acesso: ["pesquisa"], tarefas: ["formatar", "aplicacao", "anotacoes-formatar", "anotacoes-perguntas"] },

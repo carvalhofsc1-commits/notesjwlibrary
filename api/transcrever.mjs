@@ -5,7 +5,7 @@
 //  - GOOGLE_TTS_CREDENCIAIS: a conta de serviço do Google (a mesma da leitura em voz alta). Ela precisa do papel "Cliente do Cloud Speech"
 //    (roles/speech.client) no projeto; o projeto é o do próprio JSON (project_id) ou GOOGLE_PROJECT_ID.
 //  - GOOGLE_STT_REGIAO: região do Chirp 3 (padrão "us"; o chirp_3 só existe em "us" e "eu").
-import { erro, origemPermitida, textosIguais } from "./_comum.mjs";
+import { erro, origemPermitida } from "./_comum.mjs";
 import { debitarCreditosUso, mensagemSeBloqueado, mensagemSeSemCredito, prepararCodigosPessoais, recursoCodigoValido } from "./_acessoSite.mjs";
 import { createHash, createSign, randomBytes } from "node:crypto";
 import { contaAtual, credenciais, prepararConta, tokenDeAcesso, variaveisDaConta } from "./_googleToken.mjs";
@@ -271,7 +271,6 @@ async function googleJson(url, opcoes) {
 }
 
 async function iniciarLote(objeto) {
-  const c = credenciais();
   const projeto = variaveisDaConta().projeto;
   const token = await tokenDeAcesso();
   const url = `https://${REGIAO}-speech.googleapis.com/v2/projects/${projeto}/locations/${REGIAO}/recognizers/_:batchRecognize`;
