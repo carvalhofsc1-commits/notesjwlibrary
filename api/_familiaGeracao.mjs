@@ -1114,6 +1114,37 @@ export function quemSouEuValida(rodada) {
   return nomes.length > 0 && !nomes.some((n) => temPalavra(r.pergunta, n));
 }
 
+// 6.16.37: a Dica 5 do Quem sou eu? é do servidor: o sexo (da IA, "homem" ou "mulher"), a primeira e a última letra do nome e quantas letras
+// ele tem; no nome composto ("João Marcos") diz que é composto e as letras de cada parte; no nome com hífen ("Is-Bosete"), isso também.
+// O nome é a resposta sem títulos nem descrição ("Rei Josias" -> Josias; "Abigail, esposa de Nabal" -> Abigail).
+export function nomeDoPersonagem(resposta) {
+  const base = String(resposta || "").split(/\s*(?:[,(;]|\s[—–-]\s)/)[0].replace(/\s+/g, " ").trim();
+  const palavras = base.split(" ").filter(Boolean);
+  while (palavras.length > 1 && (TITULOS_DE_PESSOAS.has(normalizarTexto(palavras[0])) || CURTAS_QUE_NAO_SAO_NOMES.has(normalizarTexto(palavras[0])))) palavras.shift();
+  // só as palavras com maiúscula contam ("José de Arimateia": José + Arimateia, sem o "de")
+  return palavras.filter((w) => /^\p{Lu}/u.test(w)).join(" ");
+}
+export function quintaDicaDoQuemSouEu(resposta, sexo) {
+  const nome = nomeDoPersonagem(resposta);
+  const partes = nome.split(/[\s-]+/).map((w) => w.replace(/[^\p{L}]/gu, "")).filter(Boolean);
+  if (!partes.length) return "";
+  const letras = partes.map((w) => w.length);
+  const total = letras.reduce((a, b) => a + b, 0);
+  const primeira = partes[0].charAt(0).toUpperCase();
+  const ultima = partes[partes.length - 1].slice(-1).toUpperCase();
+  const s = normalizarTexto(sexo);
+  const quem = /^(homem|masculino|m)$/.test(s) ? "Sou homem. " : /^(mulher|feminino|f)$/.test(s) ? "Sou mulher. " : "";
+  const composto = partes.length > 1 ? (nome.includes(" ") ? `Meu nome é composto (${partes.length} nomes): ` : `Meu nome é escrito com hífen (${partes.length} partes): `) : "Meu nome ";
+  return `${quem}${composto}começa com “${primeira}”, termina com “${ultima}” e tem ${total} letras${partes.length > 1 ? ` (${letras.join(" + ")})` : ""}.`;
+}
+// A pergunta do Quem sou eu?: as 4 primeiras dicas da IA (se mandar 5, a 5ª dela sai) e a Dica 5 do servidor. "" = menos de 4 dicas.
+export function perguntaDoQuemSouEu(texto, resposta, sexo) {
+  const dicas = String(texto || "").split(/\s*Dica\s*\d+\s*:\s*/i).slice(1).map((d) => d.trim()).filter(Boolean);
+  const quinta = quintaDicaDoQuemSouEu(resposta, sexo);
+  if (dicas.length < 4 || !quinta) return "";
+  return [...dicas.slice(0, 4), quinta].map((d, i) => `Dica ${i + 1}: ${d}`).join(" ");
+}
+
 // Quem disse isso?: a fala não pode trazer o nome de quem disse (entregaria a resposta).
 export function falaSemONome(fala, quem) {
   return !nomesDaResposta(quem).some((n) => temPalavra(fala, n));

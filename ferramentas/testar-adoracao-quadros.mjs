@@ -2309,10 +2309,33 @@ teste("6.16.36: Quem sou eu? com 5 dicas e sem os personagens dos últimos jogos
   const curta = { parte: { jogo: { idTipo: "quem_sou_eu", rodadas: [r("Rute")] } }, memoria: { jogos: ["x"] }, contagens: {} };
   assert.deepEqual(ger.somarTentativasDoJogo(curta, outra).memoria.jogo_personagens, ["Rute", "Hulda", "Zaqueu"]);
   // as instruções pedem 5 dicas; o aparelho guarda até 100 personagens
-  assert.match(montados.sistemaFamiliaQuadro.jogo, /exatamente 5 dicas, no formato "Dica 1: … Dica 2: … Dica 3: … Dica 4: … Dica 5: …"/);
-  assert.match(montados.sistemaFamiliaQuadro.jogo, /Quem sou eu\? com exatamente 5 dicas e sem o nome da resposta/);
+  assert.match(montados.sistemaFamiliaQuadro.jogo, /exatamente 4 dicas, no formato "Dica 1: … Dica 2: … Dica 3: … Dica 4: …"/);
+  assert.match(montados.sistemaFamiliaQuadro.jogo, /Quem sou eu\? com exatamente 4 dicas da IA e sem o nome da resposta/);
   assert.match(appJs, /'jogo_cartas', 'jogo_personagens'\]/);
   assert.match(appJs, /const FAMILIA_EVITAR_MAX_DA = \{ jogo_personagens: 100 \}/);
+});
+
+teste("6.16.37: Quem sou eu? com a Dica 5 do servidor (sexo e letras do nome) e a lição dentro da carta do personagem", async () => {
+  assert.equal(ger.nomeDoPersonagem("Rei Josias"), "Josias");
+  assert.equal(ger.nomeDoPersonagem("Abigail, esposa de Nabal"), "Abigail");
+  assert.equal(ger.quintaDicaDoQuemSouEu("Abner", "homem"), "Sou homem. Meu nome começa com “A”, termina com “R” e tem 5 letras.");
+  assert.equal(ger.quintaDicaDoQuemSouEu("Débora", "Mulher"), "Sou mulher. Meu nome começa com “D”, termina com “A” e tem 6 letras.");
+  assert.equal(ger.quintaDicaDoQuemSouEu("João Marcos", "homem"), "Sou homem. Meu nome é composto (2 nomes): começa com “J”, termina com “S” e tem 10 letras (4 + 6).");
+  assert.equal(ger.quintaDicaDoQuemSouEu("Is-Bosete", "homem"), "Sou homem. Meu nome é escrito com hífen (2 partes): começa com “I”, termina com “E” e tem 8 letras (2 + 6).");
+  assert.equal(ger.quintaDicaDoQuemSouEu("Jó", ""), "Meu nome começa com “J”, termina com “Ó” e tem 2 letras.", "sem o sexo, só as letras");
+  // as 4 primeiras da IA (a 5ª dela sai) + a do servidor; com menos de 4, a rodada sai
+  assert.equal(ger.perguntaDoQuemSouEu("Dica 1: a. Dica 2: b. Dica 3: c. Dica 4: d. Dica 5: e.", "Abner", "homem"), "Dica 1: a. Dica 2: b. Dica 3: c. Dica 4: d. Dica 5: Sou homem. Meu nome começa com “A”, termina com “R” e tem 5 letras.");
+  assert.equal(ger.perguntaDoQuemSouEu("Dica 1: a. Dica 2: b. Dica 3: c.", "Abner", "homem"), "");
+  // na montagem
+  const qse = await montarPedidoQuadroFamilia(corpoFamilia({ quadro: "jogo", jogos: ["Quem sou eu? (personagens bíblicos)"] }), montados);
+  const nomes = ["Josias", "Abigail", "Mefibosete", "Gideão", "Débora", "Barnabé", "Onésimo", "Rute", "Jonas", "Tíquico", "Epafras", "Lídia"];
+  const p = await qse.prep.montar({ descricao: "d", nome: "Quem sou eu?", comoJogar: "R.", rodadas: nomes.map((n, i) => ({ pergunta: `Dica 1: a ${i}. Dica 2: b ${i}. Dica 3: c ${i}. Dica 4: d ${i}.`, resposta: n, sexo: ["Abigail", "Débora", "Rute", "Lídia"].includes(n) ? "mulher" : "homem", referencia: "Salmo 23:1" })), eventos: [] });
+  assert.equal(p.jogo.rodadas.length, 12);
+  assert.equal(p.jogo.rodadas.find((r) => r.resposta === "Rute").pergunta, "Dica 1: a 7. Dica 2: b 7. Dica 3: c 7. Dica 4: d 7. Dica 5: Sou mulher. Meu nome começa com “R”, termina com “E” e tem 4 letras.");
+  assert.match(montados.sistemaFamiliaQuadro.jogo, /"sexo" "homem" ou "mulher"/);
+  // a lição vai na mesma carta, na última linha, com o seu ícone
+  assert.match(appJs, /const linhas = rl\.historia\.concat\(rl\.licao \? \[\['🎯 Lição', rl\.licao\]\] : \[\]\);/);
+  assert.ok(!appJs.includes("fam-resposta-licao"));
 });
 
 for (const [nome, fn] of testes) {

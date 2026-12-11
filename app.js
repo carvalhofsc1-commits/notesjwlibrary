@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.36'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.37'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -29657,35 +29657,27 @@ function saveTemplatesToStorage() {
     // 6.16.32: e, depois da lição, a história resumida dele: "referência ¦ lição ¦ quem ¦ época ¦ caráter ¦ feitos ¦ contemporâneos" (nos jogos de antes, só a lição).
     const familiaRefELicao = ref => {
       const p = String(ref || '').split('¦').map(t => t.trim());
-      const historia = [['👤 Quem foi', p[2]], ['🕰️ Época', p[3]], ['👥 Viveu na mesma época de', p[6]], ['⚖️Bom ou mau exemplo', p[4]], ['📜 Principais feitos', p[5]]].filter(([, t]) => t);
+      const historia = [['👤 Quem foi', p[2]], ['🕰️ Época', p[3]], ['👥 Viveu na mesma época de', p[6]], ['⚖️ Bom ou mau exemplo', p[4]], ['📜 Principais feitos', p[5]]].filter(([, t]) => t);
       return { ref: p[0], licao: p[1] || '', historia };
     };
     const familiaRodadaTexto = r => {
       const rl = familiaRefELicao(r.referencia);
       return r.pergunta + ' → Resposta: ' + r.resposta + (rl.ref ? ' (' + rl.ref + ')' : '') + rl.historia.map(([rotulo, t]) => ' · ' + rotulo + ': ' + t).join('') + (rl.licao ? ' · Lição: ' + rl.licao : '');
     };
-    // Os quadros da história e da lição do personagem, nesta ordem, para a tela da resposta (na sessão e no jogo sem compartilhar).
+    // A carta do personagem para a tela da resposta (na sessão e no jogo sem compartilhar): a história e, por último, a lição, tudo no mesmo quadro (6.16.37).
     function familiaHistoriaELicaoNos(rl) {
-      const nos = [];
-      if (rl.historia.length) {
-        const quadro = document.createElement('span');
-        quadro.className = 'fam-resposta-historia';
-        rl.historia.forEach(([rotulo, t]) => {
-          const linha = document.createElement('span');
-          const forte = document.createElement('strong');
-          forte.textContent = rotulo + ': ';
-          linha.append(forte, t);
-          quadro.appendChild(linha);
-        });
-        nos.push(quadro);
-      }
-      if (rl.licao) {
-        const licao = document.createElement('span');
-        licao.className = 'fam-resposta-licao';
-        licao.textContent = '📌 Lição: ' + rl.licao;
-        nos.push(licao);
-      }
-      return nos;
+      const linhas = rl.historia.concat(rl.licao ? [['🎯 Lição', rl.licao]] : []);
+      if (!linhas.length) return [];
+      const quadro = document.createElement('span');
+      quadro.className = 'fam-resposta-historia';
+      linhas.forEach(([rotulo, t]) => {
+        const linha = document.createElement('span');
+        const forte = document.createElement('strong');
+        forte.textContent = rotulo + ': ';
+        linha.append(forte, t);
+        quadro.appendChild(linha);
+      });
+      return [quadro];
     }
     // O conteúdo do jogo como lista de textos (rodadas com a resposta e, depois, os itens sem resposta), para a tela, a cópia e o Word.
     function familiaJogoTextos(j) {

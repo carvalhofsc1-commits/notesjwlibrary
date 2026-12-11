@@ -87,6 +87,7 @@ import {
   pontuarPorTema,
   quemSouEuValida,
   semPersonagensRecentes,
+  perguntaDoQuemSouEu,
   referenciaComLicao,
   semLicaoNaReferencia,
   quemFalaConfere,
@@ -3082,7 +3083,7 @@ export const SAIDAS_QUADRO_FAMILIA = {
     descricao: z.string(),
     nome: z.string(),
     comoJogar: z.string(),
-    rodadas: z.array(z.object({ pergunta: z.string(), resposta: z.string(), referencia: z.string(), licao: z.string(), historia: z.object({ quem: z.string(), epoca: z.string(), carater: z.string(), feitos: z.string(), contemporaneos: z.string() }).nullable() })),
+    rodadas: z.array(z.object({ pergunta: z.string(), resposta: z.string(), referencia: z.string(), licao: z.string(), sexo: z.string(), historia: z.object({ quem: z.string(), epoca: z.string(), carater: z.string(), feitos: z.string(), contemporaneos: z.string() }).nullable() })),
     eventos: z.array(z.string()),
   }),
   canticos: z.object({ numero: z.number().nullable(), descricao: z.string() }),
@@ -3969,6 +3970,8 @@ const PREPARAR_QUADRO_FAMILIA = {
               // 6.16.26: o limite de 400 caracteres cortava a 3ª dica do Quem sou eu? no meio (3 dicas longas passam disso); 6.16.36: 5 dicas, 1600.
               const r = { pergunta: limparTextoGerado(b.pergunta, idTipo === "abreviacoes" ? 700 : idTipo === "quem_sou_eu" ? 1600 : 400), resposta, referencia: referenciaPadrao(linhaFamilia(b.referencia, 120)) };
               if (idTipo === "quem_sou_eu") {
+                // 6.16.37: as 4 dicas da IA e a Dica 5 do servidor (sexo, primeira e última letra e quantas letras tem o nome).
+                r.pergunta = perguntaDoQuemSouEu(r.pergunta, resposta, b.sexo);
                 r.licao = limparTextoGerado(b.licao, 300);
                 // 6.16.32: a história resumida do personagem (a época sem as datas que não estão no Apêndice B).
                 const h = b.historia && typeof b.historia === "object" ? b.historia : {};
@@ -4055,7 +4058,7 @@ const PREPARAR_QUADRO_FAMILIA = {
           // 6.12.73/6.12.76: com menos rodadas válidas que o mínimo do tipo, o servidor pede de novo uma vez, dizendo o que faltou.
           const validas = jogo ? jogo.rodadas.length : 0;
           const exigencia = {
-            quem_sou_eu: "cada rodada com exatamente 5 dicas (Dica 1: … Dica 2: … Dica 3: … Dica 4: … Dica 5: …), sem o nome da resposta nas dicas e com personagens diferentes dos já usados",
+            quem_sou_eu: "cada rodada com exatamente 4 dicas (Dica 1: … Dica 2: … Dica 3: … Dica 4: …; a Dica 5 é do servidor), \"sexo\" homem ou mulher, a resposta só com o nome do personagem, sem o nome da resposta nas dicas e com personagens diferentes dos já usados",
             verdadeiro_falso: 'a resposta começando com "Verdadeiro." ou "Falso.", com pelo menos 3 de cada',
             quem_disse: "a referência de um versículo com a fala entre aspas, sem o nome de quem disse na fala, com o NOME de quem fala escrito no texto da referência antes da fala (e antes do nome do ouvinte), a resposta começando por quem fala, e versículos diferentes dos já usados",
             complete_versiculo: "a referência de 1 versículo e, na resposta, uma palavra exata dele (pelo menos 4 letras, uma vez só no versículo; nunca Jeová, Deus, número nem o nome do livro), e versículos diferentes dos já usados",

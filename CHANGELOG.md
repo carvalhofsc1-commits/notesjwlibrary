@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.37
+
+Quem sou eu?: a lição do personagem fica na mesma carta das outras informações, na última linha, com o ícone 🎯. A Dica 5 agora é montada pelo servidor: o sexo do personagem, a primeira e a última letra do nome e quantas letras ele tem (no nome composto, diz que é composto e as letras de cada parte).
+
 ## 6.16.36
 
 Quem sou eu?: cada personagem agora tem 5 dicas (eram 3), da mais difícil para a mais fácil. O aparelho guarda os personagens dos últimos jogos (até 100, uns 8 jogos) e a IA não os repete; só voltam se faltarem personagens novos.
