@@ -307,6 +307,14 @@ try {
   assert.deepEqual(entAvulso.dados.estado.liberadas, [0]);
   assert.equal(entAvulso.dados.estado.atual, 0); passo("jogo avulso: modo \"jogos\" guardado e o jogo já liberado e aberto");
   assert.ok(!entAvulso.dados.programa.solo); passo("jogo em grupo: sem solo");
+  // 6.16.27: nome repetido (o app pergunta) e avisos com as palavras do jogo
+  const repetido = await chamar({ acao: "entrar", sessao: avulso.sessao, nome: " ána ", conferirNome: true });
+  assert.equal(repetido.dados.nomeEmUso, "Ana"); assert.ok(!repetido.dados.participanteId); passo("nome igual ao de quem já está: o servidor avisa e não entra");
+  assert.ok((await chamar({ acao: "entrar", sessao: avulso.sessao, nome: "Ana" })).dados.participanteId); passo("confirmado que é a mesma pessoa, entra");
+  const ipDeAntes = ipAtual; ipAtual = "203.0.113.77"; // outro ip: a tentativa sem chave conta no limite de erros
+  const semChave = await chamar({ acao: "revelar", sessao: avulso.sessao, parte: 0, rodada: 0 });
+  ipAtual = ipDeAntes;
+  assert.equal(semChave.status, 403); assert.match(semChave.dados.erro, /administrador do jogo/); passo("nos jogos, o aviso fala em administrador do jogo");
   // 6.13.50: partida sozinho: o administrador já entra jogando com o nome fixo "Jogador"; só vale no jogo avulso
   const solo = (await chamar({ acao: "criar", programa: { modo: "jogos", solo: true, titulo: "Quem sou eu?", emoji: "🕵️", partes: [v2.partes[2]] }, codigo: "codigo-de-teste" })).dados;
   const entSolo = await chamar({ acao: "entrar", sessao: solo.sessao, chave: solo.chave });

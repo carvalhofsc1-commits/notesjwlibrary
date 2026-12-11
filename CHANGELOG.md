@@ -2,6 +2,21 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.27
+
+Primeira parte da revisão geral do app (lógica e prompts).
+
+- **Jogos sem internet:** um jogo antigo de Ordem e data abria vazio; agora abre com as rodadas, e todo jogo antigo segue as regras do seu tipo. Um jogo sem a resposta certa salva não abre mais sem internet (qualquer resposta ganhava pontos).
+- **Nome repetido:** ao entrar com um nome que já está participando, o app pergunta se é a mesma pessoa (dois nomes iguais misturavam os pontos).
+- **Jogar novamente:** quem tinha visto uma resposta (Ver só para mim) volta a poder responder.
+- **Avisos dos Jogos bíblicos:** falam em jogo e administrador do jogo, não em adoração e presidente da reunião.
+- **Prompt do jogo Verdadeiro ou falso:** as regras de dificuldade dos outros jogos não valem mais para ele (pediam detalhes que a regra dele proíbe).
+- **Texto diário, Explicativos:** agora tem prompt próprio, que aparece na tela de prompts, sem conflito com o de aplicações.
+- **Estudo Bíblico de Congregação, consideração e Nossa vida cristã:** frases próprias sobre textos bíblicos, sem a regra do texto citado na pergunta, que é só de A Sentinela e Joias.
+- **Sobre mim e a congregação:** a linha com o pano de fundo do usuário principal só vai nos pedidos do administrador.
+- **Esboço importado:** a regra de não adiantar o texto que será lido vale nas falas que a IA acrescentar.
+- **Pedidos à IA mais curtos:** a regra dos textos da pergunta não vai mais duas vezes; as perguntas do dirigente do Estudo Bíblico não levam mais a lista de aplicações, que o próprio prompt proíbe.
+
 ## 6.16.26
 
 - **Quem sou eu?, dicas cortadas:** a 3ª dica às vezes aparecia pela metade (“…sob a orientação de”, “…pão e água re”). O servidor limitava a pergunta inteira (3 dicas) a 400 caracteres e cortava o excesso; o limite agora é de 1000 nesse jogo. Jogos já preparados continuam com o corte; os novos saem inteiros.

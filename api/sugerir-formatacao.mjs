@@ -367,7 +367,8 @@ function ipDoPedido(req) {
 }
 
 async function carregarPromptsEIa(tarefa = "") {
-  const [prompts, ia] = await Promise.all([carregarPrompts(), lerConfigIa()]);
+  const principal = Boolean(contextoDoPedido.getStore()?.admin); // "Pano de fundo do usuário principal" só nos pedidos do administrador
+  const [prompts, ia] = await Promise.all([carregarPrompts({ principal }), lerConfigIa()]);
   return { ...prompts, ia: iaDaTarefa(ia, tarefa) }; // a Preparação de discursos e esboços (e o Preparar para dirigir) pode ter modelo e esforço próprios
 }
 
@@ -672,13 +673,14 @@ function descreverFormatacaoResposta(o, P, sep) {
 }
 
 // "PREFERÊNCIAS:" das respostas do estudo: o tamanho, a formatação e os textos bíblicos.
-function preferenciasDaResposta(o, P, sep) {
+// semRegraDaPergunta: Estudo Bíblico de Congregação e partes da apostila, em que o texto citado na pergunta segue a opção marcada, como os demais.
+function preferenciasDaResposta(o, P, sep, { semRegraDaPergunta = false } = {}) {
   return (
     "PREFERÊNCIAS:\n" +
     P.frases.respostas["Tamanho da resposta: " + NOME_TAMANHO[o.resumoTamanho]] +
     "\n" +
     descreverFormatacaoResposta(o, P, sep) +
-    descreverFontes(o, P, false)
+    descreverFontes(o, P, false, semRegraDaPergunta ? "Estudo bíblico e apostila" : "Respostas")
   );
 }
 
@@ -698,12 +700,12 @@ function consultaPedida(opcoes) {
 }
 
 // Linhas das preferências sobre as fontes. paraTexto = "Sugerir formatação" (as referências valem para o texto todo).
-function descreverFontes(opcoes, P, paraTexto) {
+function descreverFontes(opcoes, P, paraTexto, alvoDasRespostas = "Respostas") {
   // Uma forma de usar os textos por vez; paraTexto = formatação (vale para o resumo), senão respostas do estudo.
   const f = P.frases.textos;
-  const alvo = paraTexto ? "Resumo" : "Respostas";
+  const alvo = paraTexto ? "Resumo" : alvoDasRespostas;
   let linhaBiblia;
-  if (opcoes.soTextoPergunta) linhaBiblia = paraTexto ? f["Nenhuma opção marcada"] : f["Respostas: só o texto da pergunta"];
+  if (opcoes.soTextoPergunta) linhaBiblia = paraTexto ? f["Nenhuma opção marcada"] : f[`${alvo}: só o texto da pergunta`];
   else if (opcoes.explicarTextos) linhaBiblia = f[`${alvo}: explicar e aplicar`];
   else if (opcoes.transcreverSemCitar) linhaBiblia = f[`${alvo}: transcrever sem citar`];
   else if (opcoes.citarTextos) linhaBiblia = f[`${alvo}: só citar`];
@@ -1727,7 +1729,7 @@ async function responderEbc(res, body, P) {
 
   let mensagem =
     blocoOrientacao(opcoes, ajuste, P) +
-    preferenciasDaResposta(opcoes, P, sep) +
+    preferenciasDaResposta(opcoes, P, sep, { semRegraDaPergunta: true }) +
     "\n\n" +
     textoDoCapituloEbc(capitulo, perguntas, versiculos) +
     (await blocoLivros(P, perguntas.map((p) => p.pergunta || "").join(" ") + " " + (capitulo.titulo || "") + " " + capitulo.relato.join(" "))) +
@@ -4696,7 +4698,7 @@ async function responderParte(res, body, P, tarefa) {
 
   let mensagem =
     blocoOrientacao(opcoes, ajuste, P) +
-    preferenciasDaResposta(opcoes, P, sep) +
+    preferenciasDaResposta(opcoes, P, sep, { semRegraDaPergunta: true }) +
     "\n\n" +
     cfg.texto(dados, versiculos) +
     (await blocoLivros(P, perguntas.map((p) => p.pergunta).join(" "))) +
@@ -7931,14 +7933,6 @@ const SaidaTextoDiario = z.object({
   comentarios: z.array(z.object({ ponto: z.string(), emoji: z.string().optional(), base: z.string().optional(), aplicacao: z.string() })),
 });
 
-// 6.16.23: o modo "Explicativo" troca o enfoque (aplicação pessoal) por explicação e atualidade; segue o formato de sempre (ponto, base e texto).
-const INSTRUCAO_EXPLICATIVO =
-  "MODALIDADE DOS COMENTÁRIOS: APENAS EXPLICATIVOS (vale mais que o enfoque de aplicação do prompt padrão). Faça exatamente 4 comentários, cada um sobre um ponto principal do texto diário (o texto temático e o comentário do dia). " +
-  "Cada comentário só EXPLICA: esclareça o que a afirmação ou o texto bíblico significa, amplie o entendimento (contexto, significado de palavras e expressões, ligação com outros textos bíblicos bem estabelecidos) e mostre COMO ISSO TEM ACONTECIDO HOJE, com exemplos reais e atuais, citando dados estatísticos quando houver (por exemplo, a quantidade de idiomas em que a mensagem do Reino está disponível, o alcance do site jw.org e de suas ferramentas, a pregação no mundo todo). " +
-  "NÃO faça aplicação pessoal, não dê conselhos, não faça perguntas de reflexão nem use 'devemos', 'podemos aplicar' ou 'como isso me ajuda'; é só entendimento e evidência. " +
-  "Dados e números: use só os que você conhece com segurança, de fontes das Testemunhas de Jeová (jw.org, Anuário, publicações), de forma aproximada e honesta ('mais de', 'cerca de', 'segundo dados publicados em jw.org'); NUNCA invente número, e se não tiver certeza prefira um fato qualitativo. " +
-  "Cada comentário deve caber em poucas frases faladas (uns 25 a 45 segundos) e vir em linguagem simples, para alguém comentar na reunião com as próprias palavras.";
-
 // Só um ou dois emojis de verdade (nada de texto); senão, vazio e o app usa o seu próprio.
 function emojiDoComentario(valor) {
   const texto = typeof valor === "string" ? valor.trim() : "";
@@ -7966,14 +7960,15 @@ async function comentariosDoTextoDiario(res, body, P) {
     .map((a) => limparLinha(a, 700))
     .filter(Boolean)
     .slice(0, 12);
-  const ajusteDoUsuario = textoLivre(body.ajuste, MAX_AJUSTE); // instruções adicionais que o usuário escreveu antes de gerar
-  // 6.16.23: modalidade "Explicativo" (marcada em Instruções adicionais): explica os pontos do texto e mostra como se cumprem hoje, sem aplicação pessoal.
-  const ajuste = body.modo === "explicativo" ? [INSTRUCAO_EXPLICATIVO, ajusteDoUsuario].filter(Boolean).join(" ") : ajusteDoUsuario;
+  const ajuste = textoLivre(body.ajuste, MAX_AJUSTE); // instruções adicionais que o usuário escreveu antes de gerar
+  // 6.16.23: modo "Explicativos" (marcado em Instruções adicionais): explica os pontos e mostra como se cumprem hoje, sem aplicação pessoal.
+  // 6.16.27: com prompt próprio (texto_diario_explicativo), à vista na tela de prompts.
+  const explicativo = body.modo === "explicativo";
   const mensagem =
     blocoOrientacao({}, ajuste, P) +
     `TEXTO DIÁRIO:\nData: ${texto.titulo}\nTexto temático: ${texto.tema}\nComentário:\n${texto.comentario.join("\n")}` +
     (anteriores.length
-      ? `\n\nCOMENTÁRIOS JÁ SUGERIDOS (outras palavras; só mude o enfoque se o texto do dia sustentar):\n${anteriores.map((a) => `- ${a}`).join("\n")}`
+      ? `\n\nCOMENTÁRIOS JÁ SUGERIDOS (${explicativo ? "podem ser do outro modo, de aplicação: não copie o enfoque; só explique" : "outras palavras; só mude o enfoque se o texto do dia sustentar"}):\n${anteriores.map((a) => `- ${a}`).join("\n")}`
       : "") +
     (await blocoLivros(P, `${texto.tema} ${texto.comentario.join(" ")}`)) +
     lembreteFinal({}, ajuste, P);
@@ -7984,7 +7979,7 @@ async function comentariosDoTextoDiario(res, body, P) {
     const resposta = await chamarIa(
       client,
       P,
-      { max_tokens: 6000 /* o raciocínio também conta aqui */, system: P.sistemaTextoDiario, messages: [{ role: "user", content: mensagem }] },
+      { max_tokens: 6000 /* o raciocínio também conta aqui */, system: explicativo ? P.sistemaTextoDiarioExplicativo : P.sistemaTextoDiario, messages: [{ role: "user", content: mensagem }] },
       { schema: SaidaTextoDiario, tarefa: "texto-diario-comentarios" }
     );
     if (resposta.stop_reason === "refusal" || !resposta.parsed_output) {
@@ -8003,7 +7998,7 @@ async function comentariosDoTextoDiario(res, body, P) {
         };
       })
       .filter((c) => c.comentario)
-      .slice(0, body.modo === "explicativo" ? 4 : 6);
+      .slice(0, explicativo ? 4 : 6);
 
     console.log(
       "Comentários do texto diário:",

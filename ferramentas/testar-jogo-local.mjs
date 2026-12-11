@@ -186,6 +186,23 @@ teste("Ordem e data: conferir a ordem (tentativas descontam), revelar a ordem ce
   assert.equal(pedir({ acao: "responder", sessao: ab.data.sessao, participanteId: pa, parte: 0, rodada: 0, texto: "genesis" }).data.estado.reveladas[0][0], "Gênesis");
 });
 
+teste("6.16.27: jogo antigo (sem idTipo) tem as regras do tipo, sem resposta salva pede internet e Jogar novamente libera quem espiou", () => {
+  const mk = (jogo) => ({ titulo: "J", emoji: "🎲", modo: "jogos", solo: true, partes: [{ nome: "Jogo", jogo: { comoJogar: "x", itens: [], ...jogo } }] });
+  const entrar = (prog) => { const c = pedir({ acao: "criar", programa: prog }); const base = { sessao: c.data.sessao, chave: c.data.chave }; return { ...base, e: pedir({ acao: "entrar", ...base }).data }; };
+  const ordem = entrar(mk({ tipo: "Ordem e data dos acontecimentos", tabelas: [{ itens: ["B", "A"], ordem: [{ data: "1", evento: "A" }, { data: "2", evento: "B" }] }], rodadas: [] }));
+  assert.equal(ordem.e.programa.partes[0].jogo.rodadas.length, 1, "Ordem antiga abre com a rodada");
+  const vf = entrar(mk({ tipo: "Verdadeiro ou falso", rodadas: [{ pergunta: "Noé fez a arca.", resposta: "Verdadeiro." }] }));
+  const r = pedir({ acao: "responder", sessao: vf.sessao, participanteId: vf.e.participanteId, parte: 0, rodada: 0, texto: "falso" });
+  assert.equal(r.data.estado.reveladas[0][0], "Verdadeiro.", "V ou F antigo: errou, revela");
+  assert.equal(L.disponivelOffline({ tipo: "Abreviações", rodadas: [{ pergunta: "Sigla X", resposta: "" }] }), false, "sem resposta salva");
+  assert.equal(L.disponivelOffline({ tipo: "Outro jogo", rodadas: [{ pergunta: "x", resposta: "y" }] }), false);
+  const p = criarPartida();
+  pedir({ acao: "espiar", sessao: p.sessao, chave: p.chave, participanteId: p.pid, parte: 0, rodada: 0 });
+  assert.equal(pedir({ acao: "responder", sessao: p.sessao, participanteId: p.pid, parte: 0, rodada: 0, texto: "Davi" }).status, 403);
+  pedir({ acao: "reiniciar", sessao: p.sessao, chave: p.chave, parte: 0, rodada: "tudo" });
+  assert.equal(pedir({ acao: "responder", sessao: p.sessao, participanteId: p.pid, parte: 0, rodada: 0, texto: "Davi" }).ok, true);
+});
+
 teste("o que depende de internet responde com um aviso claro", () => {
   const { sessao, chave } = criarPartida();
   const r = pedir({ acao: "novo-jogo", sessao, chave });

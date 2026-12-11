@@ -1,10 +1,10 @@
 /*
-  6.16.18 — Jogos bíblicos sem internet: a partida SOZINHO do "Quem sou eu?" roda aqui, no aparelho.
+  6.16.18 — Jogos bíblicos sem internet: a partida SOZINHO roda aqui, no aparelho (desde a 6.16.22, os 7 jogos).
 
   A tela do jogo (app.js) sempre conversa com o servidor (api/familia-sessao.mjs). Este arquivo faz o papel do servidor para a partida sozinho: guarda a
   sessão na memória do aparelho e responde aos mesmos pedidos, com as mesmas regras de pontos (total de dicas − dicas dadas + 1, menos 1 por erro).
   O app usa o servidor quando há internet (a voz, "Apelar para a IA" e "Jogar com novas perguntas" dependem dele) e este motor quando não há (ou quando o
-  servidor não responde). Só os jogos de dicas do tipo "Quem sou eu?" passam por aqui; os outros continuam precisando de internet.
+  servidor não responde).
 
   Uso: window.JogoLocal.atende(corpo, semInternet) devolve { ok, status, data, erro } (o mesmo formato de familiaSessaoPedir) ou null quando o pedido não é daqui.
 */
@@ -46,14 +46,21 @@
     return t === nucleo(r);
   }
 
-  // Só os jogos de dicas ("Quem sou eu?" e "Perfil bíblico") rodam aqui.
-  function jogoElegivel(jogo) {
-    if (!jogo) return false;
+  // O tipo do jogo: o idTipo salvo ou, num jogo antigo (sem idTipo), o que o nome diz. 6.16.27: um só lugar para isso.
+  const TIPOS = [['quem_sou_eu', /^quem sou/], ['perfil_biblico', /^perfil/], ['verdadeiro_falso', /^verdadeiro/], ['complete_versiculo', /^complete/], ['quem_disse', /^quem disse/], ['abreviacoes', /^abrevia/], ['ordem_data', /^ordem/]];
+  function tipoDoJogo(jogo) {
+    if (!jogo) return '';
+    if (TIPOS.some(([id]) => id === jogo.idTipo)) return jogo.idTipo;
     const nomeNorm = normalizar(jogo.tipo || jogo.nome || '');
-    const id = jogo.idTipo || (/^quem disse/.test(nomeNorm) ? 'quem_disse' : /^abrevia/.test(nomeNorm) ? 'abreviacoes' : /^ordem/.test(nomeNorm) ? 'ordem_data' : '');
+    return (TIPOS.find(([, re]) => re.test(nomeNorm)) || [''])[0];
+  }
+  function jogoElegivel(jogo) {
+    const id = tipoDoJogo(jogo);
+    if (!id) return false;
     if (id === 'ordem_data') return tabelasDaOrdem(jogo).length > 0; // as tabelas (rodadas) com os acontecimentos
-    if (['quem_sou_eu', 'perfil_biblico', 'verdadeiro_falso', 'complete_versiculo', 'quem_disse', 'abreviacoes'].includes(id)) return !(jogo.rodadas || []).some(r => r && r.itens);
-    return /^(quem sou|perfil|verdadeiro|complete|quem disse|abrevia)/.test(normalizar(jogo.tipo || jogo.nome || '')) && !(jogo.rodadas || []).some(r => r && r.itens);
+    const rodadas = (jogo.rodadas || []).filter(r => r && texto(r.pergunta, 1800));
+    // 6.16.27: sem a resposta certa salva não dá para conferir aqui (qualquer resposta ganharia pontos): esse jogo pede internet.
+    return rodadas.length > 0 && !rodadas.some(r => r.itens) && rodadas.every(r => texto(r.resposta, 600));
   }
   // "Ordem e data": as tabelas { itens, ordem } (o mesmo critério do servidor); sem j.tabelas, a ordem única do jogo (j.itens + j.ordem).
   function tabelasDaOrdem(j) {
@@ -144,6 +151,7 @@
     const ordens = {};
     const programa = JSON.parse(JSON.stringify(op));
     programa.partes.forEach((p, i) => {
+      if (p.jogo) p.jogo.idTipo = tipoDoJogo(p.jogo); // jogo antigo, sem idTipo: passa a ter as regras do tipo dele
       const tabelas = p.jogo && p.jogo.idTipo === 'ordem_data' ? tabelasDaOrdem(p.jogo) : [];
       if (tabelas.length) { // "Ordem e data": cada tabela é uma rodada; a ordem certa (com as datas) fica só aqui dentro
         ordens[i] = tabelas.map(t => t.ordem);
@@ -228,7 +236,7 @@
           revelarReferencia(ed);
         });
       }
-      if (certa && !confere) { // sozinho não há quem julgue: errou, a resposta vai para a lista das erradas e a questão continua aberta
+      if (!confere) { // sozinho não há quem julgue: errou, a resposta vai para a lista das erradas e a questão continua aberta
         return gravar(s, ed => {
           ed.erradas = Object.assign({}, ed.erradas);
           ed.erradas[parte] = Object.assign({}, ed.erradas[parte], { [rodada]: [...(((ed.erradas[parte] || {})[rodada]) || []), { nome, texto: textoResp }].slice(-10) });
@@ -394,10 +402,10 @@
     }
     if (acao === 'reiniciar') {
       const CAMPOS = ['dicas', 'dicasOrdem', 'reveladas', 'acertos', 'referenciasReveladas', 'envios', 'erradas', 'ordensReveladas', 'ordensEnviadas'];
-      if (corpo.rodada === 'tudo') { // "Jogar novamente": a parte inteira volta ao começo
+      if (corpo.rodada === 'tudo') { // "Jogar novamente": a parte inteira volta ao começo (6.16.27: inclusive para quem tinha visto uma resposta)
         if (!parteValida) return falha(400, 'Parte inválida.');
         return gravar(s, ed => {
-          CAMPOS.forEach(campo => {
+          [...CAMPOS, 'espiaram'].forEach(campo => {
             if (ed[campo] && ed[campo][parte] !== undefined) { const copia = Object.assign({}, ed[campo]); delete copia[parte]; ed[campo] = copia; }
           });
           if (ed.sorteioQuestao && ed.sorteioQuestao.parte === parte) ed.sorteioQuestao = null;
@@ -421,11 +429,11 @@
       });
     }
     // O que depende de internet: trocar o jogo por um novo (IA), apelar para a IA e os jogos de sorteio.
-    return falha(503, 'Isto precisa de internet. Sem conexão, só a partida sozinho do Quem sou eu? funciona.');
+    return falha(503, 'Isto precisa de internet. Sem conexão, só funcionam as partidas sozinho.');
   }
 
   window.JogoLocal = {
-    // O jogo salvo roda sem internet? (só a partida sozinho do "Quem sou eu?")
+    // O jogo salvo roda sem internet? (só a partida sozinho)
     disponivelOffline: jogo => jogoElegivel(jogo),
     // A sessão é daqui (da memória do aparelho)?
     ehLocal: cod => sessoes.has(String(cod || '').toUpperCase()),

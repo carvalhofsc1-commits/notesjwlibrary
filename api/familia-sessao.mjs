@@ -177,7 +177,20 @@ async function lerParticipantes(cod) {
 // últimos PRESENCA_MS (o app manda o sinal a cada consulta; o arquivo do participante é regravado no máximo a cada SINAL_MS).
 const PRESENCA_MS = 150_000;
 const SINAL_MS = 60_000;
+// As mensagens escritas para a Adoração, com as palavras dos Jogos bíblicos.
+export function mensagemDeJogo(mensagem) {
+  return String(mensagem)
+    .replace(/presidente da reunião/g, "administrador do jogo")
+    .replace(/quem está presidindo/g, "quem administra o jogo")
+    .replace(/Esta adoração/g, "Este jogo")
+    .replace(/esta adoração/g, "este jogo")
+    .replace(/na adoração/g, "no jogo")
+    .replace(/nesta programação/g, "neste jogo")
+    .replace(/Esta parte ainda não foi liberada/g, "Este jogo ainda não foi liberado");
+}
 const presentes = (lista) => lista.filter((p) => Date.now() - (p.vistoEm || 0) <= PRESENCA_MS).map((p) => ({ nome: p.nome }));
+const nomeSimples = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+const mesmoNome = (a, b) => nomeSimples(a) === nomeSimples(b);
 async function contarParticipantes(cod) {
   const { blobs } = await list({ prefix: `${PASTA}${cod}/participantes/` });
   return blobs.length;
@@ -528,13 +541,19 @@ async function atender(req, res) {
     const cod = codigoLimpo(corpo.sessao);
     if (!cod) {
       registrarErro(pedinte);
-      return erro(res, 400, "Código da adoração inválido. São 6 letras e números.");
+      return erro(res, 400, "Código inválido. São 6 letras e números.");
     }
     const estado = await lerEstado(cod, ACOES_QUE_GRAVAM.has(acao));
     if (!estado) {
       registrarErro(pedinte);
-      return erro(res, 404, "Não encontrei uma adoração com esse código (ou ela já terminou).");
+      return erro(res, 404, "Não encontrei nenhuma adoração nem jogo com esse código (ou já terminou).");
     }
+
+    // 6.16.27: nos Jogos bíblicos (a mesma sessão da Adoração), o aviso fala em jogo e administrador do jogo.
+    const erroNaSessao = async (status, mensagem) => {
+      const p = await lerJson(caminho(cod, "programa.json")).catch(() => null);
+      return erro(res, status, p && p.modo === "jogos" ? mensagemDeJogo(mensagem) : mensagem);
+    };
 
     // A chave do dirigente (só confere o hash; a chave errada conta como tentativa errada).
     let segredo = null;
@@ -547,7 +566,7 @@ async function atender(req, res) {
     const exigirDirigente = async () => {
       if (await ehDirigente()) return true;
       registrarErro(pedinte);
-      erro(res, 403, "Só o presidente da reunião pode fazer isso.");
+      await erroNaSessao(403, "Só o presidente da reunião pode fazer isso.");
       return false;
     };
     // 6.13.17: dá os pontos de quem acertou (total de dicas − dicas dadas + 1, no mínimo 1), revela a resposta e a referência da rodada.
@@ -604,10 +623,10 @@ async function atender(req, res) {
       const dirigente = await ehDirigente();
       if (typeof corpo.chave === "string" && corpo.chave && !dirigente) {
         registrarErro(pedinte);
-        return erro(res, 403, "A chave de presidente da reunião deste aparelho não vale para esta adoração.");
+        return erroNaSessao(403, "A chave de presidente da reunião deste aparelho não vale para esta adoração.");
       }
       const programa = await lerJson(caminho(cod, "programa.json"));
-      if (!programa) return erro(res, 404, "A programação desta adoração não foi encontrada.");
+      if (!programa) return erro(res, 404, "O conteúdo deste compartilhamento não foi encontrado.");
       let nome = nomeLimpo(corpo.nome);
       // 6.13.50: partida sozinho: o administrador já entra jogando, com um nome fixo (que o placar não mostra).
       if (!nome && dirigente && programa.solo) nome = "Jogador";
@@ -621,8 +640,14 @@ async function atender(req, res) {
       if (nome) {
         participanteId = idLimpo(corpo.participanteId);
         const existente = participanteId ? await lerJson(caminho(cod, `participantes/${participanteId}.json`)) : null;
+        // 6.16.27: os pontos são pelo nome, e dois iguais se misturavam. Se alguém com este nome está na sessão agora, o app pergunta se é a
+        // mesma pessoa (que pode ter fechado e voltado) antes de entrar.
+        if (!existente && corpo.conferirNome === true) {
+          const igual = presentes(await lerParticipantes(cod)).find((p) => mesmoNome(p.nome, nome));
+          if (igual) return res.status(200).json({ sessao: cod, nomeEmUso: igual.nome });
+        }
         if (!existente) {
-          if ((await contarParticipantes(cod)) >= MAX_PARTICIPANTES) return erro(res, 409, `Esta adoração já tem ${MAX_PARTICIPANTES} participantes.`);
+          if ((await contarParticipantes(cod)) >= MAX_PARTICIPANTES) return erroNaSessao(409, `Esta adoração já tem ${MAX_PARTICIPANTES} participantes.`);
           participanteId = randomBytes(12).toString("base64url");
         }
         await gravarJson(caminho(cod, `participantes/${participanteId}.json`), { id: participanteId, nome, entrouEm: existente ? existente.entrouEm : Date.now(), vistoEm: Date.now() });
@@ -672,8 +697,8 @@ async function atender(req, res) {
       const indice = Number(corpo.video);
       const programa = await lerJson(caminho(cod, "programa.json"));
       const v = programa && Number.isInteger(parte) && Number.isInteger(indice) && programa.partes && programa.partes[parte] && (programa.partes[parte].videos || [])[indice];
-      if (!v || !v.link) return erro(res, 404, "Esse vídeo não está nesta programação.");
-      if (!(estado.liberadas || []).includes(parte) && !(await ehDirigente())) return erro(res, 403, "Esta parte ainda não foi liberada pelo presidente da reunião.");
+      if (!v || !v.link) return erroNaSessao(404, "Esse vídeo não está nesta programação.");
+      if (!(estado.liberadas || []).includes(parte) && !(await ehDirigente())) return erroNaSessao(403, "Esta parte ainda não foi liberada pelo presidente da reunião.");
       const dados = await dadosDoVideo(v.link);
       if (!dados) return erro(res, 502, "Não consegui abrir o vídeo agora. Use o link para assistir no jw.org.");
       return res.status(200).json(dados);
@@ -685,8 +710,8 @@ async function atender(req, res) {
       const indice = Number(corpo.cantico);
       const programa = await lerJson(caminho(cod, "programa.json"));
       const c = programa && Number.isInteger(parte) && Number.isInteger(indice) && programa.partes && programa.partes[parte] && (programa.partes[parte].canticos || [])[indice];
-      if (!c) return erro(res, 404, "Esse cântico não está nesta programação.");
-      if (!(estado.liberadas || []).includes(parte) && !(await ehDirigente())) return erro(res, 403, "Esta parte ainda não foi liberada pelo presidente da reunião.");
+      if (!c) return erroNaSessao(404, "Esse cântico não está nesta programação.");
+      if (!(estado.liberadas || []).includes(parte) && !(await ehDirigente())) return erroNaSessao(403, "Esta parte ainda não foi liberada pelo presidente da reunião.");
       const dados = await dadosDoCantico(c.numero);
       if (!dados) return erro(res, 502, "Não consegui abrir o cântico agora. Use o link para assistir no jw.org.");
       return res.status(200).json(dados);
@@ -699,8 +724,8 @@ async function atender(req, res) {
       const indice = Number(corpo.publicacao);
       const programa = await lerJson(caminho(cod, "programa.json"));
       const pub = programa && Number.isInteger(parte) && Number.isInteger(indice) && programa.partes && programa.partes[parte] && (programa.partes[parte].publicacoes || [])[indice];
-      if (!pub) return erro(res, 404, "Essa matéria não está nesta programação.");
-      if (!(estado.liberadas || []).includes(parte) && !(await ehDirigente())) return erro(res, 403, "Esta parte ainda não foi liberada pelo presidente da reunião.");
+      if (!pub) return erroNaSessao(404, "Essa matéria não está nesta programação.");
+      if (!(estado.liberadas || []).includes(parte) && !(await ehDirigente())) return erroNaSessao(403, "Esta parte ainda não foi liberada pelo presidente da reunião.");
       const artigo = await lerMateriaDaPublicacao(pub);
       if (!artigo) return erro(res, 502, "Não consegui abrir a matéria agora. Use o link para ler no wol.jw.org.");
       return res.status(200).json(artigo);
@@ -713,7 +738,7 @@ async function atender(req, res) {
       const d = segredo && segredo.direcao;
       if (!informado || !d || Date.now() > d.expira || !textosIguais(hash(informado), d.hash)) {
         registrarErro(pedinte);
-        return erro(res, 403, "Código do presidente da reunião inválido ou vencido. Peça um novo a quem está presidindo.");
+        return erroNaSessao(403, "Código do presidente da reunião inválido ou vencido. Peça um novo a quem está presidindo.");
       }
       const chave = randomBytes(32).toString("base64url");
       segredo.chaves = [...(segredo.chaves || []), hash(chave)].slice(-MAX_CHAVES);
@@ -728,14 +753,14 @@ async function atender(req, res) {
     if (acao === "responder") {
       const participanteId = idLimpo(corpo.participanteId);
       const quem = participanteId ? await lerJson(caminho(cod, `participantes/${participanteId}.json`)) : null;
-      if (!quem || !quem.nome) return erro(res, 403, "Entre na adoração com o seu nome para responder.");
+      if (!quem || !quem.nome) return erroNaSessao(403, "Entre na adoração com o seu nome para responder.");
       const parte = Number(corpo.parte);
       const rodada = Number(corpo.rodada);
       const programa = await lerJson(caminho(cod, "programa.json"));
       const jogo = programa && Number.isInteger(parte) && programa.partes && programa.partes[parte] && programa.partes[parte].jogo;
       const r = jogo && Number.isInteger(rodada) ? (jogo.rodadas || [])[rodada] : null;
       if (!r) return erro(res, 400, "Questão inválida.");
-      if (!(estado.liberadas || []).includes(parte)) return erro(res, 403, "Esta parte ainda não foi liberada pelo presidente da reunião.");
+      if (!(estado.liberadas || []).includes(parte)) return erroNaSessao(403, "Esta parte ainda não foi liberada pelo presidente da reunião.");
       const textoResp = texto(corpo.texto, 200).replace(/\s+/g, " ");
       if (!textoResp) return erro(res, 400, "Escreva a resposta.");
       if (((estado.reveladas || {})[parte] || {})[rodada] || ((estado.acertos || {})[parte] || {})[rodada]) return erro(res, 409, "Esta questão já foi respondida.");
@@ -796,7 +821,7 @@ async function atender(req, res) {
       const r = jogo && Number.isInteger(rodada) ? (jogo.rodadas || [])[rodada] : null;
       const certa = (((((segredo && segredo.extras) || {}).ordens || {})[parte]) || [])[rodada];
       if (!r || !Array.isArray(r.itens) || !Array.isArray(certa)) return erro(res, 400, "Rodada inválida.");
-      if (!(estado.liberadas || []).includes(parte)) return erro(res, 403, "Esta parte ainda não foi liberada pelo presidente da reunião.");
+      if (!(estado.liberadas || []).includes(parte)) return erroNaSessao(403, "Esta parte ainda não foi liberada pelo presidente da reunião.");
       if (((estado.reveladas || {})[parte] || {})[rodada]) return erro(res, 409, "A ordem desta rodada já foi revelada.");
       const sorteado = estado.sorteio;
       if (sorteado && sorteado.nome && (sorteado.parte == null || sorteado.parte === parte) && sorteado.nome !== quem.nome) return erro(res, 403, `Agora é a vez de ${sorteado.nome}.`);
@@ -1029,7 +1054,8 @@ async function atender(req, res) {
       if (corpo.rodada === "tudo") {
         if (!parteValida(parte)) return erro(res, 400, "Parte inválida.");
         return gravarEstado((e) => {
-          for (const campo of ["dicas", "dicasOrdem", "reveladas", "acertos", "referenciasReveladas", "envios", "erradas", "ordensReveladas", "ordensEnviadas"]) {
+          // 6.16.27: "espiaram" também: no jogo do começo, quem tinha visto uma resposta volta a responder
+          for (const campo of ["dicas", "dicasOrdem", "reveladas", "acertos", "referenciasReveladas", "envios", "erradas", "ordensReveladas", "ordensEnviadas", "espiaram"]) {
             if (e[campo] && e[campo][parte] !== undefined) {
               const copia = { ...e[campo] };
               delete copia[parte];
@@ -1221,6 +1247,6 @@ async function atender(req, res) {
   } catch (e) {
     if (ehConflito(e) && ACOES_QUE_GRAVAM.has(acao)) throw e; // outro pedido gravou no meio: o handler refaz a ação
     console.error("familia-sessao:", acao, e && (e.stack || e.message));
-    return erro(res, 500, "Não consegui acessar a adoração compartilhada agora. Tente de novo.");
+    return erro(res, 500, "Não consegui acessar o compartilhamento agora. Tente de novo.");
   }
 }

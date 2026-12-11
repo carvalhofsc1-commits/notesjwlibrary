@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.26'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.27'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -31412,7 +31412,7 @@ function saveTemplatesToStorage() {
       if (!c) return;
       participarEls.codigo.value = c;
       if (participarCodigoValido(c)) participarEntrar(c);
-      else participarStatus('O código da adoração tem 6 letras e números (sem 0, O, 1, I e L).', 'erro');
+      else participarStatus('O código ' + (participarEhJogo() ? 'do jogo' : 'da adoração') + ' tem 6 letras e números (sem 0, O, 1, I e L).', 'erro');
     }
 
     function participarRecentesPintar() {
@@ -31471,6 +31471,7 @@ function saveTemplatesToStorage() {
       if (nomeUsado) {
         corpo.nome = nomeUsado;
         if (guardada.participanteId) corpo.participanteId = guardada.participanteId;
+        else if (nome) corpo.conferirNome = true; // 6.16.27: se já há alguém com este nome, o servidor avisa antes de entrar (os pontos são pelo nome)
       }
       participarOcupado(true);
       participarStatus('⏳ Entrando…');
@@ -31479,6 +31480,18 @@ function saveTemplatesToStorage() {
         // A chave deste aparelho não vale para esta adoração: entra como participante.
         familiaSessaoGuardar(cod, { chave: '' });
         delete corpo.chave;
+        r = await familiaSessaoPedir(corpo);
+      }
+      if (r.ok && r.data.nomeEmUso) { // 6.16.27: dois nomes iguais misturariam os pontos
+        const mesma = await askConfirm('Já há alguém com o nome “' + r.data.nomeEmUso + '” participando. É você, voltando?', '👥 Nome repetido', { ok: 'Sim, sou eu', cancel: 'Não, mudar o nome' });
+        if (!mesma) {
+          participarOcupado(false);
+          if (currentScreen() !== 'participar') return;
+          participarStatus('Escolha outro nome ou apelido.', '');
+          participarEls.nome.focus();
+          return;
+        }
+        delete corpo.conferirNome;
         r = await familiaSessaoPedir(corpo);
       }
       participarOcupado(false);
@@ -32501,7 +32514,9 @@ function saveTemplatesToStorage() {
         cod.textContent = d.codigoDirigente;
         const dica = document.createElement('p');
         dica.className = 'hint fam-dica';
-        dica.textContent = 'No outro aparelho: Participar de uma adoração → 🔁 Presidir de outro aparelho, com o código da adoração (' + participar.cod + ') e este código. Vale até ' + ate + ' e uma vez só. Este aparelho continua presidindo também.';
+        dica.textContent = participarEhJogo()
+          ? 'No outro aparelho: Jogos bíblicos → Participar de um jogo → 🔁 Administrar de outro aparelho, com o código do jogo (' + participar.cod + ') e este código. Vale até ' + ate + ' e uma vez só. Este aparelho continua administrando também.'
+          : 'No outro aparelho: Participar de uma adoração → 🔁 Presidir de outro aparelho, com o código da adoração (' + participar.cod + ') e este código. Vale até ' + ate + ' e uma vez só. Este aparelho continua presidindo também.';
         const copiar = document.createElement('button');
         copiar.type = 'button';
         copiar.className = 'secondary fam-fino';
@@ -34154,7 +34169,8 @@ function saveTemplatesToStorage() {
     }
 
     async function participarEncerrar() {
-      if (!(await askConfirm('Encerrar a adoração para todos? A sessão é apagada do servidor e o código ' + participar.cod + ' deixa de valer.', 'Encerrar adoração'))) return;
+      const oQue = participarEhJogo() ? 'o jogo' : 'a adoração';
+      if (!(await askConfirm('Encerrar ' + oQue + ' para todos? A sessão é apagada do servidor e o código ' + participar.cod + ' deixa de valer.', 'Encerrar ' + oQue))) return;
       const cod = participar.cod;
       const d = await participarAcao({ acao: 'encerrar' });
       if (!d) return;
@@ -34226,7 +34242,7 @@ function saveTemplatesToStorage() {
     });
     const participarEntrarDoCampo = () => {
       const c = participarCodigoLimpo(participarEls.codigo.value);
-      if (!participarCodigoValido(c)) { participarStatus('O código da adoração tem 6 letras e números (sem 0, O, 1, I e L).', 'erro'); return; }
+      if (!participarCodigoValido(c)) { participarStatus('O código ' + (participarEhJogo() ? 'do jogo' : 'da adoração') + ' tem 6 letras e números (sem 0, O, 1, I e L).', 'erro'); return; }
       participarEntrar(c);
     };
     participarEls.entrarBtn.addEventListener('click', participarEntrarDoCampo);
@@ -34242,7 +34258,7 @@ function saveTemplatesToStorage() {
     participarEls.assumirBtn.addEventListener('click', async () => {
       const cod = participarCodigoLimpo(participarEls.assumirSessao.value);
       const codigoDirigente = participarCodigoLimpo(participarEls.assumirCodigo.value);
-      if (!participarCodigoValido(cod) || codigoDirigente.length !== 8) { participarStatus('Informe o código da adoração (6 caracteres) e o código do ' + participarPapel() + ' (8 caracteres).', 'erro'); return; }
+      if (!participarCodigoValido(cod) || codigoDirigente.length !== 8) { participarStatus('Informe o código ' + (participarEhJogo() ? 'do jogo' : 'da adoração') + ' (6 caracteres) e o código do ' + participarPapel() + ' (8 caracteres).', 'erro'); return; }
       participarOcupado(true);
       const r = await familiaSessaoPedir({ acao: 'assumir', sessao: cod, codigoDirigente });
       participarOcupado(false);

@@ -42,8 +42,8 @@ export async function lerAnterior() {
   return objetoSimples(await lerItem(CHAVE_ANTERIOR));
 }
 
-export async function carregarPrompts() {
-  return montarPrompts(await lerAlteracoes(), await lerLimites());
+export async function carregarPrompts(opcoes) {
+  return montarPrompts(await lerAlteracoes(), await lerLimites(), opcoes);
 }
 
 // Grava as alterações atuais e guarda as anteriores (uma versão de volta).
