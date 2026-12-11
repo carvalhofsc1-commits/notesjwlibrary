@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.38
+
+Quem sou eu?: o aparelho guarda só os personagens que foram revelados no jogo; os que não chegaram a ser revelados podem vir no próximo jogo.
+
 ## 6.16.37
 
 Quem sou eu?: a lição do personagem fica na mesma carta das outras informações, na última linha, com o ícone 🎯. A Dica 5 agora é montada pelo servidor: o sexo do personagem, a primeira e a última letra do nome e quantas letras ele tem (no nome composto, diz que é composto e as letras de cada parte).

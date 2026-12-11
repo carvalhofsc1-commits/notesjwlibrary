@@ -227,6 +227,7 @@ export const MAX_CARACTERES_EVITAR = 120;
 // 6.12.75: também as passagens do Personagem do dia e das Lições da vida de Jesus; 6.12.76: também os versículos do Princípio bíblico).
 // 6.12.76: "jogo_versiculos" (os versículos usados no Complete o versículo e no Quem disse isso?, para a próxima noite não repetir).
 // 6.16.36: "jogo_personagens" (os personagens do Quem sou eu?), guardados em maior número (uns 8 jogos), para não voltarem logo.
+// 6.16.38: o servidor não devolve mais essa lista na geração: o app guarda só os personagens REVELADOS (familiaPersonagemRevelado).
 export const CATEGORIAS_EVITAR = Object.freeze(["assuntos", "personagens", "principios", "jesus", "saiba", "ministerio", "criador", "artigos", "canticos", "jogos", "videos", "leituras", "relatos", "jogo_versiculos", "jogo_cartas", "jogo_personagens"]);
 export const MAX_EVITAR_DA_CATEGORIA = Object.freeze({ jogo_personagens: 100 });
 
@@ -885,7 +886,6 @@ export function somarTentativasDoJogo(escolhida, outra) {
   const memoria = { ...escolhida.memoria };
   if (a.idTipo === "complete_versiculo" || a.idTipo === "quem_disse") memoria.jogo_versiculos = rodadas.map((r) => r.referencia).filter(Boolean);
   if (a.idTipo === "abreviacoes") memoria.jogo_cartas = rodadas.map((r) => r.resposta);
-  if (a.idTipo === "quem_sou_eu") memoria.jogo_personagens = rodadas.map((r) => r.resposta);
   // Verdadeiro ou falso: pelo menos 3 de cada continuam valendo para o jogo somado.
   const verdadeiras = a.idTipo === "verdadeiro_falso" ? rodadas.filter((r) => /^Verdadeiro\b/.test(r.resposta)).length : 0;
   const desequilibrio = a.idTipo === "verdadeiro_falso" && (verdadeiras < 3 || n - verdadeiras < 3) ? `vieram ${verdadeiras} verdadeiras e ${n - verdadeiras} falsas` : "";

@@ -3838,7 +3838,6 @@ const PREPARAR_QUADRO_FAMILIA = {
         let trocarTipo = "";
         let versiculosDoJogo = [];
         let cartasDoJogo = [];
-        let personagensDoJogo = [];
         if (perfil) {
           // 6.13.22: cada rodada da IA é uma carta [C#]: as dicas tiradas do verbete (8 a 12, sem a resposta); a resposta e a referência são as do
           // candidato (postas pelo servidor). Com uma carta pronta (um ano, de preferência) na frente, as cartas da IA e as prontas
@@ -4066,7 +4065,6 @@ const PREPARAR_QUADRO_FAMILIA = {
           }[idTipo];
           const faltas = [];
           if (abrev && jogo) cartasDoJogo = jogo.rodadas.map((r) => r.resposta);
-          if (idTipo === "quem_sou_eu" && jogo) personagensDoJogo = jogo.rodadas.map((r) => r.resposta);
           if (validas < limite.min) faltas.push(`vieram ${validas} rodadas válidas${abrev && siglasDoBanco.length ? ` (com ${siglasDoBanco.length} siglas do servidor)` : ""}; mande ${pedir} rodadas (no mínimo ${minDaIa}), ${ctx.nivel === "facil" ? "no nível FÁCIL escolhido" : ctx.nivel === "dificil" ? "no nível DIFÍCIL escolhido" : "em nível de adulto batizado"}${exigencia ? `, ${exigencia}` : ""}${semData ? ", e sem datas fora do Apêndice B" : ""}${rejeitadasNaBiblia.length ? `; ${textoDasRejeitadas(rejeitadasNaBiblia)}` : ""}${recusadas.length ? `; ${textoDasRecusadasDoJogo(recusadas)}` : ""}`);
           if (idTipo === "verdadeiro_falso" && validas) {
             const verdadeiras = jogo.rodadas.filter((r) => /^Verdadeiro\b/.test(r.resposta)).length;
@@ -4080,7 +4078,7 @@ const PREPARAR_QUADRO_FAMILIA = {
           descricao: descricaoFamilia(o.descricao),
           jogo,
           perguntas: [],
-          memoria: { jogos: [tipo], ...(versiculosDoJogo.length ? { jogo_versiculos: versiculosDoJogo } : {}), ...(cartasDoJogo.length ? { jogo_cartas: cartasDoJogo } : {}), ...(personagensDoJogo.length ? { jogo_personagens: personagensDoJogo } : {}) },
+          memoria: { jogos: [tipo], ...(versiculosDoJogo.length ? { jogo_versiculos: versiculosDoJogo } : {}), ...(cartasDoJogo.length ? { jogo_cartas: cartasDoJogo } : {}) },
           falta,
           trocarTipo,
           contagens: { tiradas, rodadas: jogo ? (ordem ? jogo.tabelas.length : jogo.rodadas.length) : 0, idTipo, ...contagensDaConferencia, ...(perfil ? { cartasDaIa: jogo.rodadas.filter((r) => candidatos.some((c) => c.resposta === r.resposta)).length } : {}) },

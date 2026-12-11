@@ -633,7 +633,7 @@ function evitarDoApp(cache) {
   assert.ok(ini > 0 && fim > ini, "marcadores da memória no app.js");
   const historicoLer = () => structuredClone(cache);
   const historicoGravar = (lista) => (cache.splice(0, cache.length, ...lista), true);
-  return new Function("historicoCache", "historicoLer", "historicoGravar", appJs.slice(ini, fim) + "\nreturn { familiaEvitarLer, familiaEvitarRegistrar, familiaJaUsados, familiaUsadosCruzam };")(cache, historicoLer, historicoGravar);
+  return new Function("historicoCache", "historicoLer", "historicoGravar", appJs.slice(ini, fim) + "\nreturn { familiaEvitarLer, familiaEvitarRegistrar, familiaJaUsados, familiaUsadosCruzam, familiaPersonagemRevelado };")(cache, historicoLer, historicoGravar);
 }
 
 teste("app: memória num item interno (fora das listas), novos primeiro, até 40; jaUsados com os cânticos do plano; cruzamento", () => {
@@ -1155,7 +1155,7 @@ teste("6.12.76: Quem sou eu? e Abreviações conferidos pelo servidor; Princípi
   assert.match(p1.falta, /^vieram 6 rodadas válidas; mande 15 rodadas \(no mínimo 10\)/, "6.14.52: o Quem sou eu? pede no mínimo 10");
   assert.equal(p1.contagens.tiradas, 3);
   assert.equal(p1.jogo.idTipo, "quem_sou_eu");
-  assert.deepEqual(p1.memoria, { jogos: ["Quem sou eu? (personagens bíblicos)"], jogo_personagens: nomes }, "6.16.36: os personagens vão para a memória");
+  assert.deepEqual(p1.memoria, { jogos: ["Quem sou eu? (personagens bíblicos)"] }, "6.16.38: os personagens só vão para a memória quando revelados (no app)");
   const ab = await montarPedidoQuadroFamilia(corpoFamilia({ quadro: "jogo", jogos: ["Abreviações bíblicas (ex.: Os 12 A de C)"] }), montados);
   const p2 = await ab.prep.montar({ descricao: "d", nome: "Siglas", comoJogar: "R.", rodadas: [{ pergunta: "Os 12 A de C", resposta: "Os 12 Apóstolos de Cristo", referencia: "Mateus 10:2" }, { pergunta: "O que significa? Os 12 A de C", resposta: "Os 12 Apóstolos de Cristo", referencia: "Mateus 10:2" }, { pergunta: "R de D", resposta: "Reino dos Céus", referencia: "Mateus 5:3" }], eventos: [] });
   // 6.13.22: + 4 siglas do banco fixo; das 3 da IA, a repetida e a que não confere saem
@@ -2303,11 +2303,10 @@ teste("6.16.36: Quem sou eu? com 5 dicas e sem os personagens dos últimos jogos
   const p = await qse.prep.montar({ descricao: "d", nome: "Quem sou eu?", comoJogar: "R.", rodadas: nomes.map((n, i) => ({ pergunta: `Dica 1: a ${i}. Dica 2: b ${i}. Dica 3: c ${i}. Dica 4: d ${i}. Dica 5: e ${i}.`, resposta: n, referencia: "Salmo 23:1" })), eventos: [] });
   assert.ok(!p.jogo.rodadas.some((x) => ["Josias", "Abigail"].includes(x.resposta)), "os repetidos saem");
   assert.equal(p.jogo.rodadas.length, 12);
-  assert.equal(p.memoria.jogo_personagens.length, 12);
-  // a soma das duas tentativas também guarda os personagens
+  assert.equal(p.memoria.jogo_personagens, undefined, "6.16.38: a geração não guarda os personagens");
   const outra = { parte: { jogo: { idTipo: "quem_sou_eu", rodadas: [r("Hulda"), r("Zaqueu")] } }, memoria: {}, contagens: {} };
   const curta = { parte: { jogo: { idTipo: "quem_sou_eu", rodadas: [r("Rute")] } }, memoria: { jogos: ["x"] }, contagens: {} };
-  assert.deepEqual(ger.somarTentativasDoJogo(curta, outra).memoria.jogo_personagens, ["Rute", "Hulda", "Zaqueu"]);
+  assert.equal(ger.somarTentativasDoJogo(curta, outra).memoria.jogo_personagens, undefined);
   // as instruções pedem 5 dicas; o aparelho guarda até 100 personagens
   assert.match(montados.sistemaFamiliaQuadro.jogo, /exatamente 4 dicas, no formato "Dica 1: … Dica 2: … Dica 3: … Dica 4: …"/);
   assert.match(montados.sistemaFamiliaQuadro.jogo, /Quem sou eu\? com exatamente 4 dicas da IA e sem o nome da resposta/);
@@ -2336,6 +2335,19 @@ teste("6.16.37: Quem sou eu? com a Dica 5 do servidor (sexo e letras do nome) e 
   // a lição vai na mesma carta, na última linha, com o seu ícone
   assert.match(appJs, /const linhas = rl\.historia\.concat\(rl\.licao \? \[\['🎯 Lição', rl\.licao\]\] : \[\]\);/);
   assert.ok(!appJs.includes("fam-resposta-licao"));
+});
+
+teste("6.16.38: Quem sou eu? guarda só os personagens revelados", () => {
+  const cache = [];
+  const m = evitarDoApp(cache);
+  assert.equal(m.familiaPersonagemRevelado("Abner"), true);
+  assert.equal(m.familiaPersonagemRevelado("abner"), false, "já guardado: não grava de novo (a tela pinta várias vezes)");
+  assert.equal(m.familiaPersonagemRevelado(""), false);
+  m.familiaPersonagemRevelado("Hulda");
+  assert.deepEqual(m.familiaEvitarLer().jogo_personagens, ["Hulda", "Abner"]);
+  // as duas telas da resposta (sessão e jogo sem compartilhar) chamam, só na rodada com a carta do personagem
+  assert.equal((appJs.match(/if \(rl\.licao \|\| rl\.historia\.length\) globalThis\.familiaPersonagemRevelado\?\.\(/g) || []).length, 2);
+  assert.ok(!servidorJs.includes("jogo_personagens: personagensDoJogo"), "a geração não guarda mais os personagens");
 });
 
 for (const [nome, fn] of testes) {

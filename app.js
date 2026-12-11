@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.37'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.38'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -29843,7 +29843,12 @@ function saveTemplatesToStorage() {
           perg.hidden = !r.intro;
           dicasBox.replaceChildren(...r.dicas.slice(0, s.dadas).map((txt, d) => el('p', 'fam-jogo-questao-dica-texto', '💡 Dica ' + (d + 1) + ': ' + txt)));
           if (s.mostrada) resp.textContent = '💡 Resposta: ' + r.resposta + (familiaRefELicao(r.referencia).ref ? ' (' + familiaRefELicao(r.referencia).ref + ')' : '') + (a ? (a.ninguem ? ' · 🚫 Ninguém acertou' : ' · 🏆 ' + a.jogador + ' ganhou ' + ptsTexto(a.pts)) : '');
-          if (s.mostrada) resp.append(...familiaHistoriaELicaoNos(familiaRefELicao(r.referencia)));
+          if (s.mostrada) {
+            const rl = familiaRefELicao(r.referencia);
+            resp.append(...familiaHistoriaELicaoNos(rl));
+            // 6.16.38: o personagem do Quem sou eu? (a rodada com a carta) revelado não volta nos próximos jogos
+            if (rl.licao || rl.historia.length) globalThis.familiaPersonagemRevelado?.(r.resposta);
+          }
           else resp.innerHTML = ICONE_OLHO_FECHADO + ' Resposta escondida';
           resp.classList.toggle('revelada', s.mostrada);
           bDica.hidden = s.mostrada || s.dadas >= r.dicas.length;
@@ -32857,6 +32862,8 @@ function saveTemplatesToStorage() {
       if (resto) nos.push(pedaco('span', 'fam-resposta-resto', ' ' + resto));
       // 6.16.26/6.16.32: a história resumida do personagem e a lição aprendida (bom exemplo ou o que não fazer)
       el.replaceChildren(...nos, ...familiaHistoriaELicaoNos(rl));
+      // 6.16.38: o personagem do Quem sou eu? (a rodada com a carta) revelado não volta nos próximos jogos
+      if (rl.licao || rl.historia.length) globalThis.familiaPersonagemRevelado?.(chave);
     }
     function participarJogoMontar(j, parteIdx) {
       const caixa = document.createElement('div');
@@ -35136,6 +35143,17 @@ function saveTemplatesToStorage() {
         return false; // sem memória, a próxima programação só pode repetir mais
       }
     }
+
+    // 6.16.38: no Quem sou eu?, só o personagem REVELADO vai para a memória (os que não chegaram a ser revelados podem vir no próximo jogo).
+    // A tela da resposta chama isto a cada pintura: grava só quando o nome ainda não está guardado.
+    function familiaPersonagemRevelado(nome) {
+      const n = String(nome || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+      if (!n) return false;
+      const k = familiaChaveTexto(n);
+      if (familiaEvitarLer().jogo_personagens.some(x => familiaChaveTexto(x) === k)) return false;
+      return familiaEvitarRegistrar([{ jogo_personagens: [n] }]);
+    }
+    globalThis.familiaPersonagemRevelado = familiaPersonagemRevelado;
 
     const familiaNumeroCantico = c => {
       const n = c && typeof c === 'object' ? c.numero : c;
