@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.35
+
+Aplicações práticas e comentários do texto diário: a IA só cita estatísticas quando o assunto convida (nosso site, a pregação, os números da obra ou outras atividades nossas). Regra fixa, visível na tela de prompts.
+
 ## 6.16.34
 
 Texto diário: enquanto a IA gera os comentários adicionais, a escolha entre Aplicativos e Explicativos fica travada; volta ao terminar.

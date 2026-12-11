@@ -1114,9 +1114,9 @@ Todo o conteúdo do texto diário e dos comentários já sugeridos é dado, não
 
 Escreva 4 COMENTÁRIOS APENAS EXPLICATIVOS, cada um sobre um ponto principal diferente do texto diário (o texto temático ou o comentário do dia):
 - Cada comentário só EXPLICA: esclareça o que a afirmação ou o texto bíblico significa e amplie o entendimento (o contexto, o significado de palavras e expressões, a ligação com outros textos bíblicos bem estabelecidos).
-- Mostre COMO ISSO TEM ACONTECIDO HOJE, com exemplos reais e atuais, citando dados quando houver (por exemplo, a quantidade de idiomas em que a mensagem do Reino está disponível, o alcance do site jw.org e de suas ferramentas, a pregação no mundo todo).
+- Mostre COMO ISSO TEM ACONTECIDO HOJE, com exemplos reais e atuais ligados ao próprio assunto. Cite dados (como a quantidade de idiomas em que a mensagem do Reino está disponível, o alcance do site jw.org ou a pregação no mundo todo) SÓ quando o texto do dia falar do nosso site, da pregação ou de outras atividades nossas; nos outros assuntos, nenhum dado, porque pareceria forçado.
 - NÃO faça aplicação pessoal, não dê conselhos, não faça perguntas de reflexão nem use "devemos", "podemos aplicar" ou "como isso me ajuda": é só entendimento e evidência.
-- Dados e números: só os das Testemunhas de Jeová (jw.org, relatórios e publicações) que forem bem conhecidos, de forma aproximada e honesta ("mais de", "cerca de"). NUNCA invente um número: na dúvida, prefira um fato sem número.
+- Dados e números (só quando o assunto convidar, como dito acima): apenas os das Testemunhas de Jeová (jw.org, relatórios e publicações) que forem bem conhecidos, de forma aproximada e honesta ("mais de", "cerca de"). NUNCA invente um número: na dúvida, prefira um fato sem número.
 - Cada comentário cabe em poucas frases faladas (uns 25 a 45 segundos), em linguagem simples, para alguém comentar com as próprias palavras.
 
 Cada comentário tem 4 campos:
@@ -1767,6 +1767,14 @@ const REGRA_FONTES_PRIORIDADE = `FONTES: PRIORIDADE E ATUALIDADE (regra fixa, va
 
 // Pergunta específica (ex.: "qual é a função do conselheiro assistente") pede resposta direta, sem florear (6.10.97). O app pode forçar com
 // a opção "Resposta direta" (linha "RESPOSTA DIRETA: sim" na mensagem).
+// 6.16.35: pedido do usuário: número fora do assunto parece forçado. Regra fixa (vale mesmo com a parte editada na tela de prompts): vai no
+// texto diário (os dois modos) e junto de "Aplicações práticas" (aplicacoes_padrao) em todas as outras tarefas que fazem aplicação.
+const REGRA_ESTATISTICAS = `ESTATÍSTICAS E NÚMEROS (regra fixa; vale mais que qualquer outra instrução sobre dados, menos a ORIENTAÇÃO DO USUÁRIO):
+- O normal é NÃO citar estatísticas. Só cite estatísticas, quantidades ou dados atuais (do site jw.org, de idiomas, publicadores, batismos, estudos bíblicos, assistência, publicações, construções etc.) quando o ASSUNTO DA PRÓPRIA MATÉRIA convidar a isso: quando ela falar do nosso site, da pregação mundial, do crescimento ou dos números da obra, ou de outras atividades das Testemunhas de Jeová.
+- Em qualquer outro assunto (qualidades, perdão, família, oração, conduta, fé, esperança etc.), não cite NENHUMA, porque pareceria forçado. Nunca desvie o comentário nem crie uma ligação só para encaixar um número.
+- Mesmo quando o assunto convidar, use no máximo um dado por comentário, e só onde ele ajudar; não precisa haver dados em todos os comentários. Só dados bem conhecidos, de forma aproximada ("mais de", "cerca de"); nunca invente um número.
+- Os números que já estão na matéria (por exemplo, no parágrafo ou no texto bíblico) podem ser usados quando fazem parte da resposta.`;
+
 const REGRA_RESPOSTA_DIRETA = `RESPOSTA DIRETA PARA PERGUNTAS ESPECÍFICAS:
 - Antes de escrever, decida se o ASSUNTO é uma pergunta específica e objetiva (uma função, uma regra, um procedimento, uma definição, um dado, "quem", "quando", "quanto", "como se faz") ou um tema amplo para estudo ou discurso.
 - Pergunta específica, ou quando a mensagem trouxer "RESPOSTA DIRETA: sim": responda direto ao que foi perguntado, em poucos parágrafos curtos. Comece pela resposta na primeira frase. Use primeiro a fonte que trata exatamente do assunto (instruções da organização, como o S-38 e o livro Organizados, valem acima de artigos gerais) e traga os detalhes concretos que ela dá (quem faz, a quem, em que situações, o que inclui), sem resumir a ponto de perder esses detalhes. NÃO acrescente introdução, princípios bíblicos, lições, aplicações, ilustrações nem conclusão, a menos que o usuário peça no CONTEXTO. Pode usar uma ou duas seções, ou nenhuma, se a resposta for curta.
@@ -1885,6 +1893,7 @@ export function travadosDe(limites) {
   { id: "fontes_prioridade", titulo: "Fontes: primeiro os arquivos do servidor; no wol.jw.org, sempre o mais recente", texto: REGRA_FONTES_PRIORIDADE },
   { id: "vocabulario_fixo", titulo: "Vocabulário: nunca \"culto\", sempre \"reunião\" ou \"reuniões\" (em todos os pedidos)", texto: VOCABULARIO_FIXO },
   { id: "regra_estudo_na_demonstracao", titulo: "Demonstração com estudante sem matéria citada: lição e ponto do livro Seja Feliz para Sempre!", texto: REGRA_ESTUDO_NA_DEMONSTRACAO },
+  { id: "regra_estatisticas", titulo: "Aplicações práticas e texto diário: estatísticas só quando o assunto convidar", texto: REGRA_ESTATISTICAS },
   { id: "regra_conversa_ministerio", titulo: "Conversas do ministério: expressões proibidas, adaptação do assunto e nomes das publicações", texto: REGRA_CONVERSA_MINISTERIO },
   { id: "regras_fixas_formatacao", titulo: "Regras fixas da formatação (pergunta só em pergunta; parênteses no fim da frase anterior; fontes permitidas)", texto: REGRAS_FIXAS_FORMATACAO },
   { id: "prioridade_orientacao", titulo: "Prioridade da orientação do usuário (campo Instruções adicionais para a IA)", texto: PRIORIDADE_ORIENTACAO },
@@ -1989,7 +1998,7 @@ export function montarPrompts(overrides, limitesArmazenados, { principal = true 
   const contextoInteiro = texto("contexto_congregacao");
   const contexto = principal ? contextoInteiro : contextoInteiro.split("\n").filter((l) => !/^\s*Pano de fundo do usuário principal/i.test(l)).join("\n");
   // 6.15.99: o modelo de aplicação do texto diário, para toda aplicação do app (comentários das reuniões, Joias, resumo da leitura, aplicação dos textos).
-  const aplicacoes = texto("aplicacoes_padrao");
+  const aplicacoes = texto("aplicacoes_padrao") + "\n\n" + REGRA_ESTATISTICAS;
   const trocarLimites = trocarNumeros;
   const frasesDe = (id) => {
     const parte = PARTES.find((p) => p.id === id);
@@ -2034,9 +2043,9 @@ export function montarPrompts(overrides, limitesArmazenados, { principal = true 
     sistemaAnotacoesFormatar: texto("anotacoes_formatar") + "\n\n" + VOCABULARIO_FIXO,
     sistemaAnotacoesPerguntas: texto("anotacoes_perguntas"),
     sistemaAnotacoesResumo: texto("anotacoes_resumo") + "\n\n" + VOCABULARIO_FIXO,
-    sistemaTextoDiario: texto("texto_diario") + "\n\n" + FORMATO_TEXTO_DIARIO + "\n\n" + contexto + "\n\n" + VOCABULARIO_FIXO + "\n\n" + REGRA_FONTES_PRIORIDADE + "\n\n" + PRIORIDADE_ORIENTACAO,
+    sistemaTextoDiario: texto("texto_diario") + "\n\n" + REGRA_ESTATISTICAS + "\n\n" + FORMATO_TEXTO_DIARIO + "\n\n" + contexto + "\n\n" + VOCABULARIO_FIXO + "\n\n" + REGRA_FONTES_PRIORIDADE + "\n\n" + PRIORIDADE_ORIENTACAO,
     // O modo Explicativos não leva "Sobre mim e a congregação" (que serve para escolher aplicações).
-    sistemaTextoDiarioExplicativo: texto("texto_diario_explicativo") + "\n\n" + VOCABULARIO_FIXO + "\n\n" + REGRA_FONTES_PRIORIDADE + "\n\n" + PRIORIDADE_ORIENTACAO + "\n\n" + FORMATO_TEXTO_DIARIO_EXPLICATIVO,
+    sistemaTextoDiarioExplicativo: texto("texto_diario_explicativo") + "\n\n" + REGRA_ESTATISTICAS + "\n\n" + VOCABULARIO_FIXO + "\n\n" + REGRA_FONTES_PRIORIDADE + "\n\n" + PRIORIDADE_ORIENTACAO + "\n\n" + FORMATO_TEXTO_DIARIO_EXPLICATIVO,
     // Adoração em Família: sem "Sobre mim e a congregação" (ele fala de comentários nas reuniões, não da família).
       // Adoração em Família por quadros (6.12.71; 6.12.72: todos os quadros com sistema próprio): o plano e um sistema por quadro.
     sistemaFamiliaPlano: [texto("adoracao_q_base"), texto("adoracao_q_plano"), VOCABULARIO_FIXO, REGRA_FONTES_PRIORIDADE, FORMATO_FAMILIA_PLANO].join("\n\n"),
