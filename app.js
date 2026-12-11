@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.35'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.36'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -35094,7 +35094,10 @@ function saveTemplatesToStorage() {
     // <evitar-familia> (o teste ferramentas/testar-adoracao-quadros.mjs executa este bloco à parte)
     const FAMILIA_EVITAR_TIPO = 'familia-evitar';
     const FAMILIA_EVITAR_MAX = 40;
-    const FAMILIA_EVITAR_CATEGORIAS = ['assuntos', 'personagens', 'principios', 'jesus', 'saiba', 'ministerio', 'criador', 'artigos', 'canticos', 'jogos', 'videos', 'leituras', 'relatos', 'jogo_versiculos', 'jogo_cartas'];
+    // 6.16.36: 'jogo_personagens' (os personagens do Quem sou eu?) guarda até 100 (uns 8 jogos), para não voltarem logo.
+    const FAMILIA_EVITAR_CATEGORIAS = ['assuntos', 'personagens', 'principios', 'jesus', 'saiba', 'ministerio', 'criador', 'artigos', 'canticos', 'jogos', 'videos', 'leituras', 'relatos', 'jogo_versiculos', 'jogo_cartas', 'jogo_personagens'];
+    const FAMILIA_EVITAR_MAX_DA = { jogo_personagens: 100 };
+    const familiaEvitarMax = cat => FAMILIA_EVITAR_MAX_DA[cat] || FAMILIA_EVITAR_MAX;
     const FAMILIA_USADOS_CHAVES = ['referencias', 'versiculos', 'personagens', 'videos', 'canticos'];
     const familiaChaveTexto = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
     const familiaSemRepetir = lista => {
@@ -35112,7 +35115,7 @@ function saveTemplatesToStorage() {
       const e = item && item.evitar && typeof item.evitar === 'object' ? item.evitar : {};
       const saida = {};
       for (const cat of FAMILIA_EVITAR_CATEGORIAS) {
-        saida[cat] = (Array.isArray(e[cat]) ? e[cat] : []).filter(x => typeof x === 'string' || typeof x === 'number').map(String).slice(0, FAMILIA_EVITAR_MAX);
+        saida[cat] = (Array.isArray(e[cat]) ? e[cat] : []).filter(x => typeof x === 'string' || typeof x === 'number').map(String).slice(0, familiaEvitarMax(cat));
       }
       return saida;
     }
@@ -35129,7 +35132,7 @@ function saveTemplatesToStorage() {
             .map(x => String(x).replace(/\s+/g, ' ').trim().slice(0, 120))
             .filter(Boolean);
           if (!novos.length) continue;
-          atual[cat] = familiaSemRepetir([...novos, ...atual[cat]]).slice(0, FAMILIA_EVITAR_MAX);
+          atual[cat] = familiaSemRepetir([...novos, ...atual[cat]]).slice(0, familiaEvitarMax(cat));
           mudou = true;
         }
       }

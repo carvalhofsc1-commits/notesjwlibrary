@@ -226,7 +226,9 @@ export const MAX_CARACTERES_EVITAR = 120;
 // 6.12.73: "leituras" (o trecho de livro lido na Abertura, pela chave "trecho:…") e "relatos" (as referências dos relatos bíblicos da Abertura;
 // 6.12.75: também as passagens do Personagem do dia e das Lições da vida de Jesus; 6.12.76: também os versículos do Princípio bíblico).
 // 6.12.76: "jogo_versiculos" (os versículos usados no Complete o versículo e no Quem disse isso?, para a próxima noite não repetir).
-export const CATEGORIAS_EVITAR = Object.freeze(["assuntos", "personagens", "principios", "jesus", "saiba", "ministerio", "criador", "artigos", "canticos", "jogos", "videos", "leituras", "relatos", "jogo_versiculos", "jogo_cartas"]);
+// 6.16.36: "jogo_personagens" (os personagens do Quem sou eu?), guardados em maior número (uns 8 jogos), para não voltarem logo.
+export const CATEGORIAS_EVITAR = Object.freeze(["assuntos", "personagens", "principios", "jesus", "saiba", "ministerio", "criador", "artigos", "canticos", "jogos", "videos", "leituras", "relatos", "jogo_versiculos", "jogo_cartas", "jogo_personagens"]);
+export const MAX_EVITAR_DA_CATEGORIA = Object.freeze({ jogo_personagens: 100 });
 
 const listaCurta = (valor, max, maxChars = MAX_CARACTERES_EVITAR) => {
   const vistos = new Set();
@@ -243,7 +245,7 @@ const listaCurta = (valor, max, maxChars = MAX_CARACTERES_EVITAR) => {
 export function normalizarEvitar(valor) {
   const v = valor && typeof valor === "object" && !Array.isArray(valor) ? valor : {};
   const saida = {};
-  for (const cat of CATEGORIAS_EVITAR) saida[cat] = listaCurta(v[cat], MAX_EVITAR_POR_CATEGORIA);
+  for (const cat of CATEGORIAS_EVITAR) saida[cat] = listaCurta(v[cat], MAX_EVITAR_DA_CATEGORIA[cat] || MAX_EVITAR_POR_CATEGORIA);
   return saida;
 }
 
@@ -883,6 +885,7 @@ export function somarTentativasDoJogo(escolhida, outra) {
   const memoria = { ...escolhida.memoria };
   if (a.idTipo === "complete_versiculo" || a.idTipo === "quem_disse") memoria.jogo_versiculos = rodadas.map((r) => r.referencia).filter(Boolean);
   if (a.idTipo === "abreviacoes") memoria.jogo_cartas = rodadas.map((r) => r.resposta);
+  if (a.idTipo === "quem_sou_eu") memoria.jogo_personagens = rodadas.map((r) => r.resposta);
   // Verdadeiro ou falso: pelo menos 3 de cada continuam valendo para o jogo somado.
   const verdadeiras = a.idTipo === "verdadeiro_falso" ? rodadas.filter((r) => /^Verdadeiro\b/.test(r.resposta)).length : 0;
   const desequilibrio = a.idTipo === "verdadeiro_falso" && (verdadeiras < 3 || n - verdadeiras < 3) ? `vieram ${verdadeiras} verdadeiras e ${n - verdadeiras} falsas` : "";
@@ -1101,11 +1104,12 @@ export function nomesDaResposta(resposta) {
 }
 const temPalavra = (texto, palavra) => ` ${normalizarTexto(texto)} `.includes(` ${palavra} `);
 
-// Quem sou eu?: exatamente 3 dicas ("Dica 1: … Dica 2: … Dica 3: …") e nenhum nome da resposta na pergunta.
+// Quem sou eu?: exatamente 5 dicas ("Dica 1: … Dica 5: …"; eram 3 até a 6.16.35) e nenhum nome da resposta na pergunta.
+export const DICAS_DO_QUEM_SOU_EU = 5;
 export function quemSouEuValida(rodada) {
   const r = rodada && typeof rodada === "object" ? rodada : {};
   const dicas = (String(r.pergunta || "").match(/Dica\s*\d+\s*:/gi) || []).length;
-  if (dicas !== 3) return false;
+  if (dicas !== DICAS_DO_QUEM_SOU_EU) return false;
   const nomes = nomesDaResposta(r.resposta);
   return nomes.length > 0 && !nomes.some((n) => temPalavra(r.pergunta, n));
 }
@@ -1363,4 +1367,17 @@ export function textoDasRejeitadas(rejeitadas) {
     .slice(0, 4)
     .map((x) => `"${curto(x.rodada && x.rodada.pergunta, 110)}" (${curto(x.motivo, 140) || "contraria o texto"})`)
     .join("; ")}`;
+}
+
+// 6.16.36: Quem sou eu?: a chave do personagem ("Rei Josias" e "Josias" dão a mesma) e as rodadas sem os personagens dos últimos jogos
+// (memória "jogo_personagens"). Os repetidos só voltam se faltarem rodadas novas para o mínimo do jogo, e então os mais antigos primeiro.
+export const chaveDoPersonagem = (resposta) => nomesDaResposta(resposta).join(" ") || normalizarTexto(resposta);
+export function semPersonagensRecentes(rodadas, recentes, min) {
+  const lista = Array.isArray(rodadas) ? rodadas : [];
+  const ordem = new Map((Array.isArray(recentes) ? recentes : []).map((n, i) => [chaveDoPersonagem(n), i]));
+  const novas = lista.filter((r) => !ordem.has(chaveDoPersonagem(r.resposta)));
+  if (novas.length >= min) return novas;
+  const repetidas = lista.filter((r) => ordem.has(chaveDoPersonagem(r.resposta))).sort((a, b) => ordem.get(chaveDoPersonagem(b.resposta)) - ordem.get(chaveDoPersonagem(a.resposta)));
+  const voltam = new Set(repetidas.slice(0, min - novas.length));
+  return lista.filter((r) => !ordem.has(chaveDoPersonagem(r.resposta)) || voltam.has(r));
 }

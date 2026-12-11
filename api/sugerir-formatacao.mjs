@@ -86,6 +86,7 @@ import {
   palavrasDoTema,
   pontuarPorTema,
   quemSouEuValida,
+  semPersonagensRecentes,
   referenciaComLicao,
   semLicaoNaReferencia,
   quemFalaConfere,
@@ -3819,6 +3820,7 @@ const PREPARAR_QUADRO_FAMILIA = {
             : `QUANTIDADE: neste jogo o servidor usa só as cartas prontas: mande "rodadas" vazio (só "nome", "comoJogar" e "descricao").\n`
           : `QUANTIDADE: mande ${pedir} rodadas (no mínimo ${minDaIa}; ficam até ${limite.max - siglasDoBanco.length}).\n` +
             (montadoPeloServidor ? listaEvitar("versículos dos jogos", ctx.evitar.jogo_versiculos) : "") +
+            (idTipo === "quem_sou_eu" ? listaEvitar("personagens dos últimos jogos Quem sou eu?", ctx.evitar.jogo_personagens) : "") +
             (abrev ? listaEvitar("siglas dos jogos", ctx.evitar.jogo_cartas) + (siglasDoBanco.length ? `JÁ NESTE JOGO (siglas que o servidor põe; não repita): ${siglasDoBanco.map((s) => `${s[0]} = ${s[1]}`).join("; ")}\n` : "") : ""));
     return {
       sistema: "jogo",
@@ -3835,6 +3837,7 @@ const PREPARAR_QUADRO_FAMILIA = {
         let trocarTipo = "";
         let versiculosDoJogo = [];
         let cartasDoJogo = [];
+        let personagensDoJogo = [];
         if (perfil) {
           // 6.13.22: cada rodada da IA é uma carta [C#]: as dicas tiradas do verbete (8 a 12, sem a resposta); a resposta e a referência são as do
           // candidato (postas pelo servidor). Com uma carta pronta (um ano, de preferência) na frente, as cartas da IA e as prontas
@@ -3963,8 +3966,8 @@ const PREPARAR_QUADRO_FAMILIA = {
               conferidas.push({ pergunta, resposta, referencia: v.referencia });
             } else {
               // 6.12.77: a referência com o nome do livro como na Bíblia do app ("Filemon" -> "Filêmon", "Salmo" -> "Salmos").
-              // 6.16.26: o limite de 400 caracteres cortava a 3ª dica do Quem sou eu? no meio (3 dicas longas passam disso).
-              const r = { pergunta: limparTextoGerado(b.pergunta, idTipo === "abreviacoes" ? 700 : idTipo === "quem_sou_eu" ? 1000 : 400), resposta, referencia: referenciaPadrao(linhaFamilia(b.referencia, 120)) };
+              // 6.16.26: o limite de 400 caracteres cortava a 3ª dica do Quem sou eu? no meio (3 dicas longas passam disso); 6.16.36: 5 dicas, 1600.
+              const r = { pergunta: limparTextoGerado(b.pergunta, idTipo === "abreviacoes" ? 700 : idTipo === "quem_sou_eu" ? 1600 : 400), resposta, referencia: referenciaPadrao(linhaFamilia(b.referencia, 120)) };
               if (idTipo === "quem_sou_eu") {
                 r.licao = limparTextoGerado(b.licao, 300);
                 // 6.16.32: a história resumida do personagem (a época sem as datas que não estão no Apêndice B).
@@ -4030,7 +4033,9 @@ const PREPARAR_QUADRO_FAMILIA = {
             }
           }
           // 6.16.26: Quem sou eu?: a lição (e, desde a 6.16.32, a história) do personagem vai junto da referência (depois da conferência, que lê só a referência) e só aparece na revelação.
+          // 6.16.36: sem os personagens dos últimos jogos (só voltam se faltarem rodadas novas para o mínimo).
           if (idTipo === "quem_sou_eu") {
+            conferidas = semPersonagensRecentes(conferidas, ctx.evitar.jogo_personagens, limite.min);
             conferidas = conferidas.map(({ licao, historia, ...r }) => ({ ...r, referencia: referenciaComLicao(r.referencia, licao, historia) }));
           }
           contagensDaConferencia = { conferenciaNaBiblia: conferidasNaBiblia, rejeitadasNaBiblia: rejeitadasNaBiblia.length };
@@ -4050,7 +4055,7 @@ const PREPARAR_QUADRO_FAMILIA = {
           // 6.12.73/6.12.76: com menos rodadas válidas que o mínimo do tipo, o servidor pede de novo uma vez, dizendo o que faltou.
           const validas = jogo ? jogo.rodadas.length : 0;
           const exigencia = {
-            quem_sou_eu: "cada rodada com exatamente 3 dicas (Dica 1: … Dica 2: … Dica 3: …) e sem o nome da resposta nas dicas",
+            quem_sou_eu: "cada rodada com exatamente 5 dicas (Dica 1: … Dica 2: … Dica 3: … Dica 4: … Dica 5: …), sem o nome da resposta nas dicas e com personagens diferentes dos já usados",
             verdadeiro_falso: 'a resposta começando com "Verdadeiro." ou "Falso.", com pelo menos 3 de cada',
             quem_disse: "a referência de um versículo com a fala entre aspas, sem o nome de quem disse na fala, com o NOME de quem fala escrito no texto da referência antes da fala (e antes do nome do ouvinte), a resposta começando por quem fala, e versículos diferentes dos já usados",
             complete_versiculo: "a referência de 1 versículo e, na resposta, uma palavra exata dele (pelo menos 4 letras, uma vez só no versículo; nunca Jeová, Deus, número nem o nome do livro), e versículos diferentes dos já usados",
@@ -4058,6 +4063,7 @@ const PREPARAR_QUADRO_FAMILIA = {
           }[idTipo];
           const faltas = [];
           if (abrev && jogo) cartasDoJogo = jogo.rodadas.map((r) => r.resposta);
+          if (idTipo === "quem_sou_eu" && jogo) personagensDoJogo = jogo.rodadas.map((r) => r.resposta);
           if (validas < limite.min) faltas.push(`vieram ${validas} rodadas válidas${abrev && siglasDoBanco.length ? ` (com ${siglasDoBanco.length} siglas do servidor)` : ""}; mande ${pedir} rodadas (no mínimo ${minDaIa}), ${ctx.nivel === "facil" ? "no nível FÁCIL escolhido" : ctx.nivel === "dificil" ? "no nível DIFÍCIL escolhido" : "em nível de adulto batizado"}${exigencia ? `, ${exigencia}` : ""}${semData ? ", e sem datas fora do Apêndice B" : ""}${rejeitadasNaBiblia.length ? `; ${textoDasRejeitadas(rejeitadasNaBiblia)}` : ""}${recusadas.length ? `; ${textoDasRecusadasDoJogo(recusadas)}` : ""}`);
           if (idTipo === "verdadeiro_falso" && validas) {
             const verdadeiras = jogo.rodadas.filter((r) => /^Verdadeiro\b/.test(r.resposta)).length;
@@ -4071,7 +4077,7 @@ const PREPARAR_QUADRO_FAMILIA = {
           descricao: descricaoFamilia(o.descricao),
           jogo,
           perguntas: [],
-          memoria: { jogos: [tipo], ...(versiculosDoJogo.length ? { jogo_versiculos: versiculosDoJogo } : {}), ...(cartasDoJogo.length ? { jogo_cartas: cartasDoJogo } : {}) },
+          memoria: { jogos: [tipo], ...(versiculosDoJogo.length ? { jogo_versiculos: versiculosDoJogo } : {}), ...(cartasDoJogo.length ? { jogo_cartas: cartasDoJogo } : {}), ...(personagensDoJogo.length ? { jogo_personagens: personagensDoJogo } : {}) },
           falta,
           trocarTipo,
           contagens: { tiradas, rodadas: jogo ? (ordem ? jogo.tabelas.length : jogo.rodadas.length) : 0, idTipo, ...contagensDaConferencia, ...(perfil ? { cartasDaIa: jogo.rodadas.filter((r) => candidatos.some((c) => c.resposta === r.resposta)).length } : {}) },

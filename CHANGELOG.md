@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.36
+
+Quem sou eu?: cada personagem agora tem 5 dicas (eram 3), da mais difícil para a mais fácil. O aparelho guarda os personagens dos últimos jogos (até 100, uns 8 jogos) e a IA não os repete; só voltam se faltarem personagens novos.
+
 ## 6.16.35
 
 Aplicações práticas e comentários do texto diário: a IA só cita estatísticas quando o assunto convida (nosso site, a pregação, os números da obra ou outras atividades nossas). Regra fixa, visível na tela de prompts.

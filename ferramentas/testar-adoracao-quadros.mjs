@@ -505,7 +505,7 @@ teste("Apêndice B: acontecimentos (4 formatos), valor das datas, datas permitid
 
 teste("memória evitar: categorias conhecidas, até 40 por categoria e 120 caracteres, sem repetir", () => {
   assert.equal(ger.MAX_EVITAR_POR_CATEGORIA, 40);
-  assert.deepEqual([...ger.CATEGORIAS_EVITAR], ["assuntos", "personagens", "principios", "jesus", "saiba", "ministerio", "criador", "artigos", "canticos", "jogos", "videos", "leituras", "relatos", "jogo_versiculos", "jogo_cartas"]);
+  assert.deepEqual([...ger.CATEGORIAS_EVITAR], ["assuntos", "personagens", "principios", "jesus", "saiba", "ministerio", "criador", "artigos", "canticos", "jogos", "videos", "leituras", "relatos", "jogo_versiculos", "jogo_cartas", "jogo_personagens"]);
   const muitos = Array.from({ length: 60 }, (_, i) => "Personagem " + i);
   const e = ger.normalizarEvitar({ personagens: [...muitos, "personagem 0"], assuntos: ["x".repeat(300)], intruso: ["a"], canticos: [12, "12", { n: 1 }] });
   assert.equal(e.personagens.length, 40);
@@ -1102,8 +1102,10 @@ teste("6.12.76: conferências dos jogos (fala entre aspas, lacuna, sigla, Verdad
   assert.equal(ger.respostaVF("Talvez"), null);
   assert.equal(ger.respostaVF("Verdadeiramente"), null);
   // Quem sou eu? e Quem disse isso?
-  assert.equal(ger.quemSouEuValida({ pergunta: "Dica 1: a. Dica 2: b. Dica 3: c.", resposta: "Rei Josias" }), true);
-  assert.equal(ger.quemSouEuValida({ pergunta: "Dica 1: a. Dica 2: Josias reinou. Dica 3: c.", resposta: "Rei Josias" }), false, "nome na dica");
+  // 6.16.36: 5 dicas (eram 3)
+  assert.equal(ger.quemSouEuValida({ pergunta: "Dica 1: a. Dica 2: b. Dica 3: c. Dica 4: d. Dica 5: e.", resposta: "Rei Josias" }), true);
+  assert.equal(ger.quemSouEuValida({ pergunta: "Dica 1: a. Dica 2: b. Dica 3: c.", resposta: "Rei Josias" }), false, "3 dicas não vale mais");
+  assert.equal(ger.quemSouEuValida({ pergunta: "Dica 1: a. Dica 2: Josias reinou. Dica 3: c. Dica 4: d. Dica 5: e.", resposta: "Rei Josias" }), false, "nome na dica");
   assert.equal(ger.quemSouEuValida({ pergunta: "Dica 1: a. Dica 2: b.", resposta: "Josias" }), false, "2 dicas");
   assert.deepEqual(ger.nomesDaResposta("Abigail, esposa de Nabal"), ["abigail", "nabal"]);
   assert.deepEqual(ger.nomesDaResposta("Os irmãos de Jó"), ["jo"], "nome de 2 letras conta; \"Os\" não");
@@ -1142,18 +1144,18 @@ teste("6.12.76: prompts (Jesus traz um episódio; Jogo com QUANTIDADE e o servid
 teste("6.12.76: Quem sou eu? e Abreviações conferidos pelo servidor; Princípio guarda os versículos em relatos", async () => {
   const qse = await montarPedidoQuadroFamilia(corpoFamilia({ quadro: "jogo", jogos: ["Quem sou eu? (personagens bíblicos)"] }), montados);
   const nomes = ["Josias", "Abigail", "Mefibosete", "Gideão", "Débora", "Barnabé"];
-  const boas = nomes.map((n, i) => ({ pergunta: `Dica 1: fato ${i}. Dica 2: outro ${i}. Dica 3: mais ${i}.`, resposta: n, referencia: "Juízes 4:4" }));
+  const boas = nomes.map((n, i) => ({ pergunta: `Dica 1: fato ${i}. Dica 2: outro ${i}. Dica 3: mais ${i}. Dica 4: quarta ${i}. Dica 5: quinta ${i}.`, resposta: n, referencia: "Juízes 4:4" }));
   const ruins = [
-    { pergunta: "Dica 1: Josias reinou. Dica 2: b. Dica 3: c.", resposta: "Rei Josias" },
+    { pergunta: "Dica 1: Josias reinou. Dica 2: b. Dica 3: c. Dica 4: d. Dica 5: e.", resposta: "Rei Josias" },
     { pergunta: "Dica 1: a. Dica 2: b.", resposta: "Ester" },
-    { pergunta: "Dica 1: x. Dica 2: y. Dica 3: z.", resposta: "Gideão" },
+    { pergunta: "Dica 1: x. Dica 2: y. Dica 3: z. Dica 4: w. Dica 5: v.", resposta: "Gideão" },
   ];
   const p1 = await qse.prep.montar({ descricao: "d", nome: "Quem sou eu?", comoJogar: "R.", rodadas: [...boas, ...ruins], eventos: [] });
   assert.equal(p1.contagens.rodadas, 6);
   assert.match(p1.falta, /^vieram 6 rodadas válidas; mande 15 rodadas \(no mínimo 10\)/, "6.14.52: o Quem sou eu? pede no mínimo 10");
   assert.equal(p1.contagens.tiradas, 3);
   assert.equal(p1.jogo.idTipo, "quem_sou_eu");
-  assert.deepEqual(p1.memoria, { jogos: ["Quem sou eu? (personagens bíblicos)"] });
+  assert.deepEqual(p1.memoria, { jogos: ["Quem sou eu? (personagens bíblicos)"], jogo_personagens: nomes }, "6.16.36: os personagens vão para a memória");
   const ab = await montarPedidoQuadroFamilia(corpoFamilia({ quadro: "jogo", jogos: ["Abreviações bíblicas (ex.: Os 12 A de C)"] }), montados);
   const p2 = await ab.prep.montar({ descricao: "d", nome: "Siglas", comoJogar: "R.", rodadas: [{ pergunta: "Os 12 A de C", resposta: "Os 12 Apóstolos de Cristo", referencia: "Mateus 10:2" }, { pergunta: "O que significa? Os 12 A de C", resposta: "Os 12 Apóstolos de Cristo", referencia: "Mateus 10:2" }, { pergunta: "R de D", resposta: "Reino dos Céus", referencia: "Mateus 5:3" }], eventos: [] });
   // 6.13.22: + 4 siglas do banco fixo; das 3 da IA, a repetida e a que não confere saem
@@ -1335,7 +1337,7 @@ teste("6.12.77: semAspasSoltas, quemFalaConfere (com Gênesis 4:9) e referenciaP
   // Quem sou eu? sem a Bíblia: a referência com outra grafia já sai padronizada.
   const qse = await montarPedidoQuadroFamilia(corpoFamilia({ quadro: "jogo", jogos: ["Quem sou eu? (personagens bíblicos)"] }), montados);
   const nomes = ["Josias", "Abigail", "Mefibosete", "Gideão", "Débora", "Onésimo"];
-  const p = await qse.prep.montar({ descricao: "d", nome: "Quem sou eu?", comoJogar: "R.", rodadas: nomes.map((n, i) => ({ pergunta: `Dica 1: a ${i}. Dica 2: b ${i}. Dica 3: c ${i}.`, resposta: n, referencia: n === "Onésimo" ? "Filemon 10-12" : "Salmo 23:1" })), eventos: [] });
+  const p = await qse.prep.montar({ descricao: "d", nome: "Quem sou eu?", comoJogar: "R.", rodadas: nomes.map((n, i) => ({ pergunta: `Dica 1: a ${i}. Dica 2: b ${i}. Dica 3: c ${i}. Dica 4: d ${i}. Dica 5: e ${i}.`, resposta: n, referencia: n === "Onésimo" ? "Filemon 10-12" : "Salmo 23:1" })), eventos: [] });
   assert.equal(p.jogo.rodadas.find((r) => r.resposta === "Onésimo").referencia, "Filêmon 10-12");
   assert.equal(p.jogo.rodadas[0].referencia, "Salmos 23:1");
 });
@@ -1555,7 +1557,7 @@ teste("6.12.78: Verdadeiro ou falso e Quem sou eu? com a conferência simulada (
   // Quem sou eu?: a rodada que o texto contradiz (dica com os papéis trocados) sai.
   const qse = await montarPedidoQuadroFamilia(corpoFamilia({ quadro: "jogo", jogos: ["Quem sou eu? (personagens bíblicos)"] }), montados);
   const nomes = ["Josias", "Abigail", "Mefibosete", "Gideão", "Débora", "Onésimo", "Rute", "Jonas"];
-  const rodadasQse = nomes.map((n, i) => ({ pergunta: `Dica 1: a ${i}. Dica 2: b ${i}. Dica 3: c ${i}.`, resposta: n, referencia: "Salmo 23:1" }));
+  const rodadasQse = nomes.map((n, i) => ({ pergunta: `Dica 1: a ${i}. Dica 2: b ${i}. Dica 3: c ${i}. Dica 4: d ${i}. Dica 5: e ${i}.`, resposta: n, referencia: "Salmo 23:1" }));
   qse.ctx.conferirJogo = async (idTipo, rodadas) => {
     chamadas.push({ idTipo, n: rodadas.length });
     return rodadas.map((r, i) => ({ n: i + 1, veredito: r.resposta === "Mefibosete" ? "contradiz" : "confere", motivo: "papéis trocados" }));
@@ -2282,6 +2284,35 @@ teste("6.14.39: o nível de dificuldade entra no pedido do jogo (Médio não jun
   }
   // a frase aparece na tela de prompts
   assert.ok(prompts.CATEGORIAS.find((c) => c.id === "adoracao_familia").partes.includes("frases_jogos"));
+});
+
+teste("6.16.36: Quem sou eu? com 5 dicas e sem os personagens dos últimos jogos", async () => {
+  // a função pura: os repetidos saem quando há rodadas novas suficientes; senão voltam os mais antigos primeiro
+  const r = (n) => ({ pergunta: "p", resposta: n });
+  const lista = ["Josias", "Rei Ezequias", "Abigail", "Gideão", "Débora"].map(r);
+  assert.deepEqual(ger.semPersonagensRecentes(lista, ["Ezequias", "Gideão"], 3).map((x) => x.resposta), ["Josias", "Abigail", "Débora"], "\"Rei Ezequias\" = \"Ezequias\"");
+  assert.deepEqual(ger.semPersonagensRecentes(lista, ["Ezequias", "Gideão"], 4).map((x) => x.resposta), ["Josias", "Abigail", "Gideão", "Débora"], "volta o mais antigo (Gideão)");
+  assert.deepEqual(ger.semPersonagensRecentes(lista, [], 10).length, 5);
+  assert.equal(ger.normalizarEvitar({ jogo_personagens: Array.from({ length: 150 }, (_, i) => "Nome " + i) }).jogo_personagens.length, 100, "guarda até 100");
+  assert.equal(ger.normalizarEvitar({ jogo_cartas: Array.from({ length: 150 }, (_, i) => "Nome " + i) }).jogo_cartas.length, 40);
+  // o pedido cita os personagens a evitar; a montagem tira os repetidos
+  const evitar = { jogo_personagens: ["Rei Josias", "Abigail"] };
+  const qse = await montarPedidoQuadroFamilia(corpoFamilia({ quadro: "jogo", jogos: ["Quem sou eu? (personagens bíblicos)"], evitar }), montados);
+  assert.match(qse.mensagem, /EVITAR \(personagens dos últimos jogos Quem sou eu\? usados nas últimas semanas — escolha outros\): Rei Josias; Abigail/);
+  const nomes = ["Josias", "Abigail", "Mefibosete", "Gideão", "Débora", "Barnabé", "Onésimo", "Rute", "Jonas", "Tíquico", "Epafras", "Lídia", "Hulda", "Baruque"];
+  const p = await qse.prep.montar({ descricao: "d", nome: "Quem sou eu?", comoJogar: "R.", rodadas: nomes.map((n, i) => ({ pergunta: `Dica 1: a ${i}. Dica 2: b ${i}. Dica 3: c ${i}. Dica 4: d ${i}. Dica 5: e ${i}.`, resposta: n, referencia: "Salmo 23:1" })), eventos: [] });
+  assert.ok(!p.jogo.rodadas.some((x) => ["Josias", "Abigail"].includes(x.resposta)), "os repetidos saem");
+  assert.equal(p.jogo.rodadas.length, 12);
+  assert.equal(p.memoria.jogo_personagens.length, 12);
+  // a soma das duas tentativas também guarda os personagens
+  const outra = { parte: { jogo: { idTipo: "quem_sou_eu", rodadas: [r("Hulda"), r("Zaqueu")] } }, memoria: {}, contagens: {} };
+  const curta = { parte: { jogo: { idTipo: "quem_sou_eu", rodadas: [r("Rute")] } }, memoria: { jogos: ["x"] }, contagens: {} };
+  assert.deepEqual(ger.somarTentativasDoJogo(curta, outra).memoria.jogo_personagens, ["Rute", "Hulda", "Zaqueu"]);
+  // as instruções pedem 5 dicas; o aparelho guarda até 100 personagens
+  assert.match(montados.sistemaFamiliaQuadro.jogo, /exatamente 5 dicas, no formato "Dica 1: … Dica 2: … Dica 3: … Dica 4: … Dica 5: …"/);
+  assert.match(montados.sistemaFamiliaQuadro.jogo, /Quem sou eu\? com exatamente 5 dicas e sem o nome da resposta/);
+  assert.match(appJs, /'jogo_cartas', 'jogo_personagens'\]/);
+  assert.match(appJs, /const FAMILIA_EVITAR_MAX_DA = \{ jogo_personagens: 100 \}/);
 });
 
 for (const [nome, fn] of testes) {
