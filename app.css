@@ -18927,6 +18927,8 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 #recibosSection#recibosSection, #pixCredito#pixCredito, #aiRestaurarPadraoBtn#aiRestaurarPadraoBtn { margin-top: 10px; }
 #templateExtraBox + .modelo-acoes, #customSymbolsText + .button-row, .modelo-marcador.modelo-marcador, .leitura-acoes.leitura-acoes { margin-top: 10px; }
 /* Aplicativos e Explicativos: cada rótulo numa linha só. */
+/* 6.16.34: a escolha travada enquanto a IA gera */
+.ia-extra-opcoes-linha .ai-check:has(input:disabled) { opacity: .5; cursor: not-allowed; }
 .ai-sources.ia-extra-opcoes-linha.ia-extra-opcoes-linha { gap: 10px; }
 .ai-sources.ia-extra-opcoes-linha.ia-extra-opcoes-linha .ai-check { gap: 4px; padding: 5px 4px; font-size: clamp(.78rem, 3.6vw, .9rem); white-space: nowrap; }
 /* 6.16.28: botões na largura toda. */

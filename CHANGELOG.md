@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.34
+
+Texto diário: enquanto a IA gera os comentários adicionais, a escolha entre Aplicativos e Explicativos fica travada; volta ao terminar.
+
 ## 6.16.33
 
 Jogo Quem sou eu?: a história do personagem mostra também de quais outros personagens bíblicos ele foi contemporâneo (nos jogos gerados a partir desta versão).
