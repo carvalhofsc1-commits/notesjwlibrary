@@ -2,6 +2,15 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.29
+
+Terceira parte da revisão geral: limpeza.
+
+- **Sinal fraco:** se a internet demorar mais de 6 segundos para responder, o app abre pela cópia guardada no aparelho, em vez de ficar esperando. Se a conexão cair durante uma atualização, a versão anterior continua funcionando inteira.
+- **Confirmações:** apagar uma transcrição e limpar os caracteres usam a janela do próprio app (a do navegador às vezes não aparecia).
+- **Cores:** o verde que sobrava em Congresso e em Dirigir passou a azul.
+- **Código:** retirados 199 comandos de estilo repetidos (nenhuma tela mudou de aparência) e o antigo cronômetro da adoração, que não aparecia mais.
+
 ## 6.16.28
 
 Segunda parte da revisão geral: alinhamento.

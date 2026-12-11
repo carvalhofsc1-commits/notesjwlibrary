@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.28'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.29'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -11401,8 +11401,8 @@ function saveTemplatesToStorage() {
       symbolsStatus.textContent = added ? added + ' caractere(s) adicionado(s) em ' + categoryName + '.' : 'Esses caracteres já estavam na lista.';
     }
 
-    function clearCustomSymbols() {
-      const ok = confirm('Limpar todos os caracteres personalizados salvos neste navegador?');
+    async function clearCustomSymbols() {
+      const ok = await askConfirm('Limpar todos os caracteres personalizados salvos neste navegador?', '🗑️ Limpar caracteres', { ok: 'Limpar', cancel: 'Cancelar' });
       if (!ok) return;
       customSymbolCategories = {};
       saveCustomSymbols();
@@ -31297,8 +31297,8 @@ function saveTemplatesToStorage() {
       sessao: document.getElementById('participarSessao'),
       status: document.getElementById('participarStatus')
     };
-    const participarVazio = () => ({ cod: '', chave: '', programa: null, dirigente: false, participanteId: '', nome: '', versao: '', estado: null, participantes: [], extras: null, offset: 0, secoes: [], dir: null, semConexao: false, jogos: new Map(), cron: null, presentes: [], nomesVistos: [], painel: null, ultimaPresenca: 0, programaN: null, telaSecao: null, rolagemLista: 0 });
-    const participar = Object.assign(participarVazio(), { timer: 0, cronTimer: 0, consultando: false, fila: Promise.resolve(), voltarPara: 'inicio', nomeCod: '' });
+    const participarVazio = () => ({ cod: '', chave: '', programa: null, dirigente: false, participanteId: '', nome: '', versao: '', estado: null, participantes: [], extras: null, offset: 0, secoes: [], dir: null, semConexao: false, jogos: new Map(), presentes: [], nomesVistos: [], painel: null, ultimaPresenca: 0, programaN: null, telaSecao: null, rolagemLista: 0 });
+    const participar = Object.assign(participarVazio(), { timer: 0, consultando: false, fila: Promise.resolve(), voltarPara: 'inicio', nomeCod: '' });
 
     const participarCodigoLimpo = v => String(v || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
     const participarCodigoValido = c => /^[2-9A-HJKMNP-Z]{6}$/.test(c);
@@ -31322,8 +31322,6 @@ function saveTemplatesToStorage() {
     function participarLimpar() {
       participarParar();
       try { participarAudioParar(); document.querySelectorAll('#participarSessao video').forEach(v => v.pause()); } catch (e) { /* ainda iniciando */ }
-      clearInterval(participar.cronTimer);
-      participar.cronTimer = 0;
       participarTelaGrande(false);
       Object.assign(participar, participarVazio());
       participarEls.sessao.textContent = '';
@@ -31989,18 +31987,13 @@ function saveTemplatesToStorage() {
       const meta = document.createElement('p');
       meta.className = 'fam-opcao-meta';
       meta.textContent = 'Código ' + participar.cod + ' · ' + (participar.dirigente ? '👑 ' + (participar.programa && participar.programa.solo ? 'Partida sozinho' : participar.nome ? participar.nome + ', ' + participarPapel() + '' : (participarEhJogo() ? 'Você administra este jogo' : 'Você preside esta adoração')) : 'Você entrou como ' + participar.nome);
-      // ⏱️ O cronômetro da parte (6.11.51), visível para todos, e o 📺 modo tela grande (TV ou notebook).
-      const cron = document.createElement('p');
-      cron.className = 'fam-sessao-cron-linha';
-      cron.setAttribute('role', 'timer');
-      cron.hidden = true;
+      // O 📺 modo tela grande (TV ou notebook).
       const grande = document.createElement('button');
       grande.type = 'button';
       grande.className = 'secondary fam-fino fam-sessao-grande-btn';
       grande.textContent = '📺 Tela grande';
       grande.title = 'Mostra só as partes liberadas, com letra grande (para a TV ou o notebook)';
       grande.addEventListener('click', () => participarTelaGrande(!document.body.classList.contains('fam-tela-grande')));
-      participar.cron = { linha: cron };
       // 6.13.62: no jogo, o nome do jogo já é o título da tela (em cima) e o 📺 Tela grande desce para o rodapé, junto das regras
       const jogoAvulso = p.modo === 'jogos';
       participar.rodapeJogo = null;
@@ -32089,9 +32082,6 @@ function saveTemplatesToStorage() {
         const min = document.createElement('span');
         min.className = 'fam-sessao-secao-min';
         min.textContent = parte.minutos ? parte.minutos + ' min' : '';
-        const cronParte = document.createElement('span');
-        cronParte.className = 'fam-sessao-cron';
-        cronParte.hidden = true;
         lado.append(min); // sem o selo ▶ Agora (retirado na 6.11.88; o elemento continua existindo fora da tela)
         topo.append(numEl, nome, lado); // 6.12.22: sem os ícones 🔒/📖 (o botão de liberar já diz o estado); o elemento do ícone segue existindo fora da tela
         const aviso = document.createElement('p');
@@ -32105,7 +32095,7 @@ function saveTemplatesToStorage() {
         dentro.className = 'fam-sessao-corpo-dentro';
         corpo.appendChild(dentro);
         sec.append(topo, aviso, corpo);
-        const s = { sec, topo, icone, agora, cron: cronParte, min, aviso, corpo, dentro, acao: null, montada: false, aberta: false };
+        const s = { sec, topo, icone, agora, min, aviso, corpo, dentro, acao: null, montada: false, aberta: false };
         if (participar.dirigente) {
           const acoes = document.createElement('div');
           acoes.className = 'fam-sessao-secao-acoes';
@@ -32407,61 +32397,6 @@ function saveTemplatesToStorage() {
       if (document.body.classList.contains('fam-tela-grande') && antes && e.atual !== antes.atual) window.scrollTo(0, 0);
       participar.jogos.forEach((_, i) => participarJogoPintar(i));
       participarDirigentePintar();
-      participarCronPintar();
-    }
-
-    // ---- ⏱️ Cronômetro da parte: o servidor guarda o início e o restante; aqui o tempo corre a cada segundo, pela hora do servidor ----
-    function participarTempo(ms) {
-      const neg = ms < 0;
-      const seg = neg ? Math.floor(-ms / 1000) : Math.ceil(ms / 1000);
-      return (neg ? '+' : '') + String(Math.floor(seg / 60)).padStart(2, '0') + ':' + String(seg % 60).padStart(2, '0');
-    }
-    const participarRestante = c => (c.rodando ? c.restanteMs - (Date.now() + participar.offset - c.inicio) : c.restanteMs);
-    function participarCronPintar() {
-      // 6.11.85: sem cronômetros na tela da adoração (o servidor ainda aceita a ação, mas nenhum botão ou marcador de tempo aparece).
-      if (participar.cronTimer) { clearInterval(participar.cronTimer); participar.cronTimer = 0; }
-      return;
-      const e = participar.estado;
-      if (!e || !participar.programa) return;
-      const c = e.cronometro && Number.isInteger(e.cronometro.parte) ? e.cronometro : null;
-      const partes = participar.programa.partes || [];
-      const resto = c ? participarRestante(c) : 0;
-      const esgotado = Boolean(c) && resto < 0;
-      const tempo = c ? participarTempo(resto) : '';
-      if (participar.cron) {
-        const l = participar.cron.linha;
-        l.hidden = !c;
-        if (c) {
-          const parte = partes[c.parte] || {};
-          l.textContent = (esgotado ? '⏰ Tempo esgotado · ' : '⏱️ ') + participarNum(c.parte) + '. ' + (parte.nome || 'Parte') + ' · ' + tempo + (c.rodando ? '' : c.restanteMs < c.totalMs ? ' (pausado)' : '');
-          l.classList.toggle('esgotado', esgotado);
-          l.classList.toggle('pausado', !c.rodando);
-        }
-      }
-      participar.secoes.forEach((s, i) => {
-        const aqui = Boolean(c) && c.parte === i;
-        s.cron.hidden = !aqui;
-        s.min.hidden = aqui;
-        if (aqui) { s.cron.textContent = '⏱️ ' + tempo; s.cron.classList.toggle('esgotado', esgotado); }
-      });
-      const d = participar.dir && participar.dir.cron;
-      if (d) {
-        const atual = Number.isInteger(e.atual) ? e.atual : null;
-        const doAtual = Boolean(c) && atual !== null && c.parte === atual;
-        d.rotulo.textContent = atual === null ? '⏱️ Cronômetro: libere uma parte para usar.' : '⏱️ Cronômetro da parte ' + participarNum(atual) + ' (' + (Math.round(Number(partes[atual].minutos)) || 5) + ' min)';
-        d.iniciar.hidden = atual === null || (doAtual && c.rodando);
-        d.iniciar.textContent = doAtual && c.restanteMs < c.totalMs ? '▶️ Continuar' : '▶️ Iniciar';
-        d.pausar.hidden = !(doAtual && c.rodando);
-        d.zerar.hidden = !(doAtual && (c.rodando || c.restanteMs < c.totalMs));
-      }
-      // O segundo a segundo só corre com o cronômetro andando (e para ao sair da tela, em participarLimpar).
-      if (c && c.rodando && !participar.cronTimer) participar.cronTimer = setInterval(participarCronPintar, 1000);
-      else if (!(c && c.rodando) && participar.cronTimer) { clearInterval(participar.cronTimer); participar.cronTimer = 0; }
-    }
-    function participarCronComando(comando, botao) {
-      const atual = participar.estado && participar.estado.atual;
-      if (!Number.isInteger(atual)) return;
-      participarAcao({ acao: 'cronometro', parte: atual, comando }, botao);
     }
 
     // ---- Painel do dirigente: quem entrou, ir para a próxima, passar o código, passar a direção e encerrar ----
@@ -32526,26 +32461,10 @@ function saveTemplatesToStorage() {
         direcao.hidden = false;
         direcao.open = true; // abre ao gerar; dá para recolher no título
       });
-      const cron = document.createElement('div');
-      cron.className = 'fam-sessao-cron-ctrl';
-      const rotuloCron = document.createElement('span');
-      rotuloCron.className = 'fam-sessao-cron-rotulo';
-      const botaoCron = (texto, comando) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'secondary fam-fino';
-        b.textContent = texto;
-        b.addEventListener('click', () => participarCronComando(comando, b));
-        return b;
-      };
-      const iniciar = botaoCron('▶️ Iniciar', 'iniciar');
-      const pausar = botaoCron('⏸️ Pausar', 'pausar');
-      const zerar = botaoCron('↺ Zerar', 'zerar');
-      cron.append(rotuloCron, iniciar, pausar, zerar);
       painel.append(t, quem, acoes, direcao);
       const extras = participarExtrasMontar();
       if (extras) painel.appendChild(extras);
-      participar.dir = { quem, proxima, cron: { rotulo: rotuloCron, iniciar, pausar, zerar } };
+      participar.dir = { quem, proxima };
       return painel;
     }
 
@@ -41029,7 +40948,7 @@ function saveTemplatesToStorage() {
       }
       // Apaga uma transcrição do aparelho e do servidor (lixeira da linha ou a de dentro da transcrição aberta).
       async function transcApagar(item, botao) {
-        if (!confirm('Apagar a transcrição «' + item.titulo + '» deste aparelho e do servidor?')) return;
+        if (!(await askConfirm('Apagar a transcrição «' + item.titulo + '» deste aparelho e do servidor?', '🗑️ Apagar transcrição', { ok: 'Apagar', cancel: 'Cancelar' }))) return;
         if (botao) botao.disabled = true;
         if (item.nuvem) {
           const r = await trPost({ acao: 'transcricao-apagar', codigoTexto: codigoTextoSalvo(), id: item.nuvem });

@@ -60,6 +60,8 @@ const PRECACHE = [
   'icone-voz.png?v=1'
 ];
 
+const ESSENCIAIS = ['index.html', 'app.css', 'app.js'];
+
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -69,6 +71,8 @@ self.addEventListener('install', event => {
       try {
         await cache.add(new Request(url, { cache: 'reload' }));
       } catch (e) {
+        // Sem um destes o app não abre sem internet: a instalação falha, a versão anterior (inteira) continua valendo e o navegador tenta de novo depois.
+        if (ESSENCIAIS.includes(url)) throw e;
         console.warn('[sw] não consegui pré-carregar', url, e);
       }
     }));
@@ -90,11 +94,39 @@ self.addEventListener('activate', event => {
 
 // Busca na rede e guarda a cópia boa. Se a rede falhar, entrega o que estiver na cache.
 // Usado no HTML, no CSS, no JS e nos JSON: precisam ser frescos quando há conexão.
+// Com o sinal fraco, a página que não responder em ESPERA_REDE_MS abre pela cópia guardada; o CSS e o JS dela vêm da cópia também
+// (por um tempinho), para não misturar a página de uma versão com o código de outra.
+const ESPERA_REDE_MS = 6000;
+let usarCopiaAte = 0;
+
 async function redePrimeiro(request) {
   const cache = await caches.open(CACHE);
+  const pagina = request.mode === 'navigate';
+
+  if (!pagina && Date.now() < usarCopiaAte && /\.(css|js)$/.test(new URL(request.url).pathname)) {
+    const copia = await cache.match(request, { ignoreSearch: true });
+    if (copia) return copia;
+  }
+
+  const rede = fetch(request);
+  if (pagina) {
+    const copia = await cache.match(request, { ignoreSearch: true });
+    if (copia) {
+      let relogio;
+      const demorou = new Promise(resolve => { relogio = setTimeout(() => resolve('demorou'), ESPERA_REDE_MS); });
+      const primeiro = await Promise.race([rede.catch(() => 'falhou'), demorou]);
+      clearTimeout(relogio);
+      if (primeiro === 'demorou') {
+        rede.catch(() => {}); // a resposta atrasada é deixada de lado
+        usarCopiaAte = Date.now() + 20000;
+        return copia;
+      }
+    }
+  }
 
   try {
-    const response = await fetch(request);
+    const response = await rede;
+    if (pagina) usarCopiaAte = 0;
     if (response && response.ok) cache.put(request, response.clone());
     return response;
   } catch (e) {
