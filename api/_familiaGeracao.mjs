@@ -262,6 +262,14 @@ export function normalizarUsados(valor) {
 // "Lucas 15:11-14" -> ["lucas 15:11", …, "lucas 15:14"] (até max); "Rom. 5:12, 18" -> 2 chaves; o que não der para separar fica inteiro.
 // 6.16.26: a lição do personagem (Quem sou eu?) vai depois da referência, separada por este sinal; só a parte antes dele é a referência.
 export const SEPARADOR_DA_LICAO = " ¦ ";
+// 6.16.32: "referência ¦ lição ¦ quem ¦ época ¦ caráter ¦ feitos" (a história só quando a IA a mandou); o app separa em familiaRefELicao.
+export function referenciaComLicao(ref, licao, historia) {
+  const limpo = (t) => String(t || "").replace(/¦/g, " ").trim();
+  const h = historia && typeof historia === "object" ? historia : {};
+  const partes = [licao, h.quem, h.epoca, h.carater, h.feitos].map(limpo);
+  const ultima = partes.reduce((u, t, i) => (t ? i : u), -1);
+  return [String(ref || ""), ...partes.slice(0, ultima + 1)].join(SEPARADOR_DA_LICAO);
+}
 export const semLicaoNaReferencia = (ref) => String(ref || "").split("¦")[0];
 export function chavesDosVersiculos(ref, max = 40) {
   const t = semLicaoNaReferencia(ref).replace(/\s+/g, " ").trim();

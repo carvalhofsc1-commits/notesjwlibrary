@@ -163,7 +163,7 @@
       }
       const rodadas = (p.jogo && Array.isArray(p.jogo.rodadas) ? p.jogo.rodadas : []).filter(r => r && texto(r.pergunta, 1800));
       respostas[i] = rodadas.map(r => texto(r.resposta, 600));
-      if (rodadas.some(r => r.referencia)) referencias[i] = rodadas.map(r => texto(r.referencia, 500));
+      if (rodadas.some(r => r.referencia)) referencias[i] = rodadas.map(r => texto(r.referencia, 2000));
       p.jogo.rodadas = rodadas.map(r => ({ pergunta: texto(r.pergunta, 1800) })); // só a pergunta vai para a tela
     });
     programa.modo = 'jogos';

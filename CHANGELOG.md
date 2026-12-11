@@ -2,6 +2,14 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.32
+
+Jogo Quem sou eu?: a história do personagem antes da lição.
+
+- **História do personagem:** ao revelar o nome, aparece um resumo com quem foi, a época em que viveu, se foi bom ou mau (fiel ou infiel) e os principais feitos; depois vem a lição. Vale para os jogos gerados a partir desta versão.
+- **Referência bíblica:** centralizada, logo abaixo do nome (em todos os jogos).
+- **Pontos:** saíram do quadro da resposta, porque já aparecem na linha logo abaixo.
+
 ## 6.16.31
 
 Leitura com a voz do aparelho (sem internet), nos comentários adicionais do texto diário e no resumo da Bíblia.

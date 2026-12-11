@@ -17228,9 +17228,15 @@ body[data-screen="participar"] :is(.screen-inicio, .screen-editor, .screen-forma
 .fam-sessao-resposta.revelada .fam-resposta-rotulo { display: block; font-size: .85em; font-weight: 700; }
 .fam-sessao-resposta .fam-resposta-chave { display: block; margin: 2px 0; text-align: center; font-size: 1.7em; font-weight: 900; line-height: 1.2; color: color-mix(in srgb, #7c3aed 75%, var(--text)); overflow-wrap: anywhere; }
 .fam-sessao-resposta .fam-resposta-chave.longa { font-size: 1.2em; }
-.fam-sessao-resposta .fam-resposta-resto, .fam-sessao-resposta .fam-resposta-pontos { display: block; }
+.fam-sessao-resposta .fam-resposta-resto { display: block; }
+/* 6.16.32: a referência centralizada logo abaixo do nome */
+.fam-sessao-resposta .fam-resposta-ref { display: block; margin: 0 0 4px; text-align: center; }
+/* 6.16.32: a história resumida do personagem, antes da lição */
+.fam-resposta-historia { display: block; margin-top: 8px; padding: 8px 10px; border: 1px solid color-mix(in srgb, #7c3aed 30%, var(--line)); border-radius: 8px; background: var(--card); color: var(--text); text-align: left; }
+.fam-resposta-historia > span { display: block; line-height: 1.45; }
+.fam-resposta-historia > span + span { margin-top: 6px; }
 /* 6.16.26: a lição aprendida do personagem, abaixo do nome revelado */
-.fam-sessao-resposta .fam-resposta-licao { display: block; margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: color-mix(in srgb, #7c3aed 8%, var(--card)); font-weight: 600; }
+.fam-resposta-licao { display: block; margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: color-mix(in srgb, #7c3aed 8%, var(--card)); font-weight: 600; }
 .fam-sessao-revelar { display: block; margin-top: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .fam-sessao-sorteado.novo, .fam-sessao-resposta.revelada { animation: none; }

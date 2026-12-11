@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.31'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.32'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -29647,8 +29647,39 @@ function saveTemplatesToStorage() {
     }
     window.familiaConteudoDoJogo = familiaConteudoDoJogo; // usado também pela Adoração compartilhada
     // 6.16.26: no Quem sou eu?, a lição do personagem vem depois da referência, separada por "¦" (só aparece quando o nome é revelado).
-    const familiaRefELicao = ref => { const p = String(ref || '').split('¦'); return { ref: p[0].trim(), licao: p.slice(1).join(' ').trim() }; };
-    const familiaRodadaTexto = r => { const rl = familiaRefELicao(r.referencia); return r.pergunta + ' → Resposta: ' + r.resposta + (rl.ref ? ' (' + rl.ref + ')' : '') + (rl.licao ? ' · Lição: ' + rl.licao : ''); };
+    // 6.16.32: e, depois da lição, a história resumida dele: "referência ¦ lição ¦ quem ¦ época ¦ caráter ¦ feitos" (nos jogos de antes, só a lição).
+    const familiaRefELicao = ref => {
+      const p = String(ref || '').split('¦').map(t => t.trim());
+      const historia = [['👤 Quem foi', p[2]], ['🕰️ Época', p[3]], ['⚖️ Bom ou mau exemplo', p[4]], ['📜 Principais feitos', p[5]]].filter(([, t]) => t);
+      return { ref: p[0], licao: p[1] || '', historia };
+    };
+    const familiaRodadaTexto = r => {
+      const rl = familiaRefELicao(r.referencia);
+      return r.pergunta + ' → Resposta: ' + r.resposta + (rl.ref ? ' (' + rl.ref + ')' : '') + rl.historia.map(([rotulo, t]) => ' · ' + rotulo + ': ' + t).join('') + (rl.licao ? ' · Lição: ' + rl.licao : '');
+    };
+    // Os quadros da história e da lição do personagem, nesta ordem, para a tela da resposta (na sessão e no jogo sem compartilhar).
+    function familiaHistoriaELicaoNos(rl) {
+      const nos = [];
+      if (rl.historia.length) {
+        const quadro = document.createElement('span');
+        quadro.className = 'fam-resposta-historia';
+        rl.historia.forEach(([rotulo, t]) => {
+          const linha = document.createElement('span');
+          const forte = document.createElement('strong');
+          forte.textContent = rotulo + ': ';
+          linha.append(forte, t);
+          quadro.appendChild(linha);
+        });
+        nos.push(quadro);
+      }
+      if (rl.licao) {
+        const licao = document.createElement('span');
+        licao.className = 'fam-resposta-licao';
+        licao.textContent = '📌 Lição: ' + rl.licao;
+        nos.push(licao);
+      }
+      return nos;
+    }
     // O conteúdo do jogo como lista de textos (rodadas com a resposta e, depois, os itens sem resposta), para a tela, a cópia e o Word.
     function familiaJogoTextos(j) {
       // 6.14.21: "Ordem e data" com várias rodadas: os eventos de cada uma (as respostas vão no fim de "como jogar")
@@ -29812,7 +29843,8 @@ function saveTemplatesToStorage() {
           perg.textContent = r.intro;
           perg.hidden = !r.intro;
           dicasBox.replaceChildren(...r.dicas.slice(0, s.dadas).map((txt, d) => el('p', 'fam-jogo-questao-dica-texto', '💡 Dica ' + (d + 1) + ': ' + txt)));
-          if (s.mostrada) resp.textContent = '💡 Resposta: ' + r.resposta + (familiaRefELicao(r.referencia).ref ? ' (' + familiaRefELicao(r.referencia).ref + ')' : '') + (familiaRefELicao(r.referencia).licao ? ' · 📌 Lição: ' + familiaRefELicao(r.referencia).licao : '') + (a ? (a.ninguem ? ' · 🚫 Ninguém acertou' : ' · 🏆 ' + a.jogador + ' ganhou ' + ptsTexto(a.pts)) : '');
+          if (s.mostrada) resp.textContent = '💡 Resposta: ' + r.resposta + (familiaRefELicao(r.referencia).ref ? ' (' + familiaRefELicao(r.referencia).ref + ')' : '') + (a ? (a.ninguem ? ' · 🚫 Ninguém acertou' : ' · 🏆 ' + a.jogador + ' ganhou ' + ptsTexto(a.pts)) : '');
+          if (s.mostrada) resp.append(...familiaHistoriaELicaoNos(familiaRefELicao(r.referencia)));
           else resp.innerHTML = ICONE_OLHO_FECHADO + ' Resposta escondida';
           resp.classList.toggle('revelada', s.mostrada);
           bDica.hidden = s.mostrada || s.dadas >= r.dicas.length;
@@ -32809,24 +32841,23 @@ function saveTemplatesToStorage() {
       return Boolean(participar.dirigente && !(participar.programa && participar.programa.solo) && (!ref || ref.sync !== false));
     }
     // 6.16.16: a resposta revelada, em todos os jogos: o nome ou a palavra-chave em destaque (o começo, até o primeiro ponto, travessão, dois-pontos,
-    // ponto e vírgula ou parênteses); a explicação, a referência e quem pontuou ficam menores, abaixo.
+    // ponto e vírgula ou parênteses); a referência (centralizada) e a explicação ficam menores, abaixo. 6.16.32: quem pontuou saiu daqui
+    // (já aparece na linha logo abaixo da resposta).
     function participarRespostaPartes(txt) {
       const t = String(txt || '').trim();
       const m = t.match(/^(.{2,70}?)(\s+[—–-]\s+|(?<=[^\s.]{4})[.!?]\s+|:\s+|;\s+|\s+(?=\())(.+)$/s);
       if (m) return { chave: m[1].trim(), resto: m[3].trim(), curta: true };
       return { chave: t.replace(/(?<=[^\s.]{4})\.$/, ''), resto: '', curta: t.length <= 70 };
     }
-    function participarRespostaPintar(el, txt, referencia, pontos) {
+    function participarRespostaPintar(el, txt, referencia) {
       const { chave, resto, curta } = participarRespostaPartes(txt);
       const pedaco = (tag, classe, texto) => { const x = document.createElement(tag); x.className = classe; x.textContent = texto; return x; };
       const nos = [pedaco('span', 'fam-resposta-rotulo', '💡 Resposta: '), pedaco('strong', 'fam-resposta-chave' + (curta ? '' : ' longa'), chave)];
       const rl = familiaRefELicao(referencia);
-      const explicacao = [resto, rl.ref ? '(' + rl.ref + ')' : ''].filter(Boolean).join(' ');
-      if (explicacao) nos.push(pedaco('span', 'fam-resposta-resto', ' ' + explicacao));
-      if (pontos) nos.push(pedaco('span', 'fam-resposta-pontos', ' ' + pontos));
-      // 6.16.26: a lição aprendida do personagem (bom exemplo ou o que não fazer), logo abaixo do nome revelado
-      if (rl.licao) nos.push(pedaco('span', 'fam-resposta-licao', '📌 Lição: ' + rl.licao));
-      el.replaceChildren(...nos);
+      if (rl.ref) nos.push(pedaco('span', 'fam-resposta-ref', ' (' + rl.ref + ')'));
+      if (resto) nos.push(pedaco('span', 'fam-resposta-resto', ' ' + resto));
+      // 6.16.26/6.16.32: a história resumida do personagem e a lição aprendida (bom exemplo ou o que não fazer)
+      el.replaceChildren(...nos, ...familiaHistoriaELicaoNos(rl));
     }
     function participarJogoMontar(j, parteIdx) {
       const caixa = document.createElement('div');
@@ -34033,6 +34064,8 @@ function saveTemplatesToStorage() {
           else if (pend) linhas.push(['pendente', '⏳ ' + env.nome + ' respondeu: “' + env.texto + '” — aguardando o julgamento do ' + participarPapel() + '']);
           // 6.13.20: resposta que esperava julgamento quando a questão foi revelada (sessões de antes desta versão): conta como errada
           if (env && env.status === 'pendente' && (revK || ac) && !(ac && ac.nome === env.nome)) linhas.push(['errada', '❌ ' + env.nome + ': “' + env.texto + '”']);
+          // 6.16.32: o ponto dado por quem dirige (sem resposta enviada pelo app) também ganha a sua linha aqui
+          if (ac && !ac.ninguem && !(env && env.status === 'certa' && env.nome === ac.nome)) linhas.push(['certa', '🏆 ' + (solo ? 'Você ganhou ' : ac.nome + ' ganhou ') + ac.pts + (ac.pts === 1 ? ' ponto' : ' pontos')]);
           // "Ninguém acertou": marcado por quem dirige, ou a resposta revelada sem ninguém pontuar — no lugar de quem acertou, em laranja claro
           if ((ac && ac.ninguem) || (revK && !ac)) linhas.push(['ninguem', '🚫 Ninguém acertou']);
           const podeApelar = participar.dirigente && !revK && !ac && (((participar.programa.partes[i] || {}).jogo || {}).idTipo) !== 'verdadeiro_falso';
@@ -34127,7 +34160,7 @@ function saveTemplatesToStorage() {
         const acerto = acertos[k];
         // 6.12.76: a referência da rodada só chega com a revelação (estado.referenciasReveladas); nas sessões antigas, a da programação.
         const refRev = ((e.referenciasReveladas && e.referenciasReveladas[i]) || {})[k] || (comDicas ? r.referencia : '');
-        if (revelada) participarRespostaPintar(r.resp, String(txt), refRev, acerto ? (acerto.ninguem ? '🚫 Ninguém acertou' : '🏆 ' + (participar.programa.solo ? 'Você ganhou ' : acerto.nome + ' ganhou ') + acerto.pts + (acerto.pts === 1 ? ' ponto' : ' pontos')) : '');
+        if (revelada) participarRespostaPintar(r.resp, String(txt), refRev);
         else r.resp.innerHTML = ICONE_OLHO_FECHADO + ' Resposta escondida'; // olho só de linhas
         if (r.linhaAcerto) {
           r.linhaAcerto.hidden = Boolean(acerto) || n === 0; // 6.12.04: segue à mostra depois de revelar a resposta, até alguém pontuar

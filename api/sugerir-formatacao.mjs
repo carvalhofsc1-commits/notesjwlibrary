@@ -86,7 +86,7 @@ import {
   palavrasDoTema,
   pontuarPorTema,
   quemSouEuValida,
-  SEPARADOR_DA_LICAO,
+  referenciaComLicao,
   semLicaoNaReferencia,
   quemFalaConfere,
   referenciasDoPrincipio,
@@ -2993,7 +2993,7 @@ function jogoDaFamilia(jogos, j) {
   // Rodadas (pergunta, resposta e referência separadas). Se a IA não as separou num jogo de pergunta e resposta, o servidor separa os
   // itens pelos sinais de sempre ("Resposta:", " = ", "(Verdadeiro — …)", travessão); o que não der para separar continua em "itens".
   const rodadas = (Array.isArray(j.rodadas) ? j.rodadas : [])
-    .map((r) => (r && typeof r === "object" ? { pergunta: limparTextoGerado(r.pergunta, 1800), resposta: limparTextoGerado(r.resposta, 300), referencia: linhaFamilia(r.referencia, 500) } : null))
+    .map((r) => (r && typeof r === "object" ? { pergunta: limparTextoGerado(r.pergunta, 1800), resposta: limparTextoGerado(r.resposta, 300), referencia: linhaFamilia(r.referencia, 2000) } : null))
     .filter((r) => r && r.pergunta && r.resposta)
     .slice(0, 25);
   if (!rodadas.length && JOGOS_COM_RESPOSTA.test(`${j.tipo || ""} ${j.nome || ""}`)) {
@@ -3081,7 +3081,7 @@ export const SAIDAS_QUADRO_FAMILIA = {
     descricao: z.string(),
     nome: z.string(),
     comoJogar: z.string(),
-    rodadas: z.array(z.object({ pergunta: z.string(), resposta: z.string(), referencia: z.string(), licao: z.string() })),
+    rodadas: z.array(z.object({ pergunta: z.string(), resposta: z.string(), referencia: z.string(), licao: z.string(), historia: z.object({ quem: z.string(), epoca: z.string(), carater: z.string(), feitos: z.string() }).nullable() })),
     eventos: z.array(z.string()),
   }),
   canticos: z.object({ numero: z.number().nullable(), descricao: z.string() }),
@@ -3965,7 +3965,18 @@ const PREPARAR_QUADRO_FAMILIA = {
               // 6.12.77: a referência com o nome do livro como na Bíblia do app ("Filemon" -> "Filêmon", "Salmo" -> "Salmos").
               // 6.16.26: o limite de 400 caracteres cortava a 3ª dica do Quem sou eu? no meio (3 dicas longas passam disso).
               const r = { pergunta: limparTextoGerado(b.pergunta, idTipo === "abreviacoes" ? 700 : idTipo === "quem_sou_eu" ? 1000 : 400), resposta, referencia: referenciaPadrao(linhaFamilia(b.referencia, 120)) };
-              if (idTipo === "quem_sou_eu") r.licao = limparTextoGerado(b.licao, 300);
+              if (idTipo === "quem_sou_eu") {
+                r.licao = limparTextoGerado(b.licao, 300);
+                // 6.16.32: a história resumida do personagem (a época sem as datas que não estão no Apêndice B).
+                const h = b.historia && typeof b.historia === "object" ? b.historia : {};
+                const epoca = limparTextoGerado(h.epoca, 250).replace(/\s*\([^()]*[ad]\.\s?C\.[^()]*\)/gi, "");
+                r.historia = {
+                  quem: limparTextoGerado(h.quem, 300),
+                  epoca: semDatasForaDoApendice([epoca], (t) => t, permitidas)[0] || "",
+                  carater: limparTextoGerado(h.carater, 300),
+                  feitos: limparTextoGerado(h.feitos, 500),
+                };
+              }
               if (!r.pergunta || !r.resposta) return;
               if (idTipo === "quem_sou_eu") {
                 if (!quemSouEuValida(r) || !novaRodada(nomesDaResposta(r.resposta).join(" "))) return;
@@ -4017,9 +4028,9 @@ const PREPARAR_QUADRO_FAMILIA = {
               conferidasNaBiblia = 1;
             }
           }
-          // 6.16.26: Quem sou eu?: a lição do personagem vai junto da referência (depois da conferência, que lê só a referência) e só aparece na revelação.
+          // 6.16.26: Quem sou eu?: a lição (e, desde a 6.16.32, a história) do personagem vai junto da referência (depois da conferência, que lê só a referência) e só aparece na revelação.
           if (idTipo === "quem_sou_eu") {
-            conferidas = conferidas.map(({ licao, ...r }) => (licao ? { ...r, referencia: `${r.referencia}${SEPARADOR_DA_LICAO}${licao}` } : r));
+            conferidas = conferidas.map(({ licao, historia, ...r }) => ({ ...r, referencia: referenciaComLicao(r.referencia, licao, historia) }));
           }
           contagensDaConferencia = { conferenciaNaBiblia: conferidasNaBiblia, rejeitadasNaBiblia: rejeitadasNaBiblia.length };
           // 6.14.27: no registro, quantas rodadas o servidor recusou por cada motivo.
@@ -4244,7 +4255,7 @@ async function gerarQuadroFamilia(res, body, P) {
         P,
         // 6.12.78: o jogo (Quem sou eu? com 10 rodadas de 3 dicas, Verdadeiro ou falso com 14) escreve bastante: com 6000 a saída chegou a ser cortada
         // no meio do JSON; o limite é só um teto (o custo é o que a IA realmente escreve).
-        { max_tokens: P.ia.provedorTarefa === "gemini" ? 16000 : id === "jogo" ? 10000 : 6000, system: pd.sistema, messages: [{ role: "user", content: mensagem }] },
+        { max_tokens: P.ia.provedorTarefa === "gemini" ? (id === "jogo" ? 24000 : 16000) : id === "jogo" ? 14000 : 6000, system: pd.sistema, messages: [{ role: "user", content: mensagem }] },
         { schema: pd.prep.schema, semPensar: pd.prep.semPensar === true, tarefa: "adoracao-familia" }
       );
       entrada += resposta.usage?.input_tokens || 0;

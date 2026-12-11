@@ -1444,6 +1444,11 @@ teste("6.12.78: funções puras da conferência (veredito, mensagem, o que sai e
   // As quantidades pedidas deixam folga para o que a conferência tirar.
   assert.deepEqual({ ...ger.RODADAS_DO_JOGO.verdadeiro_falso }, { pedir: 16, min: 10, max: 12 });
   assert.deepEqual({ ...ger.RODADAS_DO_JOGO.quem_sou_eu }, { pedir: 15, min: 10, max: 12 });
+  // 6.16.32: a referência leva a lição e a história do personagem; sem a história, só a lição; sem nada, só a referência
+  const hist = { quem: "Profeta.", epoca: "", carater: "Fiel.", feitos: "Animou ¦ Asa." };
+  assert.equal(ger.referenciaComLicao("2 Crônicas 15:1-8", "Coragem.", hist), "2 Crônicas 15:1-8 ¦ Coragem. ¦ Profeta. ¦  ¦ Fiel. ¦ Animou   Asa.");
+  assert.equal(ger.referenciaComLicao("Rute 1:1", "Lealdade.", null), "Rute 1:1 ¦ Lealdade.");
+  assert.equal(ger.referenciaComLicao("Rute 1:1", "", undefined), "Rute 1:1");
 });
 
 teste("6.12.78: prompt da conferência (editável), formato travado, sistema montado e o jogo avisa da conferência", () => {
@@ -1482,7 +1487,7 @@ teste("6.12.78: servidor liga a conferência ao jogo (só os 2 tipos, com a Bíb
   assert.match(servidorJs, /export const SaidaConferenciaJogo = z\.object\(/);
   assert.match(servidorJs, /const conferirJogoFamilia = async \(idTipo, rodadas\) => \{/);
   assert.match(servidorJs, /pd\.ctx\.conferirJogo = conferirJogoFamilia;/);
-  assert.match(servidorJs, /id === "jogo" \? 10000 : 6000, system: pd\.sistema/, "o jogo tem teto de saída maior (a saída chegou a ser cortada com 6000)");
+  assert.match(servidorJs, /id === "jogo" \? 14000 : 6000, system: pd\.sistema/, "o jogo tem teto de saída maior (a saída chegou a ser cortada com 6000)");
   assert.match(servidorJs, /ctx\.conferirJogo && comBiblia && JOGOS_CONFERIDOS_NA_BIBLIA\.includes\(idTipo\) && conferidas\.length/);
   assert.match(servidorJs, /system: P\.sistemaFamiliaConferir/);
   // Os tokens da conferência entram na conta do quadro (entrada e saída) e uma falha devolve null (as rodadas ficam).
