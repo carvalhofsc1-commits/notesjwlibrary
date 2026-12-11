@@ -2,6 +2,15 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.31
+
+Leitura com a voz do aparelho (sem internet), nos comentários adicionais do texto diário e no resumo da Bíblia.
+
+- **Quando aparece:** sem conexão, quando a leitura falha (também no meio) ou quando o áudio demora mais de 12 segundos, o tocador mostra o botão **📴 Ler com a voz do aparelho**. Ele nunca começa sozinho.
+- **Como lê:** com a voz em português do próprio celular ou computador, sem créditos, continuando de onde a outra leitura parou, com a frase destacada, pausa, avançar, voltar e velocidade.
+- **Texto diário sem internet:** o texto de hoje fica guardado no aparelho; reabrindo o app sem sinal, o texto e os comentários já gerados aparecem.
+- **Sinal fraco:** a leitura não fica mais esperando as regras da voz; usa as últimas guardadas.
+
 ## 6.16.30
 
 Limpeza final da revisão geral. Nada muda no uso do app.

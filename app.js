@@ -3816,19 +3816,34 @@
     // leitura; sem conexão com ele, valem estes padrões.
     const VOZ_REGRAS_PADRAO = { velocidade: 1, formatoRefs: 'curta', pularRefs: false, pularFontes: true, pularParenteses: false, pularCabecalhos: false };
     let vozRegras = null;
+    // A última resposta boa fica guardada no aparelho (6.16.31): sem internet, a leitura segue as mesmas regras do administrador.
+    const VOZ_REGRAS_KEY = 'ns-voz-regras';
+    function vozRegrasDeReserva() {
+      if (vozRegras) return vozRegras;
+      let guardadas = null;
+      try { guardadas = JSON.parse(localStorage.getItem(VOZ_REGRAS_KEY) || 'null'); } catch (e) { /* sem localStorage */ }
+      return Object.assign({}, VOZ_REGRAS_PADRAO, guardadas && typeof guardadas === 'object' ? guardadas : null);
+    }
 
-    async function vozCarregarRegras(forcar) {
-      if (vozRegras && !forcar) return vozRegras;
+    // Com o sinal fraco, a leitura não espera as regras por mais de 5 s: usa as guardadas (a resposta, se chegar, vale para a próxima).
+    function vozCarregarRegras(forcar) {
+      if (vozRegras && !forcar) return Promise.resolve(vozRegras);
+      const pedido = vozPedirRegras();
+      return forcar ? pedido : Promise.race([pedido, new Promise(ok => setTimeout(() => ok(vozRegrasDeReserva()), 5000))]);
+    }
+
+    async function vozPedirRegras() {
       // Só guarda a resposta boa do servidor (6.10.90). Antes, uma falha (sem internet, servidor recusando ou aparelho ainda sem cadastro aprovado)
       // deixava os padrões guardados até fechar o app, e a voz passava a ler as referências depois do travessão e entre parênteses.
       try {
         const r = await postConfig({ acao: 'voz-publica' });
         if (r.ok && r.data && r.data.voz) {
           vozRegras = Object.assign({}, VOZ_REGRAS_PADRAO, r.data.voz);
+          try { localStorage.setItem(VOZ_REGRAS_KEY, JSON.stringify(r.data.voz)); } catch (e) { /* sem localStorage */ }
           return vozRegras;
         }
-      } catch (e) { /* sem resposta: usa o que já tinha ou os padrões, e tenta de novo na próxima leitura */ }
-      return vozRegras || Object.assign({}, VOZ_REGRAS_PADRAO);
+      } catch (e) { /* sem resposta: usa o que já tinha, as guardadas ou os padrões, e tenta de novo na próxima leitura */ }
+      return vozRegrasDeReserva();
     }
 
     // ---------- Modelo e esforço sob os botões da IA ----------
@@ -4219,6 +4234,7 @@
     }
 
     function vozMensagem(texto, aviso) {
+      aparelhoOfertaFechar(); // qualquer aviso novo tira a oferta da voz do aparelho (quem a faz chama aparelhoOferecer depois do aviso)
       vozBar.hidden = false;
       vozStatus.textContent = texto;
       vozStatus.className = 'voz-status' + (aviso ? ' warn' : '');
@@ -4436,6 +4452,8 @@
       vozAutoCancelar();
       vozInicio = null;
       vozSessao++;
+      aparelhoEncerrar(); // a leitura com a voz do aparelho, se houver
+      aparelhoOfertaFechar();
       vozAudio.pause();
       if (vozFimAtual) vozFimAtual();
       vozLiberarNiveladas();
@@ -4550,7 +4568,8 @@
       }
     }
 
-    async function vozAbrirPronto({ lugar, texto, acesso, iniciar }) {
+    // cfg (opcional): a leitura que vai começar; se ela aceita a voz do aparelho (cfg.vozAparelho), sem internet o tocador a oferece.
+    async function vozAbrirPronto({ lugar, texto, acesso, iniciar, cfg }) {
       if (vozSessao && !vozBar.hidden && !vozPauseBtn.hidden && !vozInicio) vozParar(); // lendo agora: a nova escolha recomeça
       vozAutoCancelar();
       vozInicio = null;
@@ -4562,7 +4581,8 @@
       const erro = acesso ? acesso() : '';
       if (erro) {
         vozMensagem(erro, true);
-        return vozControlesAtivos(false);
+        vozControlesAtivos(false);
+        return aparelhoOferecerSemRede(cfg, erro);
       }
       let velocidadeSalva = null;
       try { velocidadeSalva = localStorage.getItem(VOZ_SPEED_KEY); } catch (e) { /* sem localStorage */ }
@@ -4625,6 +4645,7 @@
         iniciar();
         return;
       }
+      if (vozAparelho) return aparelhoPausarOuSeguir();
       if (vozAudio.paused) {
         vozAudio.play().catch(() => {});
         vozPausaMostrar(false);
@@ -4715,6 +4736,7 @@
       vozAutoCancelar();
       vozAplicarVelocidade();
       safeSetItem(VOZ_SPEED_KEY, vozVelocidade.value);
+      if (vozAparelho && !vozAparelho.pausado) aparelhoIr(vozAparelho.k); // a voz do aparelho recomeça a frase na velocidade nova
     });
     vozVelocidade.addEventListener('focus', vozAutoCancelar);
     vozVelocidade.addEventListener('pointerdown', vozAutoCancelar);
@@ -5753,7 +5775,7 @@
       vozProgresso.hidden = false;
       if (pct !== leitorPct && leitorAtivo) {
         leitorPct = pct;
-        vozStatus.textContent = '🔊 Lendo… ' + pct + '%';
+        vozStatus.textContent = (vozAparelho ? '📴 Lendo… ' : '🔊 Lendo… ') + pct + '%';
       }
     }
 
@@ -5923,6 +5945,7 @@
     // com a parte seguinte. Uma frase longa cortada em pedaços conta como uma só.
     let leitorParteAtual = null; // a parte do áudio que está tocando
     function leitorAvancar() {
+      if (vozAparelho) return aparelhoAvancar();
       const parte = leitorParteAtual;
       const duracao = vozAudio.duration;
       if (!leitorAtivo || !parte || !Number.isFinite(duracao) || duracao <= 0) return;
@@ -5940,6 +5963,7 @@
     // parte anterior (a frase atual abre a parte), a leitura recomeça dela. No começo do texto, recomeça a primeira frase.
     let leitorUnidades = []; // as unidades da leitura em andamento
     function leitorVoltar() {
+      if (vozAparelho) return aparelhoVoltar();
       const parte = leitorParteAtual;
       const duracao = vozAudio.duration;
       if (!leitorAtivo || !parte || !Number.isFinite(duracao) || duracao <= 0) return;
@@ -6027,7 +6051,8 @@
     const leitorPodeSeguir = () => Date.now() - leitorUltimoToque > LEITOR_SEGUIR_APOS;
 
     // cfg: { lugar, uso: 'leitura' | 'texto-diario', acesso(), preparar(regras), destacar, limpar,
-    //        vozExtra?: { data, vozCupom } (obrigatório em texto-diario) }
+    //        vozExtra?: { data, vozCupom } (obrigatório em texto-diario),
+    //        vozAparelho?: true = sem internet, se a leitura falhar ou se o áudio demorar, oferece ler com a voz do aparelho (6.16.31) }
     async function leitorLer(cfg) {
       leitorUltimoToque = 0; // começar a ler (ou tocar numa frase) leva a tela até a frase
       if (vozSessao && !vozBar.hidden && !vozPauseBtn.hidden) vozParar(); // tocar de novo recomeça
@@ -6043,7 +6068,8 @@
       const acesso = cfg.acesso();
       if (acesso) {
         vozMensagem(acesso, true);
-        return vozControlesAtivos(false);
+        vozControlesAtivos(false);
+        return aparelhoOferecerSemRede(cfg, acesso);
       }
       const preparo = cfg.preparar(regras);
       if (typeof preparo === 'string') {
@@ -6070,6 +6096,7 @@
       vozControlesAtivos(true);
       vozMensagem('Gerando o áudio…', false);
       leitorProgresso(pesoBase / partes.pesoTotal);
+      let ondeEsta = preparo.desde; // a frase em que a voz do aparelho continua, se for preciso
       try {
         // Duas partes sempre sendo preparadas à frente (veja vozLimiteDaParte).
         const pedidos = [];
@@ -6087,7 +6114,14 @@
         pedir(0);
         pedir(1);
         for (let i = 0; i < partes.length; i++) {
-          const entrada = await pedidos[i];
+          ondeEsta = partes[i].trechos[0].indice;
+          const lento = cfg.vozAparelho ? setTimeout(() => {
+            if (sessao !== vozSessao) return;
+            vozMensagem('O áudio está demorando a chegar…', false);
+            aparelhoOferecer(cfg, { unidades: preparo.unidades, desde: partes[i].trechos[0].indice });
+          }, APARELHO_DEMORA_MS) : 0;
+          let entrada;
+          try { entrada = await pedidos[i]; } finally { clearTimeout(lento); }
           if (sessao !== vozSessao) return;
           pedir(i + 2);
           if (i === 0) vozInfoMostrar(entrada.gemini);
@@ -6137,8 +6171,244 @@
         try { cfg.limpar(); } catch (erro) { /* a tela mudou */ }
         vozMensagem(e && e.message ? e.message : 'Não consegui ler o texto.', true);
         vozControlesAtivos(false);
+        aparelhoOferecer(cfg, { unidades: preparo.unidades, desde: ondeEsta });
       }
     }
+
+    // ---- Leitura com a voz do aparelho (6.16.31) ----
+    // A voz que já vem no celular ou no computador (speechSynthesis), sem internet e sem créditos. Nunca entra sozinha: o botão "Ler com a voz do
+    // aparelho" aparece no tocador sem conexão, quando a leitura falha ou quando o áudio demora, e a pessoa decide. Só nas leituras com
+    // cfg.vozAparelho: os comentários adicionais do texto diário e o resumo da Bíblia. Usa as mesmas frases, o mesmo destaque e os mesmos botões;
+    // começa de onde a outra parou. A pausa interrompe a fala e, ao continuar, recomeça a frase (a pausa do próprio navegador falha no Android).
+    const APARELHO_DEMORA_MS = 12000; // quanto esperar o áudio do Google antes de oferecer a voz do aparelho
+    const APARELHO_MAX_FALA = 200;    // caracteres por fala: as longas são cortadas por alguns navegadores
+    const aparelhoTemVoz = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+    const vozOferta = document.getElementById('vozOferta');
+    let vozOfertaDados = null; // { cfg, preparo } do que o botão vai ler
+    let vozAparelho = null;    // a leitura em andamento: { cfg, itens, k, vez, pausado, fala, timer, vigia, voz… }
+    if (aparelhoTemVoz) { try { window.speechSynthesis.getVoices(); } catch (e) { /* sem vozes */ } } // alguns navegadores só carregam a lista depois do primeiro pedido
+
+    function aparelhoOfertaFechar() {
+      vozOferta.hidden = true;
+      vozOfertaDados = null;
+    }
+
+    // preparo: { unidades, desde } se a leitura já tinha começado; sem ele, o texto é preparado no toque.
+    function aparelhoOferecer(cfg, preparo) {
+      if (!cfg || !cfg.vozAparelho || !aparelhoTemVoz) return;
+      vozOfertaDados = { cfg, preparo: preparo || null };
+      vozOferta.hidden = false;
+    }
+
+    // Impedida antes de começar: só oferece se o motivo é a falta de conexão (falta de código, por exemplo, não é caso de voz do aparelho).
+    function aparelhoOferecerSemRede(cfg, motivo) {
+      if (/^Sem conexão/.test(motivo || '')) aparelhoOferecer(cfg, null);
+    }
+
+    // A melhor voz em português do aparelho: primeiro as que funcionam sem internet, depois as do Brasil, deixando por último as de efeito do iPhone.
+    function aparelhoEscolherVoz() {
+      let vozes = [];
+      try { vozes = window.speechSynthesis.getVoices() || []; } catch (e) { /* sem a lista */ }
+      const nota = v => (v.localService ? 100 : 0) + (/^pt[-_]BR/i.test(v.lang) ? 50 : 0) +
+        (/^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i.test(v.name) ? -40 : 0) +
+        (/premium|enhanced|aprimorad|natural|neural/i.test(v.name) ? 10 : 0) + (v.default ? 1 : 0);
+      const voz = vozes.filter(v => /^pt\b|^pt[-_]/i.test(v.lang)).sort((a, b) => nota(b) - nota(a))[0] || null;
+      return { voz, semPortugues: vozes.length > 0 && !voz };
+    }
+
+    function aparelhoLer(cfg, preparoPronto) {
+      vozParar();
+      leitorUltimoToque = 0;
+      vozBarEm(cfg.lugar);
+      if (!audioGerando) audioMostrar('', []);
+      const falhar = aviso => { vozMensagem(aviso, true); vozControlesAtivos(false); };
+      const { voz, semPortugues } = aparelhoEscolherVoz();
+      if (semPortugues) return falhar('Este aparelho não tem uma voz em português instalada.');
+      const regras = vozRegrasDeReserva();
+      const preparo = preparoPronto || cfg.preparar(regras);
+      if (typeof preparo === 'string') return falhar(preparo);
+      const itens = [];
+      let total = 0;
+      preparo.unidades.forEach((u, indice) => {
+        if (!u.falado) return;
+        leituraFrases(u.falado).forEach(frase => leitorCortar(frase, APARELHO_MAX_FALA).forEach(texto => {
+          const peso = leitorPeso(texto);
+          itens.push({ indice, texto, paragrafo: u.paragrafo, peso, pesoAntes: total });
+          total += peso;
+        }));
+      });
+      if (!itens.length) return falhar('Não há texto para ouvir.');
+      let velocidadeSalva = null;
+      try { velocidadeSalva = localStorage.getItem(VOZ_SPEED_KEY); } catch (e) { /* sem localStorage */ }
+      if (!velocidadeSalva) vozVelocidade.value = vozVelocidadePerto(regras.velocidade);
+      vozAparelho = { cfg, itens, total, k: 0, vez: 0, pausado: false, voz, sessao: vozSessao, fala: null, timer: 0, vigia: 0, pedidoEm: 0, comecouEm: 0, funcionou: false, quieto: 0, somaSeg: 0, somaPeso: 0 };
+      leitorAtivo = cfg;
+      leitorPct = -1;
+      vozMensagem('📴 Lendo…', false);
+      vozControlesAtivos(true);
+      vozVozBtn.hidden = true; // a lista é das vozes do Google
+      vozInfo.textContent = 'Voz do aparelho' + (voz ? ': ' + voz.name : '');
+      vozInfo.hidden = false;
+      vozAparelho.vigia = setInterval(aparelhoVigiar, 1000);
+      const inicio = itens.findIndex(it => it.indice >= preparo.desde);
+      aparelhoFalar(inicio < 0 ? 0 : inicio); // dentro do toque: o iPhone só deixa a voz começar assim
+    }
+
+    const aparelhoVelocidade = () => Number(vozVelocidade.value) || 1;
+
+    function aparelhoAndamento(fracao) {
+      const a = vozAparelho;
+      const it = a.itens[a.k];
+      const feito = it.pesoAntes + it.peso * fracao;
+      leitorProgresso(feito / a.total);
+      const segPorPeso = (a.somaPeso > 60 ? a.somaSeg / a.somaPeso : 0.062) / aparelhoVelocidade(); // de início uma estimativa; depois, o ritmo da própria voz
+      leitorTempoMostrar(feito * segPorPeso, a.total * segPorPeso);
+    }
+
+    function aparelhoFalar(k) {
+      const a = vozAparelho;
+      if (!a) return;
+      clearTimeout(a.timer);
+      a.timer = 0;
+      if (k >= a.itens.length) return aparelhoConcluir();
+      const it = a.itens[k];
+      const vez = ++a.vez; // os avisos de uma fala interrompida (outra vez) são ignorados
+      const vale = () => vozAparelho === a && a.vez === vez;
+      a.k = k;
+      a.pedidoEm = Date.now();
+      a.comecouEm = 0;
+      a.quieto = 0;
+      const velocidade = aparelhoVelocidade();
+      const fala = new SpeechSynthesisUtterance(it.texto);
+      fala.lang = 'pt-BR';
+      if (a.voz) fala.voice = a.voz;
+      fala.rate = velocidade;
+      fala.onstart = () => {
+        if (!vale()) return;
+        a.comecouEm = Date.now();
+        a.funcionou = true;
+        vozEq.classList.remove('parado');
+      };
+      fala.onboundary = e => { if (vale() && e.charIndex > 0) aparelhoAndamento(Math.min(1, e.charIndex / it.texto.length)); };
+      fala.onend = () => {
+        if (!vale()) return;
+        if (a.comecouEm) { a.somaSeg += ((Date.now() - a.comecouEm) / 1000) * velocidade; a.somaPeso += it.peso; }
+        aparelhoSeguir();
+      };
+      fala.onerror = e => {
+        if (!vale()) return;
+        if (e.error === 'interrupted' || e.error === 'canceled') return aparelhoPausar(); // outro som do aparelho cortou a fala
+        aparelhoFalhar();
+      };
+      a.fala = fala; // guardada: alguns navegadores descartam a fala sem referência e ela nunca termina
+      try { a.cfg.destacar(it.indice, 0); } catch (e) { /* a tela mudou */ }
+      aparelhoAndamento(0);
+      window.speechSynthesis.speak(fala);
+    }
+
+    // A próxima fala, com uma pausa curta quando muda o parágrafo.
+    function aparelhoSeguir() {
+      const a = vozAparelho;
+      const it = a.itens[a.k];
+      const prox = a.itens[a.k + 1];
+      a.vez++;
+      if (prox && prox.paragrafo !== it.paragrafo) a.timer = setTimeout(() => { if (vozAparelho === a && !a.pausado) aparelhoFalar(a.k + 1); }, 350);
+      else aparelhoFalar(a.k + 1);
+    }
+
+    function aparelhoCalar() {
+      const a = vozAparelho;
+      a.vez++;
+      clearTimeout(a.timer);
+      a.timer = 0;
+      try { window.speechSynthesis.cancel(); } catch (e) { /* sem voz */ }
+    }
+
+    // Vai para outra fala (avançar, voltar, velocidade): o intervalo evita que o navegador descarte a fala nova junto com a interrompida.
+    function aparelhoIr(k) {
+      const a = vozAparelho;
+      aparelhoCalar();
+      if (k >= a.itens.length) return aparelhoConcluir();
+      a.pausado = false;
+      vozPausaMostrar(false);
+      a.k = k;
+      a.timer = setTimeout(() => { if (vozAparelho === a) aparelhoFalar(k); }, 90);
+    }
+
+    function aparelhoPausar() {
+      aparelhoCalar();
+      vozAparelho.pausado = true;
+      vozPausaMostrar(true);
+      vozEqAbaixar();
+    }
+    function aparelhoPausarOuSeguir() {
+      if (!vozAparelho.pausado) return aparelhoPausar();
+      vozAparelho.pausado = false;
+      vozPausaMostrar(false);
+      aparelhoFalar(vozAparelho.k);
+    }
+    function aparelhoAvancar() {
+      const { itens, k } = vozAparelho;
+      const prox = itens.findIndex((it, i) => i > k && it.indice > itens[k].indice);
+      aparelhoIr(prox < 0 ? itens.length : prox);
+    }
+    function aparelhoVoltar() {
+      const { itens, k } = vozAparelho;
+      let i = k;
+      while (i > 0 && itens[i].indice === itens[k].indice) i--;
+      const alvo = itens[i].indice;
+      aparelhoIr(itens.findIndex(it => it.indice === alvo));
+    }
+
+    // Cada segundo: a voz que não começa em 8 s é dada como falha, e a fala que acabou sem avisar (acontece no Android) passa para a seguinte.
+    function aparelhoVigiar() {
+      const a = vozAparelho;
+      if (!a || a.pausado || a.timer) return;
+      const sintese = window.speechSynthesis;
+      if (!a.comecouEm) {
+        if (Date.now() - a.pedidoEm < 8000) return;
+        if (!a.funcionou || sintese.pending) return aparelhoFalhar();
+      }
+      a.quieto = sintese.speaking || sintese.pending ? 0 : a.quieto + 1;
+      if (a.quieto >= 2) aparelhoSeguir();
+    }
+
+    function aparelhoEncerrar() {
+      const a = vozAparelho;
+      if (!a) return;
+      aparelhoCalar();
+      clearInterval(a.vigia);
+      vozAparelho = null;
+      vozEqAbaixar();
+      vozInfoMostrar();
+    }
+
+    function aparelhoFalhar() {
+      vozParar();
+      vozMensagem('Não consegui usar a voz do aparelho. Confira, nas configurações dele, se há uma voz em português instalada.', true);
+      vozControlesAtivos(false);
+    }
+
+    function aparelhoConcluir() {
+      const { cfg, sessao } = vozAparelho;
+      leitorProgresso(1);
+      aparelhoEncerrar();
+      leitorAtivo = null;
+      try {
+        if (cfg.concluir) cfg.concluir();
+        cfg.limpar();
+      } catch (e) { /* a tela mudou */ }
+      vozMensagem('✅ Leitura concluída.', false);
+      vozControlesAtivos(false);
+      vozProgresso.hidden = true;
+      setTimeout(() => { if (sessao === vozSessao && audioBox.hidden && !vozInicio) vozBar.hidden = true; }, 3000);
+    }
+
+    document.getElementById('vozOfertaBtn').addEventListener('click', () => {
+      const dados = vozOfertaDados;
+      if (dados) aparelhoLer(dados.cfg, dados.preparo);
+    });
+    window.addEventListener('pagehide', () => { if (vozAparelho) vozParar(); }); // senão a voz continuaria falando com o app fechado
 
     // ---- Tela Leitura: a vista de frases ----
     // Destaca a frase e a mantém à vista, a menos que a pessoa tenha acabado de rolar a vista por conta própria. A frase destacada é também o ponto
@@ -7863,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.30'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.31'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -24892,6 +25162,20 @@ function saveTemplatesToStorage() {
       inicioAjustarAltura();
     }
 
+    // O texto de hoje fica guardado neste aparelho (6.16.31): reabrindo o app sem internet, o texto e os comentários adicionais já gerados aparecem
+    // (e podem ser ouvidos com a voz do aparelho). Só um dia: o do dia seguinte entra no lugar.
+    const TD_TEXTO_KEY = 'ns-td-texto-hoje'; // { dia, dados }
+    function tdTextoGuardado(chave) {
+      try {
+        const salvo = JSON.parse(localStorage.getItem(TD_TEXTO_KEY) || 'null');
+        return salvo && salvo.dia === chave && salvo.dados && salvo.dados.tema && Array.isArray(salvo.dados.comentario) ? salvo.dados : null;
+      } catch (e) { return null; }
+    }
+    function tdTextoGuardar(chave, dados) {
+      if (chave !== tdChave(tdHoje())) return;
+      try { localStorage.setItem(TD_TEXTO_KEY, JSON.stringify({ dia: chave, dados })); } catch (e) { /* sem localStorage ou memória cheia */ }
+    }
+
     async function tdCarregar(data) {
       tdData = data;
       const chave = tdChave(data);
@@ -24916,6 +25200,17 @@ function saveTemplatesToStorage() {
         td.tema.textContent = '🔒 Requer o código de pesquisa.';
         return;
       }
+      // Sem internet (ou com o sinal fraco, depois de 6 s de espera), aparece o texto guardado, se houver.
+      const guardado = tdTextoGuardado(chave);
+      let mostrouGuardado = false;
+      const mostrarGuardado = () => {
+        if (!guardado || mostrouGuardado || pedido !== tdPedido) return;
+        mostrouGuardado = true;
+        tdMostrar(guardado);
+        td.status.textContent = '📴 Texto guardado neste aparelho.';
+      };
+      const espera = guardado ? setTimeout(mostrarGuardado, 6000) : 0;
+      let recusado = false;
       try {
         const tdCorpo = { codigo, data: chave };
         const tdAparelho = aparelhoId();
@@ -24929,16 +25224,29 @@ function saveTemplatesToStorage() {
         });
         let dados = null;
         try { dados = await resposta.json(); } catch (e) { /* resposta sem JSON */ }
+        clearTimeout(espera);
         if (pedido !== tdPedido) return;
         if (!resposta.ok || !dados || !dados.tema) {
+          recusado = resposta.status === 401 || resposta.status === 403;
           throw new Error((dados && dados.erro) || (resposta.status === 404 || resposta.status === 501
             ? 'O texto diário só aparece no site publicado.'
             : 'Não consegui carregar o texto diário agora.'));
         }
         tdCache.set(chave, dados);
+        tdTextoGuardar(chave, dados);
+        if (mostrouGuardado) {
+          td.status.textContent = '';
+          if (!vozBar.hidden && (vozBar.parentNode === td.vozIa || vozBar.parentNode === td.vozTopo)) { // ouvindo: a tela não é remontada
+            tdVozCupom = typeof dados.vozCupom === 'string' ? dados.vozCupom : '';
+            return;
+          }
+        }
         tdMostrar(dados);
       } catch (e) {
+        clearTimeout(espera);
         if (pedido !== tdPedido) return;
+        if (!recusado) mostrarGuardado();
+        if (mostrouGuardado) return;
         td.tema.textContent = (navigator.onLine ? (e && e.message) || 'Não consegui carregar o texto diário agora.' : 'Sem conexão com a internet.') + ' Toque aqui e use 🌐 Abrir no wol.jw.org.';
       }
     }
@@ -25123,6 +25431,7 @@ function saveTemplatesToStorage() {
         lugar: td.vozIa,
         uso: 'texto-diario',
         fecharOferta: true,
+        vozAparelho: true,
         acesso: studyAccessError,
         vozExtra: { data: tdTexto.data, vozCupom: cupom },
         preparar: tdIaLeituraPreparar,
@@ -25139,7 +25448,7 @@ function saveTemplatesToStorage() {
       const vale = () => token === tdAutoToken && tdTexto && tdTexto.data === data;
       const aviso = texto => { td.iaStatus.textContent = texto; };
       if (!codigoLeituraSalvo()) return aviso('Para ler os comentários em voz alta, salve o código de leitura em Ajustes → Autorização de acessos.');
-      if (!navigator.onLine) return aviso('Sem conexão com a internet.');
+      if (!navigator.onLine && !(tdIaCache.get(data) || []).length) return aviso('Sem conexão com a internet.'); // com os comentários já na tela, o tocador oferece a voz do aparelho
       if (td.detalhe.hidden) td.abrir.click(); // abre o card para os comentários aparecerem na tela
       if (!(tdIaCache.get(data) || []).length) {
         const gerar = tdGerarComentarios(false);
@@ -25198,10 +25507,16 @@ function saveTemplatesToStorage() {
       if (!td.iaLista.children.length || !tdTexto) return;
       if (vozBar.parentNode === td.vozIa && !vozBar.hidden && !vozPauseBtn.hidden) return vozParar();
       const cupomIa = tdIaVozCupons.get(tdTexto.data) || '';
-      if (!cupomIa) return showAlert('Gere os comentários de novo (ou recupere um salvamento recente) para poder ouvi-los.', 'Leitura em voz alta');
       tdAutoToken++; // a pessoa pediu os comentários: a rotina automática (se estava em andamento) desiste
       const cfg = tdComentariosCfg(cupomIa);
-      vozAbrirPronto({ lugar: cfg.lugar, texto: 'Pronto para ler os comentários.', acesso: cfg.acesso, iniciar: () => leitorLer(cfg) });
+      if (!cupomIa) { // sem a autorização do servidor para estes comentários: dá para gerar de novo ou ouvir com a voz do aparelho
+        vozParar();
+        vozBarEm(cfg.lugar);
+        vozMensagem('Para ouvir com a voz do Google, gere os comentários de novo.', true);
+        vozControlesAtivos(false);
+        return aparelhoOferecer(cfg, null);
+      }
+      vozAbrirPronto({ lugar: cfg.lugar, texto: 'Pronto para ler os comentários.', acesso: cfg.acesso, iniciar: () => leitorLer(cfg), cfg });
     });
     // O botão fica com contorno enquanto o tocador está nos comentários e aberto.
     const tdIaMarcarTocando = new MutationObserver(() => td.ouvirIaBtn.classList.toggle('tocando', vozBar.parentNode === td.vozIa && !vozBar.hidden));
@@ -36805,13 +37120,13 @@ function saveTemplatesToStorage() {
       const existente = (bibliaEstado.resumos[ent.cap.id] || '').trim();
       if (!existente && !codigoResumoSalvo()) { bibliaAudioErro(chave, 'Para gerar o resumo automático, salve o código de resumo em Ajustes → Autorização de acessos.'); return false; }
       if (!codigoLeituraSalvo()) { bibliaAudioErro(chave, 'Para ler o resumo em voz alta, salve o código de leitura em Ajustes → Autorização de acessos.'); return false; }
-      if (!navigator.onLine) { bibliaAudioErro(chave, 'Sem conexão com a internet.'); return false; }
+      if (!existente && !navigator.onLine) { bibliaAudioErro(chave, 'Sem conexão com a internet.'); return false; } // com o resumo pronto, o tocador oferece a voz do aparelho
       if (bibliaResumoAlvo) bibliaFecharResumo(false);
       bibliaAbrirResumo(ent.item, ent.cap, a.origem === 'livros' ? 'livros' : '', true);
       const cfg = bibliaResumoCfg();
       if (!existente) {
         const gerar = bibliaGerarResumo();
-        await bibliaLerAteOFim({ ...cfg, preparar: () => ({ unidades: [{ falado: 'Aguarde... gerando resumo', paragrafo: 0 }], desde: 0 }), nomeAudio: () => 'Aviso', destacar: () => {}, limpar: () => {} });
+        await bibliaLerAteOFim({ ...cfg, vozAparelho: false, preparar: () => ({ unidades: [{ falado: 'Aguarde... gerando resumo', paragrafo: 0 }], desde: 0 }), nomeAudio: () => 'Aviso', destacar: () => {}, limpar: () => {} });
         await gerar;
         if (token !== bibliaAutoToken) return false;
         if (!(bibliaResumoTexto.value || '').trim()) return false; // não gerou: o motivo está na tela do resumo
@@ -37084,6 +37399,7 @@ function saveTemplatesToStorage() {
       return {
         lugar: bibliaResumoVozEl,
         uso: 'leitura',
+        vozAparelho: true,
         acesso: () => (!codigoLeituraSalvo() ? 'Salve o código de leitura em Ajustes → 🔐 Autorização de acessos.' : !navigator.onLine ? 'Sem conexão com a internet.' : ''),
         preparar: () => {
           if (!bibliaResumoTexto.value.trim()) return 'Não há resumo para ouvir.';
@@ -37101,7 +37417,7 @@ function saveTemplatesToStorage() {
     bibliaResumoOuvirBtn.addEventListener('click', () => {
       if (vozBar.parentNode === bibliaResumoVozEl && !vozBar.hidden && !vozPauseBtn.hidden) return vozParar(); // tocar de novo para
       const cfg = bibliaResumoCfg();
-      vozAbrirPronto({ lugar: cfg.lugar, texto: 'Pronto para ler o resumo.', acesso: cfg.acesso, iniciar: () => leitorLer(cfg) });
+      vozAbrirPronto({ lugar: cfg.lugar, texto: 'Pronto para ler o resumo.', acesso: cfg.acesso, iniciar: () => leitorLer(cfg), cfg });
     });
 
     // O ícone brilha enquanto o tocador está aberto no resumo (como o 🔊 do texto diário).

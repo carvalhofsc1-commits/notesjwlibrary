@@ -642,6 +642,11 @@
                 </select>
               </div>
               <div id="vozLista" class="voz-lista" role="menu" aria-label="Voz da leitura" hidden></div>
+              <!-- Voz do aparelho (6.16.31): aparece só sem internet, quando a leitura falha ou quando o áudio demora (comentários do texto diário e resumo da Bíblia). -->
+              <div id="vozOferta" class="leitura-audio voz-oferta" hidden>
+                <span>Se preferir, ouça agora com a voz do próprio aparelho, que não depende da internet.</span>
+                <button id="vozOfertaBtn" class="secondary" type="button">📴 Ler com a voz do aparelho</button>
+              </div>
               <p id="vozInfo" class="voz-info" hidden></p>
               <!-- Salvar o áudio: oferecido ao fim de uma leitura e pelos botões 💾 da Leitura, do texto diário e dos comentários. -->
               <div id="vozAudioBox" class="leitura-audio" hidden>

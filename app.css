@@ -10379,6 +10379,18 @@
       margin-top: 6px;
     }
 
+    /* A oferta da voz do aparelho (sem internet ou quando a leitura falha). */
+    .voz-bar .voz-oferta {
+      gap: 10px;
+      border-color: #38bdf8;
+      background: var(--card);
+    }
+
+    .voz-bar .voz-oferta>button {
+      min-height: 40px;
+      font-size: .92rem;
+    }
+
     .voz-info {
       margin: 6px 0 0;
       font-size: .7rem;
