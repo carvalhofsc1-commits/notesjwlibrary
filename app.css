@@ -509,7 +509,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       padding: 12px 12px 0;
       border-top: 1px solid var(--line);
     }
@@ -653,7 +653,7 @@
     .single-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr); /* a coluna pode encolher: um filho largo não empurra o cartão para fora da tela */
-      gap: 22px;
+      gap: 10px;
     }
 
     .card {
@@ -904,7 +904,7 @@
     .ai-options {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 8px;
+      gap: 10px;
       margin-top: 10px;
     }
 
@@ -1048,7 +1048,7 @@
 
     .textos-acoes {
       display: grid;
-      gap: 8px;
+      gap: 10px;
       margin-top: 8px;
     }
 
@@ -1158,7 +1158,7 @@
 
     .visor-acoes {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       padding: 0 12px 8px;
     }
 
@@ -1667,7 +1667,7 @@
 
     .update-banner-actions {
       display: flex;
-      gap: 8px;
+      gap: 10px;
     }
 
     .ai-sentinela-btn {
@@ -1724,7 +1724,7 @@
       margin: 8px;
       padding: 0;
       display: grid;
-      gap: 8px;
+      gap: 10px;
     }
 
     /* Categorias (Comentários, Dirigentes, Esboços): contêineres recolhíveis com a cor do grupo correspondente da tela Reuniões. */
@@ -1863,7 +1863,7 @@
 
     .historico-acoes {
       display: flex;
-      gap: 8px;
+      gap: 10px;
     }
 
     .historico-acoes button {
@@ -2097,7 +2097,7 @@
     .ai-study-picker {
       display: flex;
       align-items: flex-end;
-      gap: 8px;
+      gap: 10px;
       margin-top: 10px;
     }
 
@@ -2244,7 +2244,7 @@
     .ai-week {
       display: flex;
       align-items: stretch;
-      gap: 8px;
+      gap: 10px;
       margin-top: 10px;
     }
 
@@ -2580,7 +2580,7 @@
     details.subsection {
       border: 1px solid var(--muted);
       border-radius: 10px;
-      margin: 12px 0 0;
+      margin: 10px 0 0;
       background: var(--card);
     }
 
@@ -2913,7 +2913,7 @@
     .option-buttons {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
-      gap: 8px;
+      gap: 10px;
       margin-top: 6px;
     }
 
@@ -3066,7 +3066,7 @@
     .main-actions {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
-      gap: 8px;
+      gap: 10px;
       width: 100%;
       align-items: stretch;
       margin: 10px 0 14px;
@@ -3260,7 +3260,7 @@
 
     .quickbar-actions {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       margin-top: 8px;
       flex-wrap: wrap;
     }
@@ -3513,7 +3513,7 @@
     .templates {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
-      gap: 8px;
+      gap: 10px;
       margin-top: 8px;
     }
 
@@ -3724,14 +3724,14 @@
     }
 
     .modelo-mais {
-      margin-top: 14px;
+      margin-top: 10px;
       padding-top: 6px;
       border-top: 1px solid var(--line);
     }
 
     .modelo-mais button {
       width: 100%;
-      margin-top: 8px;
+      margin-top: 10px;
     }
 
     /* ---------- Caracteres ---------- */
@@ -4000,7 +4000,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       margin: 6px 0 0;
     }
 
@@ -4194,7 +4194,7 @@
 
     .admin-code-row {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       align-items: stretch;
       margin-top: 8px;
     }
@@ -4764,7 +4764,7 @@
     /* Ritmo vertical da tela: o mesmo espaço entre uma caixa e outra (nada fica emendado). */
     .anotacoes-workspace {
       display: grid;
-      gap: 14px;
+      gap: 10px;
     }
 
     /* O display da grade vencia o atributo hidden: no menu aparecia o campo de anotações. */
@@ -5219,7 +5219,7 @@
 
     .anot-reuniao-nova {
       display: grid;
-      gap: 6px;
+      gap: 10px;
       margin: 0 0 16px;
     }
 
@@ -5247,7 +5247,7 @@
 
     .anot-reuniao-linha {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       align-items: stretch;
     }
 
@@ -5260,7 +5260,7 @@
     /* 6.15.39: opções adicionais da lista das partes (mudar a ordem, importar parte gravada): finas e discretas, dividindo a linha */
     .anot-reuniao-extras {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       margin: 8px 0;
     }
 
@@ -5736,7 +5736,7 @@
     .anotacoes-modos {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
+      gap: 10px;
     }
 
     .anotacoes-modo-btn {
@@ -6020,7 +6020,7 @@
 
     .anotacoes-orador-campos {
       display: grid;
-      gap: 8px;
+      gap: 10px;
       margin-top: 6px;
       text-align: left;
     }
@@ -6110,7 +6110,7 @@
     .anotacoes-acoes {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr)) 3.2rem;
-      gap: 8px;
+      gap: 10px;
       margin-top: 12px;
     }
 
@@ -6222,7 +6222,7 @@
 
     .screen-anotacoes .anotacoes-topo {
       grid-template-columns: 4.4rem minmax(0, 1fr) 4.4rem;
-      gap: 8px;
+      gap: 10px;
       margin-bottom: 10px;
       padding-bottom: 8px;
     }
@@ -6299,7 +6299,7 @@
 
     .screen-anotacoes .anotacoes-acoes {
       grid-template-columns: repeat(3, minmax(0, 1fr)) 2.6rem;
-      gap: 6px;
+      gap: 10px;
     }
 
     .screen-anotacoes .anotacoes-acoes button {
@@ -6392,7 +6392,7 @@
     /* Iniciar anotação e, ao lado, a lixeira que limpa o orador e a congregação. */
     .anotacoes-parte-botoes {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       margin-top: 10px;
     }
 
@@ -6563,7 +6563,7 @@
     .anotacoes-linha-jw {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
+      gap: 10px;
       margin-top: 10px;
     }
 
@@ -6796,7 +6796,7 @@
     .screen-anotacoes .anotacoes-acoes-campo {
       display: grid;
       grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr) 2.6rem; /* 6.11.40: o do meio (🔑 ✨ Formatar com IA) é o mais largo */
-      gap: 6px;
+      gap: 10px;
       margin-top: 8px;
     }
 
@@ -6838,7 +6838,7 @@
     .screen-anotacoes .anotacoes-final {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
+      gap: 10px;
       margin-top: 14px;
       padding: 0;
       border: 0;
@@ -6882,7 +6882,7 @@
 
     .screen-anotacoes .anotacoes-revisao-card {
       display: grid;
-      gap: 8px;
+      gap: 10px;
       padding: 12px;
       border: 1px solid var(--line);
       border-radius: 12px;
@@ -6985,7 +6985,7 @@
     }
 
     .leitura-dica {
-      margin: 0 0 8px;
+      margin: 0 0 10px;
     }
 
     .leitura-dica>summary {
@@ -7070,7 +7070,7 @@
 
     .leitura-fonte {
       display: flex;
-      gap: 4px;
+      gap: 10px;
       margin-left: 4px;
     }
 
@@ -7226,7 +7226,7 @@
       display: block;
       flex: 1 1 200px;
       min-height: 200px;
-      margin-top: 8px;
+      margin-top: 10px;
       resize: none;
       border-width: 1px;
       border-color: var(--rosa-border);
@@ -7590,7 +7590,7 @@
     .leitura-marca-botoes {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 10px;
     }
 
     .leitura-marca-botoes button {
@@ -7677,7 +7677,7 @@
     .leitura-acoes {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 10px;
       margin-top: 8px;
     }
 
@@ -7714,7 +7714,7 @@
     /* O nome do arquivo importado continua à mostra (numa linha só) até a pessoa tocar em Limpar. */
     body.leitura-lendo .screen-leitura .leitura-acoes {
       display: flex;
-      gap: 6px;
+      gap: 10px;
       margin-top: 8px;
     }
 
@@ -7747,7 +7747,7 @@
     .inicio-grid {
       display: flex;
       flex-direction: column;
-      gap: 22px;
+      gap: 10px;
     }
 
     .inicio-grid>.atalhos-card {
@@ -7902,7 +7902,7 @@
     .td-topo {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
     }
 
     .td-card .td-nav {
@@ -8326,7 +8326,7 @@
       }
 
       .inicio-grid {
-        gap: 8px;
+        gap: 10px;
       }
 
       .inicio-grid>.card {
@@ -8402,7 +8402,7 @@
       }
 
       .atalhos-grid {
-        gap: 8px;
+        gap: 10px;
       }
 
       .atalhos-grid .atalho,
@@ -8481,7 +8481,7 @@
       }
 
       .atalhos-grid {
-        gap: 6px;
+        gap: 10px;
       }
 
       .atalhos-grid .atalho,
@@ -8938,7 +8938,7 @@
       margin: 8px 0 0;
       padding: 0;
       display: grid;
-      gap: 6px;
+      gap: 10px;
     }
 
     .s34-item {
@@ -9058,7 +9058,7 @@
     .backup-controls {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 10px;
       margin-top: 6px;
     }
 
@@ -9168,7 +9168,7 @@
     .bk-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
       margin-top: 10px;
     }
 
@@ -9506,7 +9506,7 @@
     .backup-item-head {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       font-weight: 700;
       line-height: 1.3;
     }
@@ -10203,7 +10203,7 @@
     }
 
     #acessosSection .acesso-item {
-      margin-top: 8px;
+      margin-top: 10px;
     }
 
     #acessosSection :is(.acesso-grupo, .acesso-item) > summary {
@@ -10337,7 +10337,7 @@
 
     .acesso-linha {
       display: flex;
-      gap: 6px;
+      gap: 10px;
       margin-bottom: 8px;
     }
 
@@ -10532,7 +10532,7 @@
     .exportar-bloco {
       margin-top: 10px;
       display: grid;
-      gap: 8px;
+      gap: 10px;
     }
 
     .exportar-bloco[hidden],
@@ -10550,7 +10550,7 @@
     /* Exportar para Word e Compartilhar dividem a mesma linha (no computador o Compartilhar não aparece e o Exportar ocupa a linha toda). */
     .exportar-linha {
       display: flex;
-      gap: 8px;
+      gap: 10px;
     }
 
     .exportar-linha button {
@@ -10622,7 +10622,7 @@
     .voz-admin-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 10px;
     }
 
     /* O rótulo ocupa a sobra de altura: os campos ficam alinhados mesmo quando um rótulo quebra em duas linhas. */
@@ -10895,7 +10895,7 @@
 
       .top-text-actions {
         display: flex;
-        gap: 6px;
+        gap: 10px;
       }
 
       .top-text-actions {
@@ -11022,7 +11022,7 @@
       /* Sem Desfazer, Limpar e Copiar (que foram para o topo) sobram 9 botões: 3 + 3 + 3 (a terceira fileira são as fontes). */
       .main-actions {
         grid-template-columns: repeat(3, 1fr);
-        gap: 6px;
+        gap: 10px;
       }
 
       .action-item {
@@ -11288,7 +11288,7 @@
     .acesso-site-acoes {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
       margin-top: 12px;
     }
 
@@ -11449,7 +11449,7 @@
 
     .acesso-site-form {
       display: grid;
-      gap: 6px;
+      gap: 10px;
       margin-top: 12px;
     }
 
@@ -11632,7 +11632,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
       margin-top: 8px;
       max-width: 100%;
     }
@@ -11832,7 +11832,7 @@
       background: color-mix(in srgb, #f59e0b 36%, var(--card));
     }
     /* Tela Áudio em texto */
-    .transcricao-importar { display: flex; gap: 6px; }
+    .transcricao-importar { display: flex; gap: 10px; }
     .transcricao-importar button { flex: 1 1 0; margin: 0; width: auto; min-width: 0; padding-left: 6px; padding-right: 6px; font-size: .88rem; }
     .transcricao-rotulo { display: block; margin: 12px 0 4px; font-size: .9rem; font-weight: 700; }
     .transcricao-area { width: 100%; min-height: 9em; resize: vertical; box-sizing: border-box; }
@@ -12050,7 +12050,7 @@
 
     /* Mesclar backups (2 a 5 arquivos). */
     .backup-open-row #backupMergeBtn {
-      margin-top: 8px;
+      margin-top: 10px;
     }
 
     .backup-mesclar {
@@ -12945,7 +12945,7 @@ details.subsection.ebc-subsection#publicoBox.s34-bloqueado {
 }
 
 .tr-linha {
-  gap: 6px;
+  gap: 10px;
 }
 
 .tr-linha button {
@@ -13212,7 +13212,7 @@ details.transcricao-bloco:not([open]) {
 .transcricao-ia-acoes {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
 }
 
 .transcricao-ia-acoes button {
@@ -13329,7 +13329,7 @@ details.transcricao-bloco:not([open]) {
 .transcricao-pasta {
   display: flex;
   align-items: stretch;
-  gap: 6px;
+  gap: 10px;
   margin: 8px 0 4px;
 }
 
@@ -13525,7 +13525,7 @@ details.transcricao-bloco:not([open]) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -13728,7 +13728,7 @@ details.transcricao-bloco:not([open]) {
 .biblia-secoes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
 }
 .biblia-secao-btn {
   display: flex;
@@ -13821,7 +13821,7 @@ details.transcricao-bloco:not([open]) {
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   margin-bottom: 8px;
 }
 .biblia-grupos-topo .biblia-caixa-titulo {
@@ -13876,7 +13876,7 @@ details.transcricao-bloco:not([open]) {
 #bibliaProgCaixa .biblia-grupos-topo {
   flex-wrap: nowrap;
   align-items: stretch;
-  gap: 8px;
+  gap: 10px;
 }
 #bibliaSecaoTitulo {
   flex: 1 1 auto;
@@ -14017,7 +14017,7 @@ body.biblia-resumo-aberto { overflow: hidden; }
 .biblia-lista {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 .biblia-grupo {
   border: 1px solid color-mix(in srgb, var(--brand) 50%, var(--line)); /* uma moldura só: a da barra de dentro foi tirada */
@@ -14108,7 +14108,7 @@ body.biblia-resumo-aberto { overflow: hidden; }
 .biblia-modo {
   border: 1px solid color-mix(in srgb, var(--brand) 55%, var(--line));
   border-radius: 16px;
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   background: color-mix(in srgb, var(--brand) 6%, var(--card));
 }
 .biblia-modo > summary {
@@ -14390,7 +14390,7 @@ body.biblia-resumo-aberto { overflow: hidden; }
 .biblia-player .voz-progresso { height: 14px; cursor: pointer; touch-action: pan-y; }
 .biblia-player .voz-controles button:disabled { opacity: .4; }
 .biblia-player .voz-controles select { width: 64px; padding: 2px 4px; }
-.bp-acoes { display: flex; gap: 8px; margin-top: 10px; }
+.bp-acoes { display: flex; gap: 10px; margin-top: 10px; }
 .biblia-painel .bp-acoes > * {
   flex: 1 1 0;
   box-sizing: border-box;
@@ -14532,10 +14532,10 @@ body.biblia-resumo-aberto { overflow: hidden; }
 .biblia-player .bp-versiculo[hidden] { display: none; }
 
 /* Ajustes → Leitura da Bíblia: marcar capítulos já lidos e recomeçar o ciclo. Cada opção numa moldura; campos e botão sempre na largura toda. */
-.bib-opcao { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.bib-opcao { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .bib-opcao .bib-marcar-tit { margin: 0; font-size: .9rem; font-weight: 800; }
 .bib-opcao select, .bib-opcao button { width: 100%; min-width: 0; box-sizing: border-box; margin: 0; }
-.bib-marcar-linha { display: flex; align-items: center; gap: 8px; }
+.bib-marcar-linha { display: flex; align-items: center; gap: 10px; }
 .bib-marcar-linha select { flex: 1 1 0; width: auto; }
 .bib-marcar-linha span { flex: 0 0 auto; font-size: .85rem; }
 #bibZerarBtn { width: 100%; box-sizing: border-box; margin: 0; }
@@ -14600,9 +14600,9 @@ button.processando:disabled { opacity: 1; cursor: progress; }
     .consumo-mes {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
-      gap: 8px;
+      gap: 10px;
       align-items: center;
-      margin: 6px 0 8px;
+      margin: 10px 0;
     }
 
     .consumo-mes label {
@@ -15104,7 +15104,7 @@ button.modelos-salvar {
 .modelos-salvar-linha {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
   margin-top: 8px;
 }
 .modelos-salvar-linha > button { width: 100%; margin: 0; }
@@ -15451,7 +15451,7 @@ a.esboco-info-tema {
 .anotacoes-gravacao .anotacoes-grav-botoes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 10px;
 }
 /* 6.13.21: carregar texto, Word ou PDF — na linha inteira, embaixo dos dois botões de áudio */
 .anotacoes-gravacao .anotacoes-grav-botoes .anotacoes-carregar-texto {
@@ -15528,7 +15528,7 @@ body.leitura-lendo .screen-leitura .leitura-acoes .leitura-ler[data-ia-nota]::af
 
 .grav-acoes {
   display: flex;
-  gap: 6px;
+  gap: 10px;
 }
 
 .grav-acoes button {
@@ -15650,7 +15650,7 @@ body.leitura-lendo .screen-leitura .leitura-acoes .leitura-ler[data-ia-nota]::af
 .anotacoes-biblia-previa-acoes {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 10px;
 }
 
 .anotacoes-biblia-previa-acoes button {
@@ -15840,7 +15840,7 @@ body.leitura-lendo .screen-leitura .leitura-acoes .leitura-ler[data-ia-nota]::af
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin: 8px 0;
+  margin: 10px 0;
 }
 
 .extrato-resumo > div {
@@ -15953,7 +15953,7 @@ body.leitura-lendo .screen-leitura .leitura-acoes .leitura-ler[data-ia-nota]::af
   display: flex;
   flex-wrap: nowrap;
   align-items: stretch;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   margin: 8px 0;
 }
@@ -15990,7 +15990,7 @@ body.leitura-lendo .screen-leitura .leitura-acoes .leitura-ler[data-ia-nota]::af
   display: flex;
   flex-wrap: nowrap;
   align-items: stretch;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   max-width: 100%;
 }
@@ -16047,7 +16047,7 @@ body.leitura-lendo .screen-leitura .leitura-acoes .leitura-ler[data-ia-nota]::af
 }
 
 /* 6.15.72: o esboço ocupa a linha e a lixeira dele fica ao lado, com largura fixa. */
-.outros-base-linha { display: flex; align-items: stretch; gap: 6px; min-width: 0; }
+.outros-base-linha { display: flex; align-items: stretch; gap: 10px; min-width: 0; }
 .outros-base-linha > .outros-base-item { flex: 1 1 auto; min-width: 0; }
 #outrosBaseLista .outros-base-apagar { flex: 0 0 44px; width: 44px; min-width: 0; height: auto; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 1.1rem; }
 
@@ -16283,7 +16283,7 @@ body[data-screen="pesquisa"] :is(.screen-inicio, .screen-editor, .screen-formata
   box-shadow: none;
   padding: 14px;
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 .pesq-titulo {
   margin: 0;
@@ -16291,7 +16291,7 @@ body[data-screen="pesquisa"] :is(.screen-inicio, .screen-editor, .screen-formata
 }
 .pesq-abas {
   display: flex;
-  gap: 6px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 .pesq-abas .pesq-aba {
@@ -16349,7 +16349,7 @@ body[data-screen="pesquisa"] :is(.screen-inicio, .screen-editor, .screen-formata
 .pesq-acoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
   margin-top: 10px;
 }
 button.pesq-fino {
@@ -16572,7 +16572,7 @@ button.pesq-fino {
 /* Aba Texto bíblico do Assistente de pesquisas: a linha da referência (campo + 3 ícones), o seletor (o mesmo visual das Anotações), a
    prévia do texto, o texto escolhido e as palavras-chave. */
 .pesq-card { --anot-cor: var(--accent); }
-.pesq-ref-linha { display: flex; gap: 6px; align-items: stretch; }
+.pesq-ref-linha { display: flex; gap: 10px; align-items: stretch; }
 .pesq-ref-linha .pesq-ref { flex: 1 1 auto; min-width: 0; }
 .pesq-ref-linha > button.pesq-icone { flex: 0 0 auto; min-width: 42px; padding: 6px 8px; border-radius: 10px; }
 .pesq-pick { margin: 8px 0 0; }
@@ -16609,7 +16609,7 @@ a.pesq-link-botao {
   min-width: 0;
   white-space: nowrap;
 }
-.pesq-palavras { display: grid; gap: 6px; }
+.pesq-palavras { display: grid; gap: 10px; }
 .pesq-acao-bloco { padding: 0 2px; }
 .pesq-acao-bloco .pesq-acoes { margin-top: 0; }
 .pesq-res-corpo .pesq-res-texto { margin: 0 0 12px; }
@@ -16820,10 +16820,10 @@ a.pesq-videos-jw { display: flex; width: 100%; box-sizing: border-box; margin: 0
 .anot-reuniao-info-rotulo + strong { margin-bottom: 4px; overflow-wrap: anywhere; }
 .anot-vm { margin: 10px 0 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); min-width: 0; }
 .anot-vm-rotulo { font-weight: 700; font-size: .92rem; cursor: pointer; }
-.anot-vm-corpo { display: grid; gap: 8px; margin-top: 8px; min-width: 0; }
+.anot-vm-corpo { display: grid; gap: 10px; margin-top: 8px; min-width: 0; }
 @keyframes anotTemaPreenchido { from { box-shadow: 0 0 0 3px var(--accent); } to { box-shadow: 0 0 0 0 transparent; } }
 .anot-tema-preenchido { animation: anotTemaPreenchido 1.6s ease-out; }
-.anot-vm-semana { display: flex; align-items: center; gap: 8px; }
+.anot-vm-semana { display: flex; align-items: center; gap: 10px; }
 .anot-vm-semana .anot-vm-seta { flex: 0 0 auto; width: 40px; min-height: 34px; padding: 4px 0; }
 .anot-vm-semana-nome { flex: 1 1 auto; min-width: 0; text-align: center; font-weight: 600; font-size: .9rem; }
 .anot-vm .anot-vm-carregar { min-height: 34px; padding: 6px 12px; border-radius: 999px; font-size: .88rem; }
@@ -17254,11 +17254,11 @@ body[data-screen="salvas"] #secaoHistorico { display: block !important; margin: 
 .fontes-ausente { opacity: .65; }
 
 /* 6.10.81: Anotações · Transcrições na íntegra — Copiar, "Pôr nas anotações" (com espaço para o texto inteiro) e a lixeira numa grade. */
-.anot-transc-botoes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) 48px; gap: 6px; margin: 0; }
+.anot-transc-botoes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) 48px; gap: 10px; margin: 0; }
 .anot-transc-botoes > button { width: 100%; min-width: 0; margin: 0; padding: 8px 6px; font-size: .88rem; line-height: 1.2; white-space: normal; text-align: center; }
 
 /* 6.10.86: aviso de versão nova — os botões Atualizar agora e Depois ocupam a largura toda, lado a lado. */
-.update-banner-actions { flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; width: 100%; }
+.update-banner-actions { flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; width: 100%; }
 .update-banner-actions > button { width: 100%; min-width: 0; margin: 0; }
 
 /* 6.11.00: computador (tela a partir de 1180 px) — os atalhos das telas ficam no centro da barra do topo e a marca NoteStyle vai para o lado
@@ -17310,7 +17310,7 @@ body[data-screen="familia"] :is(.screen-inicio, .screen-editor, .screen-formatar
   box-shadow: none;
   padding: 14px;
   display: grid;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
@@ -17393,7 +17393,7 @@ body[data-screen="familia"] :is(.screen-inicio, .screen-editor, .screen-formatar
 }
 .fam-bloco {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   padding: 12px;
   background: var(--inicio-cinza);
   border: 1px solid var(--line);
@@ -17482,7 +17482,7 @@ input[type="time"].fam-campo::-webkit-date-and-time-value { text-align: left; mi
   flex: none;
 }
 .fam-check span { min-width: 0; overflow-wrap: anywhere; }
-.fam-membros { display: grid; gap: 8px; min-width: 0; }
+.fam-membros { display: grid; gap: 10px; min-width: 0; }
 .fam-membro {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 40px;
@@ -17493,7 +17493,7 @@ input[type="time"].fam-campo::-webkit-date-and-time-value { text-align: left; mi
     "situacao situacao"
     "anosit anosit"
     "priv priv";
-  gap: 6px;
+  gap: 10px;
   align-items: center;
   min-width: 0;
   max-width: 100%;
@@ -17504,7 +17504,7 @@ input[type="time"].fam-campo::-webkit-date-and-time-value { text-align: left; mi
   border-radius: 12px;
 }
 /* Campo de texto com o botão 🗑️ ao lado para limpar (6.11.15); a caixa de texto cresce com o conteúdo. */
-.fam-limpavel { display: flex; gap: 6px; align-items: flex-start; min-width: 0; max-width: 100%; }
+.fam-limpavel { display: flex; gap: 10px; align-items: flex-start; min-width: 0; max-width: 100%; }
 .fam-limpavel > .fam-campo { flex: 1 1 auto; min-width: 0; }
 .fam-limpavel > textarea.fam-campo { resize: none; overflow: hidden; min-height: 40px; }
 .fam-limpar-campo {
@@ -17573,8 +17573,8 @@ button.secondary.fam-atalho-ativo { background: color-mix(in srgb, #3b82f6 18%, 
 .fam-jogos-box > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .fam-jogos-box .fam-checks.fam-desligado { opacity: .5; }
 /* Rodapé da caixa de jogos alinhado: os dois botões em duas colunas iguais. */
-.fam-jogos-rodape { display: grid; gap: 8px; margin-top: 8px; min-width: 0; width: 100%; box-sizing: border-box; }
-.fam-acoes-dupla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; min-width: 0; width: 100%; }
+.fam-jogos-rodape { display: grid; gap: 10px; margin-top: 8px; min-width: 0; width: 100%; box-sizing: border-box; }
+.fam-acoes-dupla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; min-width: 0; width: 100%; }
 .fam-acoes-dupla > .fam-fino { width: 100%; min-width: 0; margin: 0; }
 /* 6.13.45: Verdadeiro (verde) e Falso (vermelho) no jogo Verdadeiro ou falso */
 #participarSessao .fam-acoes-dupla > .fam-vf-verdadeiro { background: #dcfce7; border: 1.5px solid #4ade80; color: #14532d; }
@@ -17603,7 +17603,7 @@ button.secondary.fam-atalho-ativo { background: color-mix(in srgb, #3b82f6 18%, 
 .fam-membro .fam-priv { grid-area: priv; min-width: 0; border: 1px solid var(--line, #cbd5e1); border-radius: 10px; padding: 0 10px; }
 .fam-membro .fam-priv > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-size: .95rem; font-weight: 600; }
 .fam-membro .fam-priv-lista { padding: 0 0 10px; }
-.fam-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
+.fam-acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-width: 0; }
 .fam-fino {
   width: auto;
   min-height: 40px;
@@ -17624,7 +17624,7 @@ button.secondary.fam-atalho-ativo { background: color-mix(in srgb, #3b82f6 18%, 
 .fam-prog-card { min-width: 0; }
 .fam-prog-card > summary.fam-prog-titulo { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 .fam-prog-card[open] > summary.fam-prog-titulo { margin-bottom: 8px; }
-.fam-prog-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; text-align: left; }
+.fam-prog-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 0; text-align: left; }
 .fam-prog-item { display: grid; gap: 6px; min-width: 0; font-size: .92rem; text-align: left; }
 .fam-prog-linha { display: grid; grid-template-columns: 1.4em 4.8em 1.6em minmax(0, 1fr); column-gap: 6px; align-items: baseline; justify-items: start; min-width: 0; text-align: left; }
 .fam-prog-icone { text-align: center; justify-self: center; }
@@ -17641,14 +17641,14 @@ button.secondary.fam-atalho-ativo { background: color-mix(in srgb, #3b82f6 18%, 
 .fam-prog-msg { margin: 0; font-size: .88rem; color: var(--danger); overflow-wrap: anywhere; }
 .fam-prog-refazer { display: block; width: 100%; margin: 0; min-height: 40px; box-sizing: border-box; }
 /* 🔄 Trocar este quadro (6.12.74): o botão na largura toda do quadro; o painel com a instrução opcional e o "Trocar agora" (largura toda). */
-.fam-trocar { display: grid; gap: 8px; min-width: 0; margin-top: 8px; }
+.fam-trocar { display: grid; gap: 10px; min-width: 0; margin-top: 8px; }
 .fam-trocar-btn { display: block; width: 100%; margin: 0; min-height: 40px; box-sizing: border-box; }
-.fam-trocar-painel { display: grid; gap: 6px; min-width: 0; padding: 10px; border: 1px solid var(--sv-azul-bd, #bfdbfe); border-radius: 10px; }
+.fam-trocar-painel { display: grid; gap: 10px; min-width: 0; padding: 10px; border: 1px solid var(--sv-azul-bd, #bfdbfe); border-radius: 10px; }
 .fam-trocar-painel[hidden] { display: none; }
 .fam-trocar-rotulo { font-size: .88rem; font-weight: 600; }
 .fam-trocar-instrucao { width: 100%; min-width: 0; box-sizing: border-box; resize: vertical; }
 /* 6.13.25: o botão principal e o Cancelar (só o ✖️, bem menor) na mesma linha; o principal cresce e ocupa o resto */
-.fam-trocar-painel .fam-acoes { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 6px; }
+.fam-trocar-painel .fam-acoes { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 10px; }
 .fam-trocar-painel .fam-acoes > .fam-trocar-ir { flex: 1 1 auto; width: auto; min-width: 0; margin: 0; }
 .fam-trocar-painel .fam-acoes > .fam-trocar-cancelar { flex: 0 0 48px; width: 48px; min-width: 48px; margin: 0; padding: 0; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; }
 /* Mensagem de teto de gastos atingido (6.11.07): letras vermelhas, moldura ao redor e sem negrito. */
@@ -17791,7 +17791,7 @@ button.secondary.fam-atalho-ativo { background: color-mix(in srgb, #3b82f6 18%, 
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.fam-opcao-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.fam-opcao-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
 @media (max-width: 420px) {
   .fam-topo { grid-template-columns: 1fr; gap: 8px; }
   .fam-titulo { font-size: 1.05rem; }
@@ -17802,7 +17802,7 @@ button.secondary.fam-atalho-ativo { background: color-mix(in srgb, #3b82f6 18%, 
 /* ---- Adoração compartilhada (6.11.48): painel de compartilhar, código grande e lista de nomes ---- */
 .fam-sessao-painel {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   padding: 12px;
   border: 1px solid var(--sv-azul-bd);
   border-radius: 10px;
@@ -17852,7 +17852,7 @@ button.secondary.fam-atalho-ativo { background: color-mix(in srgb, #3b82f6 18%, 
   box-shadow: none;
 }
 .fam-sessao-chip-x:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
-.fam-sessao-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; min-width: 0; }
+.fam-sessao-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; min-width: 0; }
 .fam-sessao-add input { min-width: 0; }
 /* ---- 6.11.49: adoração em família ao vivo (tela Participar) ---- */
 body:not([data-screen="participar"]) .screen-participar,
@@ -17864,16 +17864,16 @@ body[data-screen="participar"] :is(.screen-inicio, .screen-editor, .screen-forma
 .fam-sessao-recente { text-align: left; justify-content: flex-start; }
 .fam-sessao-assumir { margin-top: 14px; border: 1px solid #dde3ee; border-radius: 10px; padding: 8px 12px; background: #fafbfd; }
 .fam-sessao-assumir summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
-.fam-sessao-assumir-campos { display: grid; gap: 8px; margin-top: 6px; }
+.fam-sessao-assumir-campos { display: grid; gap: 10px; margin-top: 6px; }
 .fam-sessao-chip-nome { border-radius: 999px; padding: 6px 14px; }
 #participarNomes { margin: 8px 0 10px; }
 #participarNomeVoltar { margin-top: 10px; }
 .fam-sessao-cabeca { margin-bottom: 8px; }
-.fam-sessao-dirigente { background: #f3f7fd; border: 1px solid #d6e2f3; border-radius: 12px; padding: 10px 12px; margin: 8px 0 12px; display: grid; gap: 8px; }
-.fam-sessao-dirigente .fam-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.fam-sessao-dirigente { background: #f3f7fd; border: 1px solid #d6e2f3; border-radius: 12px; padding: 10px 12px; margin: 8px 0 12px; display: grid; gap: 10px; }
+.fam-sessao-dirigente .fam-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
 .fam-sessao-quem { margin: 0; font-size: .92em; color: #44506a; }
 .fam-sessao-codigo-dir { letter-spacing: .14em; }
-.fam-sessao-secoes { display: grid; gap: 8px; }
+.fam-sessao-secoes { display: grid; gap: 10px; }
 .fam-sessao-secao { border: 1px solid #e1e5ec; border-radius: 12px; background: #fff; overflow: hidden; transition: border-color .3s, background-color .3s; }
 .fam-sessao-secao.bloqueada { background: #f6f7f9; }
 .fam-sessao-secao.bloqueada .fam-sessao-secao-nome { color: #6b7385; }
@@ -17891,7 +17891,7 @@ body[data-screen="participar"] :is(.screen-inicio, .screen-editor, .screen-forma
 .fam-sessao-secao .fam-parte-topo { display: none; }
 .fam-sessao-secao .fam-parte { background: transparent; border: 0; padding: 0 12px 12px; margin: 0; }
 .fam-sessao-aviso { margin: 0 12px 10px; font-size: .9em; color: #6b7385; }
-.fam-sessao-secao-acoes { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
+.fam-sessao-secao-acoes { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 12px 10px; }
 .fam-sessao-extras { border-top: 1px solid #d6e2f3; padding-top: 8px; }
 .fam-sessao-extras summary { cursor: pointer; }
 .fam-sessao-rodadas li { margin: 4px 0; }
@@ -17901,7 +17901,7 @@ body[data-screen="participar"] :is(.screen-inicio, .screen-editor, .screen-forma
 
 /* ---- 6.11.50: jogo ao vivo (sorteio e respostas reveladas pelo dirigente) ---- */
 .fam-sessao-sorteio { display: grid; gap: 6px; margin: 6px 0 10px; }
-.fam-sessao-sorteio-botoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.fam-sessao-sorteio-botoes { display: flex; flex-wrap: wrap; gap: 10px; }
 /* 6.12.07: as opções de sorteio (opcionais) num card recolhível. */
 .fam-sessao-sorteio-card { border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 10px; padding: 0 10px; background: var(--card); min-width: 0; }
 .fam-sessao-sorteio-card[open] { padding-bottom: 10px; }
@@ -17909,7 +17909,7 @@ body[data-screen="participar"] :is(.screen-inicio, .screen-editor, .screen-forma
 .fam-sessao-sorteio-card > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 600; line-height: 1.2; padding: 0; }
 .fam-sessao-sorteio-card[open] > summary { margin-bottom: 6px; }
 /* 6.12.10: espaço entre os campos do card de sorteio; o nome sorteado (cresce) e a 🗑️ (largura fixa) na mesma linha. */
-.fam-sessao-sorteio-card > .fam-sessao-sorteio-botoes { display: grid; gap: 12px; margin: 0 0 12px; }
+.fam-sessao-sorteio-card > .fam-sessao-sorteio-botoes { display: grid; gap: 10px; margin: 0 0 12px; }
 /* 6.12.14: cada botão de sorteio com, logo abaixo, os nomes que entram nele (pequenos, sem destaque). */
 .fam-sessao-sorteio-item { display: grid; gap: 4px; min-width: 0; }
 #participarSessao .fam-sessao-sorteio-item > button { width: 100%; min-width: 0; margin: 0; }
@@ -17994,7 +17994,7 @@ body[data-screen="jogos"] :is(.screen-inicio, .screen-editor, .screen-formatar, 
 .jogos-instrucoes-corpo > * { margin: 0; }
 .jogos-painel-titulo { margin: 0; font-weight: 800; font-size: 1.05rem; overflow-wrap: anywhere; }
 .jogos-painel .fam-campo { width: 100%; box-sizing: border-box; }
-.jogos-pronto { display: grid; gap: 8px; min-width: 0; }
+.jogos-pronto { display: grid; gap: 10px; min-width: 0; }
 .jogos-pronto-meta { margin: 0; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
 .jogos-salvos-box { margin-top: 12px; }
 .jogos-salvos { display: grid; gap: 8px; min-width: 0; margin-top: 8px; }
@@ -18006,18 +18006,18 @@ body[data-screen="jogos"] :is(.screen-inicio, .screen-editor, .screen-formatar, 
 .jogos-salvo-offline { margin: 0; font-size: .72rem; color: var(--muted); } /* 6.16.18: discreto: o jogo roda sem internet */
 .jogos-salvo-offline[hidden] { display: none; }
 #jogosStatus[hidden] { display: none; }
-.jogos-painel .jogos-acoes { flex-wrap: nowrap; align-items: stretch; gap: 6px; }
+.jogos-painel .jogos-acoes { flex-wrap: nowrap; align-items: stretch; gap: 10px; }
 .jogos-painel .jogos-acoes > .jogos-ir { flex: 1 1 auto; width: auto; min-width: 0; margin: 0; }
 .jogos-painel .jogos-acoes > .jogos-cancelar { flex: 0 0 48px; width: 48px; min-width: 48px; margin: 0; padding: 0; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; }
 .jogos-painel .fam-trocar-aviso[hidden] { display: none; }
 /* 6.13.38: "Jogar em grupo" sem nada grudado: título, dica, nomes, campo do apelido, Criar o código e Escolher outro jogo com espaço entre si */
-.jogos-pronto { gap: 12px; }
+.jogos-pronto { gap: 10px; }
 .jogos-aviso { margin: 0; padding: 8px 10px; border: 1px solid color-mix(in srgb, #f59e0b 55%, var(--line)); border-radius: 8px; background: color-mix(in srgb, #f59e0b 10%, var(--card)); font-size: .88rem; color: var(--text); overflow-wrap: anywhere; }
 .jogos-grupo { display: grid; gap: 10px; min-width: 0; }
 .jogos-grupo > * { margin: 0; }
 .jogos-grupo .fam-sessao-nomes { display: grid; gap: 10px; min-width: 0; }
 .jogos-grupo .fam-sessao-chips > .hint { margin: 0; }
-.jogos-grupo .fam-sessao-add { display: flex; gap: 8px; align-items: stretch; min-width: 0; margin: 0; }
+.jogos-grupo .fam-sessao-add { display: flex; gap: 10px; align-items: stretch; min-width: 0; margin: 0; }
 .jogos-grupo .fam-sessao-add > input { flex: 1 1 auto; min-width: 0; margin: 0; }
 .jogos-grupo .fam-sessao-add > button { flex: 0 0 auto; margin: 0; }
 .jogos-grupo .fam-acoes > button, .jogos-pronto > .fam-acoes > button { margin: 0; }
@@ -18093,7 +18093,7 @@ input[type="date"].fam-campo::-webkit-calendar-picker-indicator { margin: 0; pad
 .campo-salvas-box { border: 1px solid var(--line, #cbd5e1); border-radius: 10px; padding: 0 10px 10px; margin: 12px 0; min-width: 0; background: var(--card); }
 .campo-salvas-box > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-weight: 600; }
 .campo-salvas-lista { display: grid; gap: 10px; min-width: 0; }
-.campo-salva { display: grid; gap: 6px; min-width: 0; padding: 10px; border: 1px solid var(--line, #cbd5e1); border-radius: 10px; background: var(--inicio-cinza); }
+.campo-salva { display: grid; gap: 10px; min-width: 0; padding: 10px; border: 1px solid var(--line, #cbd5e1); border-radius: 10px; background: var(--inicio-cinza); }
 .campo-salva p { margin: 0; }
 .campo-salva-data { font-size: .82rem; color: var(--muted, #666); }
 .campo-salva-tema { font-weight: 700; overflow-wrap: anywhere; }
@@ -18133,7 +18133,7 @@ input[type="date"].fam-campo::-webkit-calendar-picker-indicator { margin: 0; pad
 .campo-assuntos .campo-assunto small { color: var(--muted); font-size: .82rem; font-weight: 400; line-height: 1.35; }
 .campo-assuntos .campo-assunto[aria-pressed="true"] { border-color: #60a5fa; box-shadow: inset 0 0 0 1px #60a5fa; background: color-mix(in srgb, #60a5fa 10%, var(--card)); }
 /* 6.15.23: a matéria de capa do jw.org escolhida como assunto (moldura azul fina, largura toda). */
-.campo-capa { display: grid; gap: 6px; margin: 8px 0; padding: 10px 12px; border: 1px solid #60a5fa; border-radius: 12px; background: color-mix(in srgb, #60a5fa 8%, var(--card)); min-width: 0; }
+.campo-capa { display: grid; gap: 10px; margin: 8px 0; padding: 10px 12px; border: 1px solid #60a5fa; border-radius: 12px; background: color-mix(in srgb, #60a5fa 8%, var(--card)); min-width: 0; }
 .campo-capa[hidden], .campo-capa [hidden] { display: none !important; }
 .campo-capa-rotulo { margin: 0; font-size: .8rem; font-weight: 700; color: var(--muted); }
 .campo-capa strong { font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
@@ -18164,7 +18164,7 @@ input[type="date"].fam-campo::-webkit-calendar-picker-indicator { margin: 0; pad
 .fam-dirigindo-box > .fam-dica { margin-bottom: 18px; }
 
 /* 6.11.56: áudio dos versículos e vídeo com transcrição na tela da adoração (dirigente e participantes). */
-.fam-audio-linha { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; min-width: 0; }
+.fam-audio-linha { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; min-width: 0; }
 .fam-audio-linha > :is(button, a) { flex: 1 1 140px; min-width: 0; justify-content: center; text-align: center; }
 /* 6.11.95: jogo ao vivo — enunciado num card, botões na largura toda e cada questão num card exclusivo. */
 #participarSessao .fam-jogo-enunciado { padding: 10px 12px; margin: 0 0 10px; border: 1px solid color-mix(in srgb, #f59e0b 60%, var(--line)); border-radius: 12px; background: color-mix(in srgb, #f59e0b 10%, var(--card)); color: var(--text); }
@@ -18213,16 +18213,16 @@ input[type="date"].fam-campo::-webkit-calendar-picker-indicator { margin: 0; pad
 #participarSessao .fam-sessao-placar-tabela th,#participarSessao .fam-sessao-placar-tabela td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
 #participarSessao .fam-sessao-placar-tabela th:last-child, #participarSessao .fam-sessao-placar-tabela td:last-child { text-align: right; width: 5.5em; font-variant-numeric: tabular-nums; font-weight: 700; }
 #participarSessao .fam-sessao-placar-tabela tr:last-child td { border-bottom: 0; }
-#participarSessao .fam-sessao-acerto { display: grid; gap: 6px; margin-top: 6px; }
+#participarSessao .fam-sessao-acerto { display: grid; gap: 10px; margin-top: 6px; }
 #participarSessao .fam-sessao-acerto > select, #participarSessao .fam-sessao-acerto > button { width: 100%; min-width: 0; margin: 0; }
 /* 6.13.43: "Só para mim" e "Revelar" lado a lado, metade da linha cada; some quando os dois estão escondidos */
-#participarSessao .fam-sessao-ver-linha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+#participarSessao .fam-sessao-ver-linha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 0; }
 #participarSessao .fam-sessao-ver-linha > button { width: 100%; min-width: 0; margin: 0; padding-left: 4px; padding-right: 4px; gap: 4px; font-size: .86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; justify-content: center; }
 #participarSessao .fam-sessao-ver-linha > button[hidden] { display: none; }
 #participarSessao .fam-sessao-ver-linha:has(> button[hidden]) { grid-template-columns: minmax(0, 1fr); }
 #participarSessao .fam-sessao-ver-linha:not(:has(> button:not([hidden]))) { display: none; }
 /* 6.13.42: "Quem acertou?" e o 💾 (salvar) na mesma linha: o campo cresce, o ícone fica pequeno à direita */
-#participarSessao .fam-sessao-acerto:has(> .fam-sessao-salvar) { display: flex; align-items: stretch; gap: 6px; }
+#participarSessao .fam-sessao-acerto:has(> .fam-sessao-salvar) { display: flex; align-items: stretch; gap: 10px; }
 #participarSessao .fam-sessao-acerto > select { flex: 1 1 auto; width: auto; }
 #participarSessao .fam-sessao-acerto > .fam-sessao-salvar { flex: 0 0 48px; width: 48px; min-width: 48px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; }
 
@@ -18237,10 +18237,10 @@ input[type="date"].fam-campo::-webkit-calendar-picker-indicator { margin: 0; pad
 @keyframes dica-sorteio-pop { 0% { transform: scale(.6); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { #participarSessao .fam-sessao-sorteio-dica-num, #participarSessao .fam-sessao-sorteio-dica-num.girando { animation: none; } }
 #participarSessao .fam-acoes-dupla > .fam-modo-marcado { background: #ede9fe; border: 1.5px solid #7c3aed; color: #4c1d95; font-weight: 700; }
-#participarSessao .fam-sessao-dica-opcoes { display: grid; gap: 8px; }
+#participarSessao .fam-sessao-dica-opcoes { display: grid; gap: 10px; }
 #participarSessao .fam-sessao-dica-opcoes[hidden] { display: none; }
 #participarSessao .fam-sessao-dica-texto { margin: 0; }
-#participarSessao .fam-sessao-opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#participarSessao .fam-sessao-opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 #participarSessao .fam-sessao-opcao { width: 100%; min-width: 0; margin: 0; white-space: normal; overflow-wrap: anywhere; font-weight: 700; }
 #participarSessao .fam-sessao-dica { margin: 0 0 6px; padding: 6px 10px; border-left: 3px solid color-mix(in srgb, #f59e0b 80%, var(--line)); border-radius: 6px; background: color-mix(in srgb, #f59e0b 10%, var(--card)); font-weight: 600; }
 #participarSessao .fam-sessao-aguarda { margin: 0 0 6px; color: var(--muted); font-style: italic; }
@@ -18312,7 +18312,7 @@ input[type="date"].fam-campo::-webkit-calendar-picker-indicator { margin: 0; pad
 #participarSessao details.fam-sessao-dirigente[open] > summary { margin-bottom: 8px; }
 #participarSessao details.fam-sessao-dirigente > :not(summary) { margin-top: 8px; }
 #participarSessao details.fam-sessao-dirigente > summary + * { margin-top: 0; } /* 6.12.42: só o primeiro item depois do título (o resto mantém o espaço) */
-#participarSessao details.fam-sessao-dirigente > .fam-acoes { gap: 8px; }
+#participarSessao details.fam-sessao-dirigente > .fam-acoes { gap: 10px; }
 #participarSessao details.fam-sessao-direcao { display: block; padding: 6px 10px 10px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 10px; background: var(--card); text-align: center; }
 #participarSessao details.fam-sessao-direcao[hidden] { display: none; }
 #participarSessao details.fam-sessao-direcao > summary { cursor: pointer; min-height: 30px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .95rem; }
@@ -18407,14 +18407,14 @@ label.fam-rotulo[hidden] { display: none; }
 #participarSessao p.fam-sessao-espiada { margin: 0; padding: 8px 10px; border: 1px dashed #7c6bd6; border-radius: 8px; background: color-mix(in srgb, #7c6bd6 16%, var(--card)); color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 #participarSessao p.fam-sessao-espiada[hidden] { display: none; }
 /* 6.13.17: responder pelo app, a resposta enviada e o julgamento */
-#participarSessao .fam-sessao-responder { display: grid; gap: 6px; margin: 6px 0 0; min-width: 0; }
+#participarSessao .fam-sessao-responder { display: grid; gap: 10px; margin: 6px 0 0; min-width: 0; }
 #participarSessao .fam-sessao-responder[hidden] { display: none; }
 #participarSessao .fam-sessao-resp-campo { width: 100%; box-sizing: border-box; }
 #participarSessao .fam-sessao-responder > button { width: 100%; }
 #participarSessao p.fam-sessao-responder-nota { margin: 6px 0 0; color: var(--muted); font-weight: 600; }
 #participarSessao p.fam-sessao-responder-nota[hidden] { display: none; }
 /* 6.13.19: cada resposta numa linha: certa com fundo verde claro, errada com fundo vermelho claro, esperando o julgamento em cinza (pedido do usuário) */
-#participarSessao .fam-sessao-envio { display: grid; gap: 6px; margin: 6px 0 0; min-width: 0; }
+#participarSessao .fam-sessao-envio { display: grid; gap: 10px; margin: 6px 0 0; min-width: 0; }
 #participarSessao .fam-sessao-envio[hidden] { display: none; }
 #participarSessao .fam-sessao-envio-linha { display: block; padding: 8px 10px; border: 1px solid var(--line, #cbd5e1); border-radius: 8px; overflow-wrap: anywhere; font-weight: 600; color: var(--text); }
 #participarSessao .fam-sessao-envio-pendente { background: color-mix(in srgb, #94a3b8 10%, var(--card)); }
@@ -18440,7 +18440,7 @@ body.fam-tela-grande .fam-video-texto { font-size: 1.05em; max-height: 50vh; }
 /* 6.12.77: jogo sem compartilhar: uma questão por vez, resposta escondida e placar local (só na memória da tela). Cores suaves; os botões
    de cada linha ocupam a largura toda (crescem por igual e quebram a linha quando não cabem). */
 .fam-jogo-local [hidden] { display: none !important; }
-.fam-jogo-questao { display: grid; gap: 8px; min-width: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, #3b82f6 30%, var(--line, #cbd5e1)); border-radius: 10px; background: var(--card, #fff); box-sizing: border-box; }
+.fam-jogo-questao { display: grid; gap: 10px; min-width: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, #3b82f6 30%, var(--line, #cbd5e1)); border-radius: 10px; background: var(--card, #fff); box-sizing: border-box; }
 .fam-jogo-questao > p, .fam-jogo-questao-dicas > p { margin: 0; overflow-wrap: anywhere; }
 .fam-jogo-questao-num { font-size: .85rem; font-weight: 700; color: var(--muted, #6b7280); }
 .fam-jogo-questao-pergunta { font-weight: 600; line-height: 1.35; }
@@ -18459,7 +18459,7 @@ body.fam-tela-grande .fam-video-texto { font-size: 1.05em; max-height: 50vh; }
 .fam-jogo-local-placar > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 600; }
 .fam-jogo-local-placar[open] > summary { margin-bottom: 4px; }
 .fam-jogo-local-nota { margin: 0 0 8px; font-size: .85rem; color: var(--muted, #6b7280); }
-.fam-jogo-local-add { display: flex; gap: 8px; min-width: 0; margin-top: 8px; }
+.fam-jogo-local-add { display: flex; gap: 10px; min-width: 0; margin-top: 8px; }
 .fam-jogo-local-add > input { flex: 1 1 auto; min-width: 0; margin: 0; }
 .fam-jogo-local-add > button { flex: 0 0 auto; margin: 0; }
 .fam-jogo-local-tabela { width: 100%; margin-top: 8px; border-collapse: collapse; }
@@ -18467,7 +18467,7 @@ body.fam-tela-grande .fam-video-texto { font-size: 1.05em; max-height: 50vh; }
 .fam-jogo-local-pts { width: 3.5em; text-align: right; font-weight: 700; }
 .fam-jogo-local-bicho { margin-right: 6px; }
 /* 6.12.77: "Ordem e data" na Adoração compartilhada: a ordem revelada e os botões de quem dirige na largura toda. */
-#participarSessao .fam-sessao-ordem { display: grid; gap: 6px; margin: 10px 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, #3b82f6 30%, var(--line)); border-radius: 12px; background: var(--card); }
+#participarSessao .fam-sessao-ordem { display: grid; gap: 10px; margin: 10px 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, #3b82f6 30%, var(--line)); border-radius: 12px; background: var(--card); }
 #participarSessao .fam-sessao-ordem[hidden] { display: none; }
 #participarSessao .fam-sessao-ordem > p { margin: 0; }
 #participarSessao .fam-sessao-ordem .fam-sessao-revelar { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 0; }
@@ -18550,7 +18550,7 @@ tr.fam-placar-lider td { background: color-mix(in srgb, #f59e0b 18%, var(--card)
 .fam-nao-sei-1 { font-weight: 800; }
 .fam-nao-sei-2 { font-size: .8rem; font-weight: 500; opacity: .85; display: inline-flex; align-items: center; gap: 4px; }
 .fam-sessao-resp-box .fam-acoes-dupla > button { min-height: 52px; }
-.fam-sessao-rodape { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-top: 14px; }
+.fam-sessao-rodape { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; margin-top: 14px; }
 .fam-sessao-rodape > .fam-jogo-enunciado { flex: 1 1 140px; min-width: 0; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #f8f9fa; box-shadow: none; }
 .fam-sessao-rodape > .fam-jogo-enunciado[open] { flex-basis: 100%; order: 2; padding-bottom: 8px; }
 .fam-sessao-rodape > .fam-jogo-enunciado > summary { padding: 6px 10px; margin: 0; text-align: center; font-size: .85rem; font-weight: 600; color: #4b5563; cursor: pointer; }
@@ -18830,7 +18830,7 @@ details.fam-placar-card > summary { min-height: 0 !important; padding: 3px 8px !
 .fam-sessao-rodape > .fam-jogo-enunciado[open] { padding-bottom: 6px !important; }
 
 /* 6.13.98: no código do jogo: a lixeira 🗑️ na mesma linha do "Iniciar o jogo" (o Iniciar fica um pouco menor; a lixeira, com largura fixa); Copiar e Link dividem a linha de baixo */
-.fam-acoes.fam-acoes-codigo-jogo { display: flex; flex-wrap: wrap; gap: 8px; }
+.fam-acoes.fam-acoes-codigo-jogo { display: flex; flex-wrap: wrap; gap: 10px; }
 .fam-acoes.fam-acoes-codigo-jogo > button { margin: 0; }
 .fam-acoes.fam-acoes-codigo-jogo > .fam-principal { order: 1; flex: 1 1 0; min-width: 0; width: auto; }
 .fam-acoes.fam-acoes-codigo-jogo > .limpar-btn { order: 2; flex: 0 0 48px; width: 48px; min-width: 48px; padding: 0; }
@@ -18840,7 +18840,7 @@ details.fam-placar-card > summary { min-height: 0 !important; padding: 3px 8px !
 
 /* 6.14.00: botão 👥 (só quem administra o jogo em grupo): ligado = todos acompanham a questão escolhida.
    6.14.89: na frente do "Próxima questão", na mesma linha; sozinho (última questão) ocupa a linha toda */
-.fam-sessao-pe-questao { display: flex; align-items: stretch; gap: 8px; width: 100%; margin: 10px 0 0; }
+.fam-sessao-pe-questao { display: flex; align-items: stretch; gap: 10px; width: 100%; margin: 10px 0 0; }
 .fam-sessao-pe-questao > .fam-sessao-nav-sync { flex: 0 0 52px; width: 52px; min-width: 52px; min-height: 40px !important; height: auto; margin: 0; padding: 0; border-radius: 10px; font-size: 1.1rem; background: #fff !important; border: 1px solid #9ca3af !important; opacity: .65; display: inline-flex; align-items: center; justify-content: center; }
 .fam-sessao-pe-questao > .fam-sessao-nav-sync.ligado { background: #ede9fe !important; border-color: #7c3aed !important; opacity: 1; }
 .fam-sessao-pe-questao > .fam-sessao-nav-sync:only-child { flex: 1 1 0; width: 100%; min-width: 0; padding: 0 8px; font-size: .95rem; font-weight: 700; color: #4c1d95; }
@@ -18881,7 +18881,7 @@ details.fam-placar-card > summary { min-height: 0 !important; padding: 3px 8px !
 #jogosCard .jogos-painel { gap: 10px; padding: 10px; }
 #jogosCard .jogos-painel > * { margin: 0; }
 #jogosCard .jogos-painel > .fam-trocar-rotulo { margin-bottom: -6px; line-height: 1.2; }
-.jogos-niveis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.jogos-niveis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; min-width: 0; }
 /* 6.14.40: os níveis mais finos, cada um com a sua cor (Fácil azul, Médio laranja, Difícil vermelho).
    6.14.44: os três com a mesma intensidade de cor; o marcado se distingue pelo ✓, pelo negrito e pela moldura escura */
 #jogosCard .jogos-nivel { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 28px; box-sizing: border-box; margin: 0; padding: 0 6px; border: 2px solid var(--nivel-moldura); border-radius: 8px; background: var(--nivel-fundo); color: var(--nivel-texto); font-size: .85rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
@@ -18977,7 +18977,7 @@ body[data-screen="jogos"] main { padding-top: 10px; padding-bottom: 6px; }
 
 /* 6.14.14: o botao da dica com fundo cinza; no fim do jogo, "Jogar novamente" e "Fechar" na largura toda */
 #participarSessao button.fam-sessao-dar-dica { background: #e5e7eb !important; border: 1.5px solid #9ca3af !important; color: #1f2937 !important; }
-#participarSessao .fam-jogo-fim { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 12px 0 8px; }
+#participarSessao .fam-jogo-fim { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 12px 0 8px; }
 #participarSessao .fam-jogo-fim[hidden] { display: none; }
 #participarSessao .fam-jogo-fim > button { width: 100%; min-height: 44px; margin: 0; }
 #participarSessao .fam-jogo-fim > button[hidden] { display: none; }
@@ -19075,7 +19075,7 @@ body[data-screen="jogos"] main { padding-top: 10px; padding-bottom: 6px; }
 #participarSessao.fam-sessao-jogo-avulso .fam-sessao-jogo > .fam-jogo-itens { order: 6; }
 #participarSessao .fam-ordem-solo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 #participarSessao .fam-ordem-solo > [hidden] { display: none; }
-#participarSessao .fam-ordem-topo { display: grid; justify-items: center; gap: 6px; margin: 0; text-align: center; }
+#participarSessao .fam-ordem-topo { display: grid; justify-items: center; gap: 10px; margin: 0; text-align: center; }
 #participarSessao .fam-ordem-topo > strong { font-size: 1.25rem; font-weight: 900; }
 #participarSessao .fam-ordem-vale { padding: 4px 12px; border-radius: 999px; background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e; font-weight: 900; }
 #participarSessao .fam-ordem-vale:empty { display: none; }
@@ -19324,7 +19324,7 @@ body.modo-convidado { padding-bottom: 0; }
 .acesso-site-master { font-size: .88rem; }
 .acesso-site-master .hint { margin: 0 0 8px; }
 .acesso-site-master-valor { display: block; margin: 0 0 8px; padding: 8px; border: 1px dashed #f59e0b; border-radius: 8px; background: var(--card); text-align: center; font-size: clamp(.68rem, 3.4vw, .95rem); font-weight: 800; overflow-wrap: anywhere; user-select: all; }
-.acesso-site-master-botoes { display: flex; gap: 8px; align-items: stretch; }
+.acesso-site-master-botoes { display: flex; gap: 10px; align-items: stretch; }
 .acesso-site-master-botoes > * { margin: 0; min-height: 38px; }
 .acesso-site-master-botoes > button { flex: 1 1 0; width: auto; min-width: 0; }
 .acesso-site-master-botoes > .acesso-site-copiar-codigo, .acesso-site-master-botoes > .acesso-site-zap-codigo { flex: 0 0 52px; width: 52px; min-width: 52px; }
@@ -19359,7 +19359,7 @@ body.modo-convidado { padding-bottom: 0; }
 .acesso-site-cod:first-child { padding-top: 0; border-top: 0; }
 .acesso-site-cod:last-child { padding-bottom: 0; }
 .acesso-site-cod-nome { margin: 0 0 6px; padding: 3px 6px; border-radius: 6px; background: var(--soft); font-size: .8rem; font-weight: 600; line-height: 1.3; }
-.acesso-site-cod-linha { display: flex; flex-wrap: nowrap; gap: 6px; align-items: stretch; }
+.acesso-site-cod-linha { display: flex; flex-wrap: nowrap; gap: 10px; align-items: stretch; }
 .acesso-site-cod-linha > button, .acesso-site-cod-linha > a { flex: 0 0 auto; min-height: 38px; margin: 0; padding: 4px 8px; box-sizing: border-box; font-size: .82rem; }
 .acesso-site-cod-linha > .acesso-site-gerar-codigo, .acesso-site-cod-linha > .acesso-site-expirar-codigo { width: 66px; min-width: 66px; padding: 4px 2px; }
 .acesso-site-cod-linha > .acesso-site-copiar-codigo, .acesso-site-cod-linha > .acesso-site-zap-codigo { width: 34px; min-width: 34px; padding: 0; }
@@ -19474,10 +19474,10 @@ span[role="status"]:is(.ok, .warn, .erro):not(:empty):not(.main-copy-status) { d
 .acesso-site-demo input { width: 100%; box-sizing: border-box; text-transform: uppercase; }
 .acesso-site-demo-atual { display: grid; gap: 4px; margin: 6px 0; font-size: .88rem; text-align: center; }
 .acesso-site-demo-codigo { font-size: 1.15rem; letter-spacing: .04em; overflow-wrap: anywhere; }
-.acesso-site-demo-campos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.acesso-site-demo-campos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .acesso-site-demo-campos input { width: 100%; box-sizing: border-box; }
 .acesso-site-demo-campos label { font-size: .8rem; }
-.acesso-site-demo-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.acesso-site-demo-botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .acesso-site-demo-botoes > button { flex: 1 1 140px; }
 .acesso-site-demo-botoes > button:first-child { flex-basis: 100%; }
 .meus-dados-excluir { margin-top: 14px; }
@@ -19495,7 +19495,7 @@ span[role="status"]:is(.ok, .warn, .erro):not(:empty):not(.main-copy-status) { d
 .campo-form > #campoStatus:empty { margin-top: 0 !important; }
 
 /* 6.15.31: campo para colar o link da matéria de capa do jw.org, dentro do card Fontes de consulta (penúltima opção) */
-#campoCapaPedir { display: grid; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid #60a5fa; border-radius: 12px; background: color-mix(in srgb, #60a5fa 8%, var(--card)); min-width: 0; }
+#campoCapaPedir { display: grid; gap: 10px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid #60a5fa; border-radius: 12px; background: color-mix(in srgb, #60a5fa 8%, var(--card)); min-width: 0; }
 #campoCapaPedir[hidden] { display: none !important; }
 #campoFontesBox #campoCapa { margin: 0 0 10px; }
 #campoCapaPedir label { margin: 0; font-size: .85rem; font-weight: 600; }
@@ -19593,7 +19593,7 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 .revisao-box .revisao-rotulo { margin: 12px 0 6px; font-weight: 700; text-align: left; }
 .revisao-box textarea { width: 100%; box-sizing: border-box; }
 .revisao-box div.rico { min-height: 140px; max-height: 60vh; overflow-y: auto; font-weight: 400; }
-.revisao-niveis { display: grid; gap: 8px; margin: 0 0 4px; }
+.revisao-niveis { display: grid; gap: 10px; margin: 0 0 4px; }
 #revisaoBox .revisao-nivel { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 10px 12px; border: 1px solid #94a3b8; border-radius: 10px; background: var(--card); cursor: pointer; text-align: left; }
 #revisaoBox .revisao-nivel input { flex: 0 0 auto; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; }
 .revisao-nivel span { display: block; flex: 1 1 auto; min-width: 0; }
@@ -19610,7 +19610,7 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 .revisao-mudanca p, .revisao-resumo { margin: 0 0 2px; text-align: left; overflow-wrap: anywhere; }
 .revisao-antes { color: var(--muted); }
 .revisao-motivo { font-size: .85rem; font-style: italic; }
-.revisao-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.revisao-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .revisao-box .revisao-acoes button { flex: 1 1 40%; width: auto; margin: 0; }
 .revisao-box .revisao-acoes #revisaoSalvarBtn { flex-basis: 100%; }
 :root[data-theme="dark"] #revisaoStatus.erro { color: #fca5a5; }
@@ -19623,18 +19623,18 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 .dirigir-bloqueado > summary .grupo-trava { display: block; width: 100%; font-size: .78rem; font-weight: 600; }
 .dirigir-bloqueado.dirigir-bloqueado > :not(summary) { display: none; }
 /* Faça seu melhor no ministério: um quadro por parte da semana. */
-.min-partes { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.min-partes { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 .min-partes:empty { display: none; }
 /* 6.15.90: cada parte é um card recolhível (o título é o resumo; o conteúdo, o corpo). */
 .min-parte { min-width: 0; margin: 0; padding: 0 12px; border: 1.5px solid #60a5fa; border-radius: 12px; background: var(--card); text-align: left; }
 .min-parte[open] { padding-bottom: 12px; }
 .min-parte > summary.min-parte-titulo { padding: 12px 0; cursor: pointer; overflow-wrap: anywhere; }
-.min-parte-corpo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.min-parte-corpo { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .min-parte-titulo { margin: 0; font-size: 1.02rem; font-weight: 800; line-height: 1.3; }
 .min-parte-titulo small { color: var(--muted); font-weight: 600; }
 .min-parte-instrucao { margin: 0; font-size: .92rem; line-height: 1.4; overflow-wrap: anywhere; }
 .min-parte .min-nota { margin: 0; }
-.min-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 8px; }
+.min-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 10px; }
 .min-campos label { display: flex; flex-direction: column; gap: 3px; min-width: 0; margin: 0; font-size: .82rem; font-weight: 700; }
 .min-parte .min-campos select, .min-parte .min-campos input { width: 100%; box-sizing: border-box; margin: 0; }
 .min-campos .min-detalhe { grid-column: 1 / -1; }
@@ -19642,9 +19642,9 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 .min-parte .min-nomes { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 10px; background: var(--inicio-cinza); }
 .min-parte .min-nomes > summary { margin: 0; padding: 6px 0; font-size: .82rem; font-weight: 700; line-height: 1.3; cursor: pointer; overflow-wrap: anywhere; }
 .min-parte .min-nomes[open] { padding-bottom: 10px; }
-.min-parte .min-nomes > .min-campo-linha + .min-campo-linha { margin-top: 8px; }
+.min-parte .min-nomes > .min-campo-linha + .min-campo-linha { margin-top: 10px; }
 /* 6.15.91: a lixeira à frente do campo, com largura fixa; o campo ocupa o resto da linha. */
-.min-campo-linha { display: flex; align-items: flex-end; gap: 6px; min-width: 0; }
+.min-campo-linha { display: flex; align-items: flex-end; gap: 10px; min-width: 0; }
 .min-campo-linha > label { flex: 1 1 auto; min-width: 0; }
 .min-parte.min-parte .min-campo-linha > button.min-lixo { flex: 0 0 44px; width: 44px; min-width: 0; height: 44px; min-height: 44px; margin: 0; padding: 0; }
 /* 6.15.91: com uma parte aberta, a seção mostra só ela. */
@@ -19665,15 +19665,33 @@ body:not([data-screen="inicio"]) header.app-topbar .pendentes-topo { right: 52px
 .prompts-sticky.button-row > button { flex: 1 1 170px; width: auto; min-width: 0; margin: 0; }
 
 /* 6.16.02: Ajustes → Sincronizar entre aparelhos (botões na largura toda do card) */
-#sincSection .sinc-largo { width: 100%; margin-top: 8px; }
-#sincSection .sinc-linha { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+#sincSection .sinc-largo { width: 100%; margin-top: 10px; }
+#sincSection .sinc-linha { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 #sincSection .sinc-linha > button { flex: 1 1 140px; margin: 0; }
 #sincSection .sinc-codigo { font-family: ui-monospace, Consolas, monospace; font-size: 1.05rem; letter-spacing: .04em; text-align: center; word-break: break-all; padding: 10px; border: 1px solid var(--border, #cbd5e1); border-radius: 10px; background: #f8fafc; }
 #sincSection #sincCodigoEntrada { width: 100%; box-sizing: border-box; text-transform: uppercase; }
 
 /* 6.16.03: Ajustes → IA offline (botões na largura toda do card) */
-#iaLocalSection .ia-largo { width: 100%; margin-top: 8px; }
-#iaLocalSection .ia-linha { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+#iaLocalSection .ia-largo { width: 100%; margin-top: 10px; }
+#iaLocalSection .ia-linha { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 #iaLocalSection .ia-linha > button { flex: 1 1 140px; margin: 0; }
 #iaLocalSection textarea, #iaLocalSection input[type="text"], #iaLocalSection select { width: 100%; box-sizing: border-box; }
-#iaLocalSection #iaLocalResultado { margin-top: 8px; }
+#iaLocalSection #iaLocalResultado { margin-top: 10px; }
+
+/* 6.16.28: distância de 10 px entre os campos (o que faltava depois de acertar os espaços de cada regra). */
+#pesquisaOpcoesBox#pesquisaOpcoesBox, #backupAjuda#backupAjuda { margin-bottom: 10px; }
+#consumoResumoBox#consumoResumoBox { margin-top: 10px; }
+#recibosSection#recibosSection, #pixCredito#pixCredito, #aiRestaurarPadraoBtn#aiRestaurarPadraoBtn { margin-top: 10px; }
+#templateExtraBox + .modelo-acoes, #customSymbolsText + .button-row, .modelo-marcador.modelo-marcador, .leitura-acoes.leitura-acoes { margin-top: 10px; }
+/* Aplicativos e Explicativos: cada rótulo numa linha só. */
+.ai-sources.ia-extra-opcoes-linha.ia-extra-opcoes-linha { gap: 10px; }
+.ai-sources.ia-extra-opcoes-linha.ia-extra-opcoes-linha .ai-check { gap: 4px; padding: 5px 4px; font-size: clamp(.78rem, 3.6vw, .9rem); white-space: nowrap; }
+/* 6.16.28: botões na largura toda. */
+.modelo-marcador.modelo-marcador > button { flex: 1 1 100%; }
+#vozAdminLogin > button, #s34Login > button { width: 100%; }
+#customSymbolsText { display: block; }
+#meusDadosForm > .button-row { margin-top: 0; }
+/* Gravação pronta: Resumo na linha inteira; Exportar, Concluir e a lixeira na linha de baixo. */
+#anotacoesGravPronta .bk-row.bk-row { flex-wrap: wrap; gap: 10px; }
+#anotacoesGravPronta .bk-row > #anotacoesGravResumoBtn { flex: 1 1 100%; }
+#anotacoesGravPronta .bk-row > #anotacoesGravSalvarBtn, #anotacoesGravPronta .bk-row > #anotacoesGravConcluirBtn { flex: 1 1 0; }

@@ -2,6 +2,14 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.28
+
+Segunda parte da revisão geral: alinhamento.
+
+- **Distância entre os campos:** campos, botões e cartões de todas as telas ficam a 10 px uns dos outros (antes variava de 4 a 22 px). Teclados de símbolos, barras de ícones e o modo compacto do Início continuam mais juntos, de propósito.
+- **Botões na largura toda:** “Inserir {texto}”, “Abrir Autorização de acessos” e os botões da gravação pronta (Resumo na linha inteira; Exportar, Concluir e a lixeira embaixo).
+- **Texto diário:** Aplicativos e Explicativos não quebram mais em duas linhas no celular.
+
 ## 6.16.27
 
 Primeira parte da revisão geral do app (lógica e prompts).
