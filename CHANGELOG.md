@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.33
+
+Jogo Quem sou eu?: a história do personagem mostra também de quais outros personagens bíblicos ele foi contemporâneo (nos jogos gerados a partir desta versão).
+
 ## 6.16.32
 
 Jogo Quem sou eu?: a história do personagem antes da lição.

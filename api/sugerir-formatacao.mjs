@@ -2993,7 +2993,7 @@ function jogoDaFamilia(jogos, j) {
   // Rodadas (pergunta, resposta e referência separadas). Se a IA não as separou num jogo de pergunta e resposta, o servidor separa os
   // itens pelos sinais de sempre ("Resposta:", " = ", "(Verdadeiro — …)", travessão); o que não der para separar continua em "itens".
   const rodadas = (Array.isArray(j.rodadas) ? j.rodadas : [])
-    .map((r) => (r && typeof r === "object" ? { pergunta: limparTextoGerado(r.pergunta, 1800), resposta: limparTextoGerado(r.resposta, 300), referencia: linhaFamilia(r.referencia, 2000) } : null))
+    .map((r) => (r && typeof r === "object" ? { pergunta: limparTextoGerado(r.pergunta, 1800), resposta: limparTextoGerado(r.resposta, 300), referencia: linhaFamilia(r.referencia, 2500) } : null))
     .filter((r) => r && r.pergunta && r.resposta)
     .slice(0, 25);
   if (!rodadas.length && JOGOS_COM_RESPOSTA.test(`${j.tipo || ""} ${j.nome || ""}`)) {
@@ -3081,7 +3081,7 @@ export const SAIDAS_QUADRO_FAMILIA = {
     descricao: z.string(),
     nome: z.string(),
     comoJogar: z.string(),
-    rodadas: z.array(z.object({ pergunta: z.string(), resposta: z.string(), referencia: z.string(), licao: z.string(), historia: z.object({ quem: z.string(), epoca: z.string(), carater: z.string(), feitos: z.string() }).nullable() })),
+    rodadas: z.array(z.object({ pergunta: z.string(), resposta: z.string(), referencia: z.string(), licao: z.string(), historia: z.object({ quem: z.string(), epoca: z.string(), carater: z.string(), feitos: z.string(), contemporaneos: z.string() }).nullable() })),
     eventos: z.array(z.string()),
   }),
   canticos: z.object({ numero: z.number().nullable(), descricao: z.string() }),
@@ -3975,6 +3975,7 @@ const PREPARAR_QUADRO_FAMILIA = {
                   epoca: semDatasForaDoApendice([epoca], (t) => t, permitidas)[0] || "",
                   carater: limparTextoGerado(h.carater, 300),
                   feitos: limparTextoGerado(h.feitos, 500),
+                  contemporaneos: limparTextoGerado(h.contemporaneos, 350),
                 };
               }
               if (!r.pergunta || !r.resposta) return;

@@ -1447,6 +1447,7 @@ teste("6.12.78: funções puras da conferência (veredito, mensagem, o que sai e
   // 6.16.32: a referência leva a lição e a história do personagem; sem a história, só a lição; sem nada, só a referência
   const hist = { quem: "Profeta.", epoca: "", carater: "Fiel.", feitos: "Animou ¦ Asa." };
   assert.equal(ger.referenciaComLicao("2 Crônicas 15:1-8", "Coragem.", hist), "2 Crônicas 15:1-8 ¦ Coragem. ¦ Profeta. ¦  ¦ Fiel. ¦ Animou   Asa.");
+  assert.equal(ger.referenciaComLicao("Rute 1:1", "L", { quem: "Q", epoca: "E", carater: "C", feitos: "F", contemporaneos: "Boaz e Noemi." }), "Rute 1:1 ¦ L ¦ Q ¦ E ¦ C ¦ F ¦ Boaz e Noemi.");
   assert.equal(ger.referenciaComLicao("Rute 1:1", "Lealdade.", null), "Rute 1:1 ¦ Lealdade.");
   assert.equal(ger.referenciaComLicao("Rute 1:1", "", undefined), "Rute 1:1");
 });
