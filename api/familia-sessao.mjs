@@ -18,7 +18,7 @@ import { blobConfigurado, del, ehConflito, get, list, put } from "./_blob.mjs";
 import { estadoAcessoSite, mensagemSeBloqueado, prepararCodigosPessoais, recursoCodigoValido } from "./_acessoSite.mjs";
 import { lerArtigoDoWol, lerTextoDoVideo, pesquisarNoWol, playerDoVideo, videoDoEndereco } from "./_wol.mjs";
 import { lerCanticos } from "./_fontes.mjs";
-import { respostaConfere } from "./_familiaGeracao.mjs";
+import { respostaConfere, semLicaoNaReferencia } from "./_familiaGeracao.mjs";
 
 const PASTA = "familia-sessoes/";
 const ALFABETO = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // sem 0/O e 1/I/L, que se confundem
@@ -303,7 +303,7 @@ export async function dadosDaApelacao(corpo) {
   if (item.ia) return { erro: [409, "A IA já julgou esta resposta."] };
   const certa = String((((segredo.respostas || {})[parte] || [])[rodada]) || "");
   if (!certa) return { erro: [400, "Esta questão não tem resposta para comparar."] };
-  const referencia = String((((segredo.referencias || {})[parte] || [])[rodada]) || "");
+  const referencia = semLicaoNaReferencia((((segredo.referencias || {})[parte] || [])[rodada]) || "").trim();
   return { pergunta: String(r.pergunta || ""), certa, referencia, idTipo: String(jogo.idTipo || ""), tipo: String(jogo.tipo || jogo.nome || ""), nome: item.nome, texto: item.texto };
 }
 
@@ -394,7 +394,7 @@ function limparPrograma(op) {
     if (QUADRO_VALIDO.test(String(p.quadro || ""))) parte.quadro = String(p.quadro);
     const j = p.jogo;
     if (j && typeof j === "object") {
-      const rodadas = lista(j.rodadas, 60, (r) => (r && typeof r === "object" && texto(r.pergunta, 1800) ? { pergunta: texto(r.pergunta, 1800), resposta: texto(r.resposta, 600), referencia: texto(r.referencia, 120) } : null));
+      const rodadas = lista(j.rodadas, 60, (r) => (r && typeof r === "object" && texto(r.pergunta, 1800) ? { pergunta: texto(r.pergunta, 1800), resposta: texto(r.resposta, 600), referencia: texto(r.referencia, 500) } : null));
       if (rodadas.length) respostas[i] = rodadas.map((r) => r.resposta);
       // 6.12.76: a referência de cada rodada também é resposta (no Complete o versículo e no Quem disse isso? ela entrega a resposta): vai
       // para respostas.json e só chega a todos quando quem dirige revela a rodada (estado.referenciasReveladas).

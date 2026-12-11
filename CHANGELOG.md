@@ -2,6 +2,11 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.26
+
+- **Quem sou eu?, dicas cortadas:** a 3ª dica às vezes aparecia pela metade (“…sob a orientação de”, “…pão e água re”). O servidor limitava a pergunta inteira (3 dicas) a 400 caracteres e cortava o excesso; o limite agora é de 1000 nesse jogo. Jogos já preparados continuam com o corte; os novos saem inteiros.
+- **Quem sou eu?, lição do personagem:** ao revelar o nome, aparece também “📌 Lição”, com 1 ou 2 frases sobre o que aprender desse personagem (bom exemplo ou o que não fazer). A lição fica escondida até a revelação, junto da referência, e vale também para “Só para mim”, jogo ao vivo, sozinho e sem internet.
+
 ## 6.16.25
 
 - **Texto diário:** as opções **Aplicativos** e **Explicativos** ficam na mesma linha, cada uma com metade da largura.

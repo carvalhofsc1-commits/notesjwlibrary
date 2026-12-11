@@ -8008,7 +8008,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.25'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.26'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -29496,7 +29496,9 @@ function saveTemplatesToStorage() {
       return { rodadas, itens: sobra };
     }
     window.familiaConteudoDoJogo = familiaConteudoDoJogo; // usado também pela Adoração compartilhada
-    const familiaRodadaTexto = r => r.pergunta + ' → Resposta: ' + r.resposta + (r.referencia ? ' (' + r.referencia + ')' : '');
+    // 6.16.26: no Quem sou eu?, a lição do personagem vem depois da referência, separada por "¦" (só aparece quando o nome é revelado).
+    const familiaRefELicao = ref => { const p = String(ref || '').split('¦'); return { ref: p[0].trim(), licao: p.slice(1).join(' ').trim() }; };
+    const familiaRodadaTexto = r => { const rl = familiaRefELicao(r.referencia); return r.pergunta + ' → Resposta: ' + r.resposta + (rl.ref ? ' (' + rl.ref + ')' : '') + (rl.licao ? ' · Lição: ' + rl.licao : ''); };
     // O conteúdo do jogo como lista de textos (rodadas com a resposta e, depois, os itens sem resposta), para a tela, a cópia e o Word.
     function familiaJogoTextos(j) {
       // 6.14.21: "Ordem e data" com várias rodadas: os eventos de cada uma (as respostas vão no fim de "como jogar")
@@ -29660,7 +29662,7 @@ function saveTemplatesToStorage() {
           perg.textContent = r.intro;
           perg.hidden = !r.intro;
           dicasBox.replaceChildren(...r.dicas.slice(0, s.dadas).map((txt, d) => el('p', 'fam-jogo-questao-dica-texto', '💡 Dica ' + (d + 1) + ': ' + txt)));
-          if (s.mostrada) resp.textContent = '💡 Resposta: ' + r.resposta + (r.referencia ? ' (' + r.referencia + ')' : '') + (a ? (a.ninguem ? ' · 🚫 Ninguém acertou' : ' · 🏆 ' + a.jogador + ' ganhou ' + ptsTexto(a.pts)) : '');
+          if (s.mostrada) resp.textContent = '💡 Resposta: ' + r.resposta + (familiaRefELicao(r.referencia).ref ? ' (' + familiaRefELicao(r.referencia).ref + ')' : '') + (familiaRefELicao(r.referencia).licao ? ' · 📌 Lição: ' + familiaRefELicao(r.referencia).licao : '') + (a ? (a.ninguem ? ' · 🚫 Ninguém acertou' : ' · 🏆 ' + a.jogador + ' ganhou ' + ptsTexto(a.pts)) : '');
           else resp.innerHTML = ICONE_OLHO_FECHADO + ' Resposta escondida';
           resp.classList.toggle('revelada', s.mostrada);
           bDica.hidden = s.mostrada || s.dadas >= r.dicas.length;
@@ -32735,9 +32737,12 @@ function saveTemplatesToStorage() {
       const { chave, resto, curta } = participarRespostaPartes(txt);
       const pedaco = (tag, classe, texto) => { const x = document.createElement(tag); x.className = classe; x.textContent = texto; return x; };
       const nos = [pedaco('span', 'fam-resposta-rotulo', '💡 Resposta: '), pedaco('strong', 'fam-resposta-chave' + (curta ? '' : ' longa'), chave)];
-      const explicacao = [resto, referencia ? '(' + referencia + ')' : ''].filter(Boolean).join(' ');
+      const rl = familiaRefELicao(referencia);
+      const explicacao = [resto, rl.ref ? '(' + rl.ref + ')' : ''].filter(Boolean).join(' ');
       if (explicacao) nos.push(pedaco('span', 'fam-resposta-resto', ' ' + explicacao));
       if (pontos) nos.push(pedaco('span', 'fam-resposta-pontos', ' ' + pontos));
+      // 6.16.26: a lição aprendida do personagem (bom exemplo ou o que não fazer), logo abaixo do nome revelado
+      if (rl.licao) nos.push(pedaco('span', 'fam-resposta-licao', '📌 Lição: ' + rl.licao));
       el.replaceChildren(...nos);
     }
     function participarJogoMontar(j, parteIdx) {
@@ -33234,7 +33239,8 @@ function saveTemplatesToStorage() {
               if (rr.data && rr.data.estado) participarAplicar(rr.data); // a área de resposta dele fica travada nesta questão
               // 6.12.76: a referência vem do servidor (respostas.json); as sessões antigas a tinham na programação.
               const refEsp = rr.data.referencia || (comDicas ? r.referencia : '');
-              espiada.textContent = '🔒 Só você vê: ' + (rr.data.resposta || '') + (refEsp ? ' (' + refEsp + ')' : '');
+              const rlEsp = familiaRefELicao(refEsp);
+              espiada.textContent = '🔒 Só você vê: ' + (rr.data.resposta || '') + (rlEsp.ref ? ' (' + rlEsp.ref + ')' : '') + (rlEsp.licao ? ' · 📌 Lição: ' + rlEsp.licao : '');
               espiada.hidden = false;
               btnEspiar.innerHTML = ICONE_OLHO_FECHADO + ' Esconder';
             });

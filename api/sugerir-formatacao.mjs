@@ -86,6 +86,8 @@ import {
   palavrasDoTema,
   pontuarPorTema,
   quemSouEuValida,
+  SEPARADOR_DA_LICAO,
+  semLicaoNaReferencia,
   quemFalaConfere,
   referenciasDoPrincipio,
   repeticoesDaParte,
@@ -2798,7 +2800,7 @@ const SaidaAdoracaoFamilia = z.object({
               nome: z.string(),
               comoJogar: z.string(),
               material: z.string().nullable(),
-              rodadas: z.array(z.object({ pergunta: z.string(), resposta: z.string(), referencia: z.string() })),
+              rodadas: z.array(z.object({ pergunta: z.string(), resposta: z.string(), referencia: z.string(), licao: z.string() })),
               itens: z.array(z.string()),
             })
             .nullable(),
@@ -3069,7 +3071,7 @@ function jogoDaFamilia(jogos, j) {
   // Rodadas (pergunta, resposta e referência separadas). Se a IA não as separou num jogo de pergunta e resposta, o servidor separa os
   // itens pelos sinais de sempre ("Resposta:", " = ", "(Verdadeiro — …)", travessão); o que não der para separar continua em "itens".
   const rodadas = (Array.isArray(j.rodadas) ? j.rodadas : [])
-    .map((r) => (r && typeof r === "object" ? { pergunta: limparTextoGerado(r.pergunta, 1800), resposta: limparTextoGerado(r.resposta, 300), referencia: linhaFamilia(r.referencia, 120) } : null))
+    .map((r) => (r && typeof r === "object" ? { pergunta: limparTextoGerado(r.pergunta, 1800), resposta: limparTextoGerado(r.resposta, 300), referencia: linhaFamilia(r.referencia, 500) } : null))
     .filter((r) => r && r.pergunta && r.resposta)
     .slice(0, 25);
   if (!rodadas.length && JOGOS_COM_RESPOSTA.test(`${j.tipo || ""} ${j.nome || ""}`)) {
@@ -3157,7 +3159,7 @@ export const SAIDAS_QUADRO_FAMILIA = {
     descricao: z.string(),
     nome: z.string(),
     comoJogar: z.string(),
-    rodadas: z.array(z.object({ pergunta: z.string(), resposta: z.string(), referencia: z.string() })),
+    rodadas: z.array(z.object({ pergunta: z.string(), resposta: z.string(), referencia: z.string(), licao: z.string() })),
     eventos: z.array(z.string()),
   }),
   canticos: z.object({ numero: z.number().nullable(), descricao: z.string() }),
@@ -4058,7 +4060,9 @@ const PREPARAR_QUADRO_FAMILIA = {
               conferidas.push({ pergunta, resposta, referencia: v.referencia });
             } else {
               // 6.12.77: a referência com o nome do livro como na Bíblia do app ("Filemon" -> "Filêmon", "Salmo" -> "Salmos").
-              const r = { pergunta: limparTextoGerado(b.pergunta, idTipo === "abreviacoes" ? 700 : 400), resposta, referencia: referenciaPadrao(linhaFamilia(b.referencia, 120)) };
+              // 6.16.26: o limite de 400 caracteres cortava a 3ª dica do Quem sou eu? no meio (3 dicas longas passam disso).
+              const r = { pergunta: limparTextoGerado(b.pergunta, idTipo === "abreviacoes" ? 700 : idTipo === "quem_sou_eu" ? 1000 : 400), resposta, referencia: referenciaPadrao(linhaFamilia(b.referencia, 120)) };
+              if (idTipo === "quem_sou_eu") r.licao = limparTextoGerado(b.licao, 300);
               if (!r.pergunta || !r.resposta) return;
               if (idTipo === "quem_sou_eu") {
                 if (!quemSouEuValida(r) || !novaRodada(nomesDaResposta(r.resposta).join(" "))) return;
@@ -4110,6 +4114,10 @@ const PREPARAR_QUADRO_FAMILIA = {
               conferidasNaBiblia = 1;
             }
           }
+          // 6.16.26: Quem sou eu?: a lição do personagem vai junto da referência (depois da conferência, que lê só a referência) e só aparece na revelação.
+          if (idTipo === "quem_sou_eu") {
+            conferidas = conferidas.map(({ licao, ...r }) => (licao ? { ...r, referencia: `${r.referencia}${SEPARADOR_DA_LICAO}${licao}` } : r));
+          }
           contagensDaConferencia = { conferenciaNaBiblia: conferidasNaBiblia, rejeitadasNaBiblia: rejeitadasNaBiblia.length };
           // 6.14.27: no registro, quantas rodadas o servidor recusou por cada motivo.
           if (recusadas.length) contagensDaConferencia.recusas = recusadas.reduce((m, r) => ({ ...m, [r.motivo]: (m[r.motivo] || 0) + 1 }), {});
@@ -4142,7 +4150,7 @@ const PREPARAR_QUADRO_FAMILIA = {
           }
           falta = faltas.join("; ");
           if (montadoPeloServidor && validas < MIN_RODADAS_PARA_MANTER_O_TIPO) trocarTipo = tipo;
-          if (montadoPeloServidor && jogo) versiculosDoJogo = jogo.rodadas.map((r) => r.referencia).filter(Boolean);
+          if (montadoPeloServidor && jogo) versiculosDoJogo = jogo.rodadas.map((r) => semLicaoNaReferencia(r.referencia).trim()).filter(Boolean);
         }
         return {
           descricao: descricaoFamilia(o.descricao),

@@ -1356,7 +1356,8 @@ teste("6.12.77: telas dos jogos (uma questão por vez, Mostrar resposta, ordem r
   assert.match(appJs, /'Questão ' \+ \(k \+ 1\) \+ ' de ' \+ rod\.length/);
   assert.match(appJs, /'💡 Próxima dica \(vale '/);
   assert.match(appJs, /ICONE_OLHO \+ ' Mostrar resposta'/);
-  assert.match(appJs, /'💡 Resposta: ' \+ r\.resposta \+ \(r\.referencia \? ' \(' \+ r\.referencia \+ '\)' : ''\)/, "a referência só aparece com a resposta");
+  // 6.16.26: a referência (e a lição do Quem sou eu?, depois do "¦") sai de familiaRefELicao e só aparece junto da resposta
+  assert.match(appJs, /'💡 Resposta: ' \+ r\.resposta \+ \(familiaRefELicao\(r\.referencia\)\.ref \? ' \(' \+ familiaRefELicao\(r\.referencia\)\.ref \+ '\)' : ''\)/, "a referência só aparece com a resposta");
   assert.match(appJs, /'🔑 ' \+ rodadaTexto \+ 'Ordem certa \(com as datas\)'/);
   assert.match(appJs, /'🏆 Placar \(opcional, não é salvo\)'/);
   assert.match(appJs, /const bicho = nome => PLACAR_ANIMAIS\[/);

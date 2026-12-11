@@ -260,8 +260,11 @@ export function normalizarUsados(valor) {
 }
 
 // "Lucas 15:11-14" -> ["lucas 15:11", …, "lucas 15:14"] (até max); "Rom. 5:12, 18" -> 2 chaves; o que não der para separar fica inteiro.
+// 6.16.26: a lição do personagem (Quem sou eu?) vai depois da referência, separada por este sinal; só a parte antes dele é a referência.
+export const SEPARADOR_DA_LICAO = " ¦ ";
+export const semLicaoNaReferencia = (ref) => String(ref || "").split("¦")[0];
 export function chavesDosVersiculos(ref, max = 40) {
-  const t = String(ref || "").replace(/\s+/g, " ").trim();
+  const t = semLicaoNaReferencia(ref).replace(/\s+/g, " ").trim();
   const m = t.match(/^(.+?)\s+(\d{1,3}):(.+)$/);
   if (!m) return t ? [normalizarTexto(t)] : [];
   const livro = normalizarTexto(m[1]);
