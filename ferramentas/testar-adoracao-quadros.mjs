@@ -2360,15 +2360,14 @@ teste("6.16.40: Verdadeiro ou falso com a aplicação prática de cada rodada", 
   assert.ok(p.jogo.rodadas.every((r) => !("licao" in r) && !("historia" in r)));
   assert.equal(ger.semLicaoNaReferencia(r1.referencia).trim(), "Gênesis 1:1");
   // as instruções pedem a aplicação (editável e fixa)
-  assert.match(montados.sistemaFamiliaQuadro.jogo, /"licao": 1 ou 2 frases curtas com uma APLICAÇÃO PRÁTICA do fato/);
-  assert.match(montados.sistemaFamiliaQuadro.jogo, /reforce um destes hábitos: estudo bíblico, revisitas/);
+  assert.match(montados.sistemaFamiliaQuadro.jogo, /"licao": a APLICAÇÃO PRÁTICA do fato \(veja APLICAÇÕES DOS JOGOS, abaixo\)/);
   assert.match(montados.sistemaFamiliaQuadro.jogo, /no Verdadeiro ou falso \(a aplicação prática do fato, 6\.16\.40\)/);
   // no app: a carta mostra "Aplicação prática" e "Verdadeiro"/"Falso" nunca vira personagem revelado
   const ini = appJs.indexOf("const familiaTemPersonagem");
-  const temPersonagem = new Function("return " + appJs.slice(appJs.indexOf("(rl, resposta)", ini), appJs.indexOf(";\n", ini)))();
+  const temPersonagem = new Function("return " + appJs.slice(appJs.indexOf("rl =>", ini), appJs.indexOf(";\n", ini)))();
   assert.equal(temPersonagem({ historia: [], licao: "x" }, "Verdadeiro. Está no relato."), false);
   assert.equal(temPersonagem({ historia: [], licao: "x" }, "Falso"), false);
-  assert.equal(temPersonagem({ historia: [], licao: "x" }, "Abner"), true, "Quem sou eu? antigo, só com a lição");
+  assert.equal(temPersonagem({ historia: [], licao: "x" }, "455 AEC"), false, "6.16.43: Perfil bíblico (aplicação sem história) não é personagem revelado");
   assert.equal(temPersonagem({ historia: [["👤 Quem foi", "y"]], licao: "" }, "Abner"), true);
   assert.equal(temPersonagem({ historia: [], licao: "" }, "Abner"), false);
 });
@@ -2393,6 +2392,32 @@ teste("6.16.42: o texto bíblico de cada rodada vai junto do jogo (📖 Ler sem 
   assert.match(sessaoJs, /\? \{ pergunta: texto\(r\.pergunta, 1800\), resposta: texto\(r\.resposta, 600\), referencia: texto\(r\.referencia, 2500\) \} : null/);
   const localJs = await readFile(new URL("../jogo-local.js", import.meta.url), "utf8");
   assert.match(localJs, /p\.jogo\.rodadas = rodadas\.map\(r => \(\{ pergunta: texto\(r\.pergunta, 1800\) \}\)\)/);
+});
+
+teste("6.16.43: Perfil bíblico com a aplicação prática de cada carta (também das prontas) e aplicações dos jogos sem forçar", async () => {
+  const pf = await montarPedidoQuadroFamilia(corpoFamilia({ quadro: "jogo", jogos: ["Perfil bíblico (dicas de pessoas, lugares, coisas e anos)"] }), montados);
+  assert.equal(pf.prep.tipo, "Perfil bíblico (dicas de pessoas, lugares, coisas e anos)");
+  // a mensagem lista as cartas prontas [P#] para a IA escrever a aplicação
+  const linhasP = pf.mensagem.split("\n").filter((l) => /^\[P\d+\] /.test(l));
+  assert.ok(linhasP.length >= 1 && linhasP.length <= 10, String(linhasP.length));
+  assert.match(pf.mensagem, /CARTAS PRONTAS DESTE JOGO \(o servidor já tem as dicas; mande para cada uma uma rodada com "pergunta" "\[P#\]" e só a "licao"\)/);
+  const resp = (l) => l.match(/resposta: (.+?) — /)[1];
+  const p1 = resp(linhasP[0]);
+  const vazio = { resposta: "", referencia: "", sexo: "", historia: null };
+  const saida = await pf.prep.montar({ descricao: "d", nome: "Perfil", comoJogar: "R.", eventos: [], rodadas: [{ pergunta: "[P1]", licao: "Aplicação da carta pronta 1.", ...vazio }, { pergunta: "[P99]", licao: "Inexistente.", ...vazio }] });
+  const carta = saida.jogo.rodadas.find((r) => r.resposta === p1);
+  assert.ok(carta, "a 1ª carta pronta entra no jogo");
+  assert.match(carta.referencia, / ¦ Aplicação da carta pronta 1\.$/);
+  assert.ok(saida.jogo.rodadas.every((r) => !("licao" in r)));
+  assert.ok(!saida.jogo.rodadas.some((r) => /^\[P/.test(r.pergunta)), "as rodadas [P#] não viram cartas");
+  assert.equal(ger.semLicaoNaReferencia(carta.referencia).trim().length > 0, true);
+  // as instruções: aplicações realistas, sem a obrigação das prioridades/hábitos do app
+  const sis = montados.sistemaFamiliaQuadro.jogo;
+  assert.match(sis, /- APLICAÇÕES DOS JOGOS \("licao" no Quem sou eu\?, no Verdadeiro ou falso e no Perfil bíblico\): 1 ou 2 frases curtas, REALISTAS/);
+  assert.match(sis, /NÃO precisa seguir as PRIORIDADES APLICÁVEIS nem a lista de hábitos das aplicações do app/);
+  assert.match(sis, /NUNCA force uma ligação que o fato não tem/);
+  assert.match(sis, /no Perfil bíblico \(a aplicação prática da resposta, também das cartas prontas \[P#\], 6\.16\.43\)/);
+  assert.doesNotMatch(sis, /reforce um destes hábitos/);
 });
 
 for (const [nome, fn] of testes) {

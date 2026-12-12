@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.43
+
+Perfil bíblico: cada carta traz uma aplicação prática da resposta (que lição ela nos ensina), mostrada ao revelar, no mesmo quadro "🎯 Aplicação prática"; as cartas prontas (os anos) também, com a IA escrevendo a aplicação a partir da lista [P#]. Aplicações dos jogos (Quem sou eu?, Verdadeiro ou falso e Perfil bíblico): nova regra "APLICAÇÕES DOS JOGOS", realistas e coerentes com o relato, sem a obrigação de seguir as prioridades ou a lista de hábitos do app e sem forçar ligações que o fato não tem. Só a carta com a história do personagem (Quem sou eu?) entra na memória dos personagens revelados.
+
 ## 6.16.42
 
 Jogos: ao preparar um jogo, o servidor junta o texto bíblico de cada referência às rodadas (com o número dos versículos, até 1500 caracteres por rodada), e ele fica salvo com o jogo no aparelho (Jogos preparados e programações salvas da Adoração). O "📖 Ler" mostra primeiro esse texto guardado, sem internet; só busca na sessão quando o jogo foi preparado antes desta versão ou em outro aparelho. A sessão ao vivo (servidor e partida no aparelho) continua sem mostrar o texto antes da revelação.

@@ -3811,6 +3811,13 @@ const PREPARAR_QUADRO_FAMILIA = {
       if (prontas.length < CARTAS_DO_PERFIL) prontas = prontas.concat(embaralhar(PERFIL_CARTAS_PRONTAS.filter((c) => !prontas.includes(c)), ctx.semente + 17));
       if (comBiblia) candidatos = await candidatosDoPerfil(cartasFora, ctx.semente, limite.pedir).catch(() => []);
     }
+    // 6.16.43: as cartas prontas que podem entrar no jogo vão na mensagem só para a IA escrever a aplicação prática de cada uma ([P#]).
+    const prontasNaMensagem = perfil
+      ? `\nCARTAS PRONTAS DESTE JOGO (o servidor já tem as dicas; mande para cada uma uma rodada com "pergunta" "[P#]" e só a "licao"):\n${prontas
+          .slice(0, Math.min(CARTAS_DO_PERFIL, Math.max(1, CARTAS_DO_PERFIL - Math.min(candidatos.length, limite.max)) + 3)) // as que podem entrar (com folga, se cartas da IA saírem)
+          .map((c, i) => `[P${i + 1}] ${c.categoria} — resposta: ${c.resposta} — ${c.referencia} — ${c.dicas.slice(-3).join(" ")}`)
+          .join("\n")}\n`
+      : "";
     const listas =
       `\nTIPO DO JOGO DESTA NOITE (use só este): ${tipo}\n` +
       (ordem
@@ -3818,11 +3825,12 @@ const PREPARAR_QUADRO_FAMILIA = {
         : perfil
           ? candidatos.length
             ? `QUANTIDADE: mande uma rodada para cada carta [C#] abaixo (${candidatos.length} rodadas), com 10 dicas cada.\n\nCARTAS DO PERFIL BÍBLICO (escreva as dicas SÓ com o que está no texto do verbete de cada carta):\n${candidatos.map((c, i) => `[C${i + 1}] ${c.categoria} — resposta: ${c.resposta} — Estudo Perspicaz das Escrituras, verbete “${c.verbete}”: ${c.texto}`).join("\n\n")}\n`
-            : `QUANTIDADE: neste jogo o servidor usa só as cartas prontas: mande "rodadas" vazio (só "nome", "comoJogar" e "descricao").\n`
+            : `QUANTIDADE: neste jogo o servidor usa só as cartas prontas: mande só as rodadas [P#] com a "licao" (além de "nome", "comoJogar" e "descricao").\n`
           : `QUANTIDADE: mande ${pedir} rodadas (no mínimo ${minDaIa}; ficam até ${limite.max - siglasDoBanco.length}).\n` +
             (montadoPeloServidor ? listaEvitar("versículos dos jogos", ctx.evitar.jogo_versiculos) : "") +
             (idTipo === "quem_sou_eu" ? listaEvitar("personagens dos últimos jogos Quem sou eu?", ctx.evitar.jogo_personagens) : "") +
-            (abrev ? listaEvitar("siglas dos jogos", ctx.evitar.jogo_cartas) + (siglasDoBanco.length ? `JÁ NESTE JOGO (siglas que o servidor põe; não repita): ${siglasDoBanco.map((s) => `${s[0]} = ${s[1]}`).join("; ")}\n` : "") : ""));
+            (abrev ? listaEvitar("siglas dos jogos", ctx.evitar.jogo_cartas) + (siglasDoBanco.length ? `JÁ NESTE JOGO (siglas que o servidor põe; não repita): ${siglasDoBanco.map((s) => `${s[0]} = ${s[1]}`).join("; ")}\n` : "") : "")) +
+      prontasNaMensagem;
     return {
       sistema: "jogo",
       tipo,
@@ -3842,7 +3850,15 @@ const PREPARAR_QUADRO_FAMILIA = {
           // 6.13.22: cada rodada da IA é uma carta [C#]: as dicas tiradas do verbete (8 a 12, sem a resposta); a resposta e a referência são as do
           // candidato (postas pelo servidor). Com uma carta pronta (um ano, de preferência) na frente, as cartas da IA e as prontas
           // completando as CARTAS_DO_PERFIL cartas do jogo.
-          const brutas = (Array.isArray(o.rodadas) ? o.rodadas : []).filter((r) => r && typeof r === "object").slice(0, 10);
+          const todas = (Array.isArray(o.rodadas) ? o.rodadas : []).filter((r) => r && typeof r === "object");
+          // 6.16.43: as rodadas "[P#]" só trazem a aplicação prática das cartas prontas (pela posição na lista enviada).
+          const licaoDaPronta = new Map();
+          for (const b of todas) {
+            const p = String(b.pergunta || "").match(/^\s*\[?\s*P(\d{1,2})\s*\]?/i);
+            const c = p ? prontas[Number(p[1]) - 1] : null;
+            if (c && !licaoDaPronta.has(c)) licaoDaPronta.set(c, limparTextoGerado(b.licao, 300));
+          }
+          const brutas = todas.filter((b) => !/^\s*\[?\s*P\d{1,2}\b/i.test(String(b.pergunta || ""))).slice(0, 10);
           const usadas = new Set();
           const daIa = [];
           for (const b of brutas) {
@@ -3854,12 +3870,14 @@ const PREPARAR_QUADRO_FAMILIA = {
             const dicas = dicasDoPerfil(texto.replace(/^.*?(?=Dica\s*1\s*:)/is, ""), cand.resposta);
             if (dicas.length < MIN_DICAS_PERFIL) continue;
             usadas.add(cand);
-            daIa.push({ pergunta: perguntaDoPerfil(cand.categoria, dicas), resposta: cand.resposta, referencia: cand.referencia });
+            daIa.push({ pergunta: perguntaDoPerfil(cand.categoria, dicas), resposta: cand.resposta, referencia: cand.referencia, licao: limparTextoGerado(b.licao, 300) });
           }
           const ia = daIa.slice(0, limite.max);
-          const rodadas = [...prontas.slice(0, 1), ...ia, ...prontas.slice(1)].slice(0, CARTAS_DO_PERFIL).map((c) =>
-            c.dicas ? { pergunta: perguntaDoPerfil(c.categoria, c.dicas), resposta: c.resposta, referencia: c.referencia } : c
-          );
+          // 6.16.43: a aplicação prática vai depois da referência (como no Quem sou eu? e no Verdadeiro ou falso) e só aparece na revelação.
+          const rodadas = [...prontas.slice(0, 1), ...ia, ...prontas.slice(1)]
+            .slice(0, CARTAS_DO_PERFIL)
+            .map((c) => (c.dicas ? { pergunta: perguntaDoPerfil(c.categoria, c.dicas), resposta: c.resposta, referencia: c.referencia, licao: licaoDaPronta.get(c) || "" } : c))
+            .map(({ licao, ...r }) => ({ ...r, referencia: referenciaComLicao(r.referencia, licao) }));
           jogo = { tipo, idTipo, nome, comoJogar: REGRAS_DO_PERFIL, material: "", rodadas, itens: [] };
           tiradas = brutas.length - ia.length;
           cartasDoJogo = rodadas.map((r) => r.resposta);
