@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.42
+
+Jogos: ao preparar um jogo, o servidor junta o texto bíblico de cada referência às rodadas (com o número dos versículos, até 1500 caracteres por rodada), e ele fica salvo com o jogo no aparelho (Jogos preparados e programações salvas da Adoração). O "📖 Ler" mostra primeiro esse texto guardado, sem internet; só busca na sessão quando o jogo foi preparado antes desta versão ou em outro aparelho. A sessão ao vivo (servidor e partida no aparelho) continua sem mostrar o texto antes da revelação.
+
 ## 6.16.41
 
 Jogos (Adoração e Jogos bíblicos): ao lado da referência bíblica da resposta revelada, um botão pequeno "📖 Ler" mostra o texto bíblico na íntegra logo abaixo, com o número de cada versículo; toque de novo para fechar. O texto vem da Bíblia do servidor pela própria sessão do jogo (pedido "versiculo" em api/familia-sessao.mjs), só depois de a rodada ser revelada (ou para quem dirige), sem código e sem gastar créditos.

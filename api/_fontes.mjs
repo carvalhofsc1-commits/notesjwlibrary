@@ -369,6 +369,16 @@ export async function buscarVersiculos(referencias, max, { numerado = false, max
   return resultado;
 }
 
+// 6.16.41/6.16.42: o texto de uma referência com o número de cada versículo ("[1] … [4] …"), para o botão 📖 dos jogos (o texto numerado só
+// marca os versículos seguintes; o 1º número vem da referência). null se a Bíblia não tiver a referência.
+export async function textoBiblicoNumerado(ref, { maxVersiculos = 12, maxChars = 3000 } = {}) {
+  const achado = (await buscarVersiculos([ref], 1, { numerado: true, maxVersiculos, maxChars }))[0];
+  if (!achado || !achado.texto) return null;
+  const primeiro = (String(achado.referencia).match(/:(\d{1,3})/) || [])[1];
+  const numerado = String(achado.textoNumerado || achado.texto);
+  return { referencia: achado.referencia, texto: primeiro && !/^\[\d/.test(numerado) ? `[${primeiro}] ${numerado}` : numerado };
+}
+
 // Versículos de um capítulo (1…N) que existem no índice da Bíblia.
 function versosDoCapitulo(indice, livro, capitulo) {
   const versos = [];

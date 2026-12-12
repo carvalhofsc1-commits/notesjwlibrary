@@ -42,7 +42,7 @@ import {
   trechosBe,
 } from "./_servicoCampo.mjs";
 import { capaPeloLinkDoJw } from "./_wol.mjs";
-import { artigosDoTopicoDoGuia, buscarNosLivros, buscarVerbete, buscarVersiculos, versiculosDoCapitulo, fontesConfiguradas, lerCanticos, lerEnsinosBiblicos, lerPrincipios, lerTextoDoLivro, lerVerbeteCompleto, localDoTrecho, materiaDoTrecho, nomeDoLivro, siglaDoLivro, precarregarFontes, referenciaPadrao, referenciasNoTexto, resolvedorDeLivros, textoDeGruposBiblicos, paragrafosDoS38 } from "./_fontes.mjs";
+import { artigosDoTopicoDoGuia, buscarNosLivros, buscarVerbete, buscarVersiculos, versiculosDoCapitulo, fontesConfiguradas, textoBiblicoNumerado, lerCanticos, lerEnsinosBiblicos, lerPrincipios, lerTextoDoLivro, lerVerbeteCompleto, localDoTrecho, materiaDoTrecho, nomeDoLivro, siglaDoLivro, precarregarFontes, referenciaPadrao, referenciasNoTexto, resolvedorDeLivros, textoDeGruposBiblicos, paragrafosDoS38 } from "./_fontes.mjs";
 import { JOGOS_FAMILIA, QUADROS_FAMILIA, minutosDosQuadros, quadrosDoPedido } from "./_familiaQuadros.mjs";
 import {
   JOGOS_CONFERIDOS_NA_BIBLIA,
@@ -4169,6 +4169,21 @@ export async function montarPedidoQuadroFamilia(body, P) {
 // programação. Se a parte repetir um texto bíblico, um personagem, um vídeo ou um cântico (de outro quadro da noite ou das últimas semanas), o
 // servidor refaz uma vez, citando a repetição; se ainda repetir, devolve o aviso. Com refazerRepetido (a conferência final do app, que já é o
 // refazer), não refaz de novo: só avisa.
+// 6.16.42: "textoBiblico" em cada rodada com referência (sem a lição; não no "Fato conhecido"), da Bíblia do servidor, com o número dos versículos.
+// Até 1500 caracteres por rodada (o jogo salvo fica no armazenamento do aparelho). Sem a Bíblia no servidor, o jogo segue sem os textos.
+export async function juntarTextosBiblicosAoJogo(jogo) {
+  if (!jogo || !Array.isArray(jogo.rodadas) || !fontesConfiguradas()) return jogo;
+  await Promise.all(
+    jogo.rodadas.map(async (r) => {
+      const ref = semLicaoNaReferencia(r && r.referencia).trim();
+      if (!ref || /fato conhecido/i.test(ref)) return;
+      const achado = await textoBiblicoNumerado(ref, { maxVersiculos: 12, maxChars: 1500 }).catch(() => null);
+      if (achado) r.textoBiblico = achado.texto;
+    })
+  );
+  return jogo;
+}
+
 async function gerarQuadroFamilia(res, body, P) {
   precarregarFontes({ biblia: true, livros: true });
   try {
@@ -4346,6 +4361,8 @@ async function gerarQuadroFamilia(res, body, P) {
     };
     const problemasNaTela = [...r.repeticoes, ...(r.falta ? [avisoDaFalta(r.falta)] : [])];
     const aviso = problemasNaTela.length || trocado ? `${quadro.nome}: ${[trocado, ...problemasNaTela, semTempo].filter(Boolean).join("; ")}.` : "";
+    // 6.16.42: o texto bíblico de cada referência vai junto da rodada e fica salvo com o jogo no aparelho (o 📖 Ler funciona sem internet).
+    if (id === "jogo" && r.parte.jogo) await juntarTextosBiblicosAoJogo(r.parte.jogo);
     console.log("Adoração em Família (quadro):", JSON.stringify({ modelo: P.ia.modelo, quadro: id, ...prep.contagens, ...r.contagens, leitura: Boolean(r.parte.leitura), textos: r.parte.textos.length, refeito, repeticoes: r.repeticoes.length, falta: r.falta ? 1 : 0, segundosIa: Math.round((Date.now() - inicio) / 100) / 10, entrada, saida }));
     return res.status(200).json({ parte: r.parte, quadro: id, usados: r.usados, memoria: r.memoria, aviso, refeito, modelo: nomeDoModelo(P.ia.modelo), data: new Date().toISOString() });
   } catch (e) {

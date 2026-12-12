@@ -2373,6 +2373,28 @@ teste("6.16.40: Verdadeiro ou falso com a aplicação prática de cada rodada", 
   assert.equal(temPersonagem({ historia: [], licao: "" }, "Abner"), false);
 });
 
+teste("6.16.42: o texto bíblico de cada rodada vai junto do jogo (📖 Ler sem internet)", async () => {
+  const { juntarTextosBiblicosAoJogo } = await import("../api/sugerir-formatacao.mjs");
+  const jogo = { rodadas: [{ pergunta: "a", resposta: "Falso. b", referencia: "2 Reis 18:1, 4 ¦ Aplicação." }, { pergunta: "c", resposta: "x", referencia: "Fato conhecido" }, { pergunta: "d", resposta: "y", referencia: "" }] };
+  await juntarTextosBiblicosAoJogo(jogo);
+  assert.ok(!("textoBiblico" in jogo.rodadas[1]) && !("textoBiblico" in jogo.rodadas[2]), "sem referência (ou fato conhecido), sem texto");
+  if (comFontes) {
+    assert.match(jogo.rodadas[0].textoBiblico, /^\[1\] No terceiro ano de Oseias[\s\S]* \[4\] Foi ele quem removeu/);
+    assert.ok(jogo.rodadas[0].textoBiblico.length <= 1600);
+  } else {
+    assert.ok(!("textoBiblico" in jogo.rodadas[0]), "sem a Bíblia no servidor, o jogo segue sem os textos");
+    console.log("      (sem FONTES_DIR: o texto de verdade não foi conferido)");
+  }
+  // o servidor junta os textos ao quadro do jogo; o app procura o texto guardado antes de pedir à internet
+  assert.match(servidorJs, /if \(id === "jogo" && r\.parte\.jogo\) await juntarTextosBiblicosAoJogo\(r\.parte\.jogo\);/);
+  assert.match(appJs, /if \(a\.aberto && !a\.texto\) a\.texto = familiaTextoBiblicoGuardado\(ref\);/);
+  // a sessão (servidor e partida no aparelho) não mostra o texto antes da revelação: só pergunta (e resposta/referência no segredo)
+  const sessaoJs = await readFile(new URL("../api/familia-sessao.mjs", import.meta.url), "utf8");
+  assert.match(sessaoJs, /\? \{ pergunta: texto\(r\.pergunta, 1800\), resposta: texto\(r\.resposta, 600\), referencia: texto\(r\.referencia, 2500\) \} : null/);
+  const localJs = await readFile(new URL("../jogo-local.js", import.meta.url), "utf8");
+  assert.match(localJs, /p\.jogo\.rodadas = rodadas\.map\(r => \(\{ pergunta: texto\(r\.pergunta, 1800\) \}\)\)/);
+});
+
 for (const [nome, fn] of testes) {
   try {
     await fn();

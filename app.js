@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.41'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.42'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -32870,6 +32870,23 @@ function saveTemplatesToStorage() {
     // 6.16.41: o texto bíblico da referência de uma rodada revelada, na íntegra (botão 📖 discreto ao lado da referência). O servidor da sessão
     // só o entrega depois da revelação (ou ao presidente); fica guardado aqui, aberto ou fechado, porque a tela é repintada a cada consulta.
     const participarVersiculos = new Map(); // 'código|parte|rodada' -> { aberto, texto, erro, carregando }
+    // 6.16.42: o texto bíblico guardado com o jogo (rodada.textoBiblico, posto pelo servidor ao preparar) nos Jogos preparados e nas programações
+    // salvas da Adoração: o 📖 Ler o mostra sem internet. '' se nenhum jogo salvo neste aparelho tiver essa referência.
+    function familiaTextoBiblicoGuardado(ref) {
+      const alvo = familiaChaveTexto(ref);
+      if (!alvo) return '';
+      const ops = [];
+      try { jogosSalvosLer().forEach(i => ops.push(i.op)); } catch (e) { /* sem os jogos salvos */ }
+      (historicoCache || []).forEach(g => { if (g && Array.isArray(g.familiaOpcoes)) ops.push(...g.familiaOpcoes); });
+      for (const op of ops) {
+        for (const p of (op && Array.isArray(op.partes) ? op.partes : [])) {
+          for (const r of (p && p.jogo && Array.isArray(p.jogo.rodadas) ? p.jogo.rodadas : [])) {
+            if (r && r.textoBiblico && familiaChaveTexto(familiaRefELicao(r.referencia).ref) === alvo) return String(r.textoBiblico);
+          }
+        }
+      }
+      return '';
+    }
     function participarVersiculoNos(onde, ref) {
       if (!onde || !participar.cod || !ref || /fato conhecido/i.test(ref)) return null;
       const k = participar.cod + '|' + onde.parte + '|' + onde.rodada;
@@ -32901,6 +32918,7 @@ function saveTemplatesToStorage() {
         const a = participarVersiculos.get(k) || {};
         a.aberto = !a.aberto;
         participarVersiculos.set(k, a);
+        if (a.aberto && !a.texto) a.texto = familiaTextoBiblicoGuardado(ref); // guardado com o jogo: sem pedir à internet
         if (!a.aberto || a.texto || a.carregando) { pintar(); return; }
         a.carregando = true;
         a.erro = '';
