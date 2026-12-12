@@ -18164,6 +18164,16 @@ details.fam-placar-card > summary { min-height: 0 !important; padding: 3px 8px !
   :root:not([data-theme="light"]) #jogosCard .jogos-nivel[data-nivel="medio"] { --nivel-fundo: #85481a; --nivel-moldura: #f97316; --nivel-forte: #ffedd5; --nivel-texto: #fff7ed; }
   :root:not([data-theme="light"]) #jogosCard .jogos-nivel[data-nivel="dificil"] { --nivel-fundo: #84303a; --nivel-moldura: #f87171; --nivel-forte: #fee2e2; --nivel-texto: #fef2f2; }
 }
+/* 6.16.48: a época dos acontecimentos no Ordem e data (duas partes iguais): bíblicos em roxo claro, modernos em cinza azulado */
+.jogos-niveis.jogos-epocas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#jogosCard .jogos-nivel[data-nivel="biblicos"] { --nivel-fundo: #ddd6fe; --nivel-moldura: #8b5cf6; --nivel-forte: #4c1d95; --nivel-texto: #2e1065; }
+#jogosCard .jogos-nivel[data-nivel="modernos"] { --nivel-fundo: #cbd5e1; --nivel-moldura: #64748b; --nivel-forte: #1e293b; --nivel-texto: #0f172a; }
+:root[data-theme="dark"] #jogosCard .jogos-nivel[data-nivel="biblicos"] { --nivel-fundo: #4c3a8a; --nivel-moldura: #8b5cf6; --nivel-forte: #ede9fe; --nivel-texto: #f5f3ff; }
+:root[data-theme="dark"] #jogosCard .jogos-nivel[data-nivel="modernos"] { --nivel-fundo: #3f4b5e; --nivel-moldura: #94a3b8; --nivel-forte: #f1f5f9; --nivel-texto: #f8fafc; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #jogosCard .jogos-nivel[data-nivel="biblicos"] { --nivel-fundo: #4c3a8a; --nivel-moldura: #8b5cf6; --nivel-forte: #ede9fe; --nivel-texto: #f5f3ff; }
+  :root:not([data-theme="light"]) #jogosCard .jogos-nivel[data-nivel="modernos"] { --nivel-fundo: #3f4b5e; --nivel-moldura: #94a3b8; --nivel-forte: #f1f5f9; --nivel-texto: #f8fafc; }
+}
 #jogosCard .jogos-nivel > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 #jogosCard .jogos-nivel:has(input:checked) { border-color: var(--nivel-forte); font-weight: 800; }
 #jogosCard .jogos-nivel:has(input:checked)::before { content: "✓"; }

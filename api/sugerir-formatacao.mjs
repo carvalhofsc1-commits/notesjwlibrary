@@ -3787,7 +3787,9 @@ const PREPARAR_QUADRO_FAMILIA = {
     const textoApendice = comBiblia ? (await lerTextoDoLivro("apendiceBBibliaEstudo").catch(() => null)) || "" : "";
     // 6.16.47: os acontecimentos do Apêndice B e os da tabela de datas do livro "Toda a Escritura" (ACONTECIMENTOS_DATADOS); a cada jogo,
     // 80 sorteados (em ordem de data), para variar de uma semana para outra.
-    const eventos = comBiblia ? acontecimentosDoJogo(eventosDoApendiceB(textoApendice), ctx.semente) : [];
+    // 6.16.48: com "Tempos modernos" marcado, só os acontecimentos da história moderna das Testemunhas de Jeová (não precisam da Bíblia).
+    const modernos = ctx.epoca === "modernos";
+    const eventos = modernos ? acontecimentosDoJogo([], ctx.semente, undefined, { modernos }) : comBiblia ? acontecimentosDoJogo(eventosDoApendiceB(textoApendice), ctx.semente) : [];
     const permitidas = datasPermitidas(textoApendice);
     // Sem a Bíblia no servidor, o Complete o versículo e o Quem disse isso? (montados com o texto transcrito) ficam de fora; na troca do
     // tipo (jogoFora), o tipo que não deu certo também.
@@ -3824,7 +3826,10 @@ const PREPARAR_QUADRO_FAMILIA = {
     const listas =
       `\nTIPO DO JOGO DESTA NOITE (use só este): ${tipo}\n` +
       (ordem
-        ? `\nACONTECIMENTOS COM DATA (do Apêndice B da Bíblia de Estudo e da tabela de datas do livro “Toda a Escritura”; data — acontecimento; escolha de ${TABELAS_DA_ORDEM * MIN_EVENTOS_JOGO} a ${TABELAS_DA_ORDEM * MAX_EVENTOS_JOGO} em "eventos" pelo identificador; o servidor monta ${TABELAS_DA_ORDEM} rodadas):\n${eventos.map((e, i) => `[B${i + 1}] ${e.data} — ${e.evento}`).join("\n")}\n`
+        ? (modernos
+            ? `\nJOGO DOS TEMPOS MODERNOS (escolhido por quem prepara): os acontecimentos são da história moderna das Testemunhas de Jeová, não da Bíblia; o "nome", o "comoJogar" e a "descricao" falam dessa história (do povo de Jeová nos tempos modernos), sem dizer que são acontecimentos bíblicos.\n`
+            : "") +
+          `\n${modernos ? "ACONTECIMENTOS DOS TEMPOS MODERNOS (do livro “Testemunhas de Jeová — Proclamadores do Reino de Deus”" : "ACONTECIMENTOS COM DATA (do Apêndice B da Bíblia de Estudo e da tabela de datas do livro “Toda a Escritura”"}; data — acontecimento; escolha de ${TABELAS_DA_ORDEM * MIN_EVENTOS_JOGO} a ${TABELAS_DA_ORDEM * MAX_EVENTOS_JOGO} em "eventos" pelo identificador; o servidor monta ${TABELAS_DA_ORDEM} rodadas):\n${eventos.map((e, i) => `[B${i + 1}] ${e.data} — ${e.evento}`).join("\n")}\n`
         : perfil
           ? candidatos.length
             ? `QUANTIDADE: mande uma rodada para cada carta [C#] abaixo (${candidatos.length} rodadas), com 10 dicas cada.\n\nCARTAS DO PERFIL BÍBLICO (escreva as dicas SÓ com o que está no texto do verbete de cada carta):\n${candidatos.map((c, i) => `[C${i + 1}] ${c.categoria} — resposta: ${c.resposta} — Estudo Perspicaz das Escrituras, verbete “${c.verbete}”: ${c.texto}`).join("\n\n")}\n`
@@ -3916,7 +3921,7 @@ const PREPARAR_QUADRO_FAMILIA = {
             tipo,
             idTipo,
             nome,
-            comoJogar: `${regras} Ordem certa (datas da Bíblia de Estudo e do livro “Toda a Escritura”): ${respostasDasTabelas}.`.slice(0, 6000),
+            comoJogar: `${regras} Ordem certa (datas ${modernos ? "do livro “Proclamadores do Reino de Deus”" : "da Bíblia de Estudo e do livro “Toda a Escritura”"}): ${respostasDasTabelas}.`.slice(0, 6000),
             material: "",
             rodadas: [],
             itens: tabelas[0].itens,
@@ -4161,6 +4166,8 @@ export async function montarPedidoQuadroFamilia(body, P) {
     jogoFora: textoLivre(body.jogoFora, 80),
     // 6.14.39: o nível de dificuldade escolhido na preparação de um jogo (só no quadro do jogo); "" = médio, o padrão.
     nivel: id === "jogo" && (body.nivel === "facil" || body.nivel === "dificil") ? body.nivel : "",
+    // 6.16.48: "Tempos modernos" marcado na preparação do jogo Ordem e data (só os acontecimentos da história moderna das Testemunhas de Jeová).
+    epoca: id === "jogo" && body.epoca === "modernos" ? "modernos" : "",
   };
   const fraseDoNivel = ctx.nivel ? P.frases?.jogos?.[ctx.nivel === "facil" ? "Dificuldade: Fácil" : "Dificuldade: Difícil"] || "" : "";
   const prep = await PREPARAR_QUADRO_FAMILIA[id](ctx);

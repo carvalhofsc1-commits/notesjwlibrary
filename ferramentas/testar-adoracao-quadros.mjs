@@ -2493,8 +2493,55 @@ teste("6.16.47: Ordem e data com os acontecimentos do livro “Toda a Escritura�
   assert.notDeepEqual(a.map((e) => e.evento), b.map((e) => e.evento), "cada jogo sorteia outros");
   assert.equal(ger.acontecimentosDoJogo([...ap, ...ap], 1, []).length, 2, "sem repetir o nome");
   assert.match(montados.sistemaFamiliaQuadro.jogo, /identificadores \[B#\] da lista de ACONTECIMENTOS COM DATA \(no mínimo 18\)/);
-  assert.match(servidorJs, /const eventos = comBiblia \? acontecimentosDoJogo\(eventosDoApendiceB\(textoApendice\), ctx\.semente\) : \[\];/);
-  assert.match(servidorJs, /Ordem certa \(datas da Bíblia de Estudo e do livro “Toda a Escritura”\)/);
+  assert.match(servidorJs, /: comBiblia \? acontecimentosDoJogo\(eventosDoApendiceB\(textoApendice\), ctx\.semente\) : \[\];/);
+  assert.match(servidorJs, /Ordem certa \(datas \$\{modernos \? "do livro “Proclamadores do Reino de Deus”" : "da Bíblia de Estudo e do livro “Toda a Escritura”"\}\)/);
+});
+
+teste("6.16.48: mais acontecimentos do Estudo Perspicaz e o Ordem e data dos tempos modernos (livro Proclamadores), só quando marcado", async () => {
+  const { ACONTECIMENTOS_DATADOS, ACONTECIMENTOS_MODERNOS } = await import("../api/_acontecimentosDatados.mjs");
+  assert.ok(ACONTECIMENTOS_DATADOS.length >= 200, String(ACONTECIMENTOS_DATADOS.length));
+  assert.ok(ACONTECIMENTOS_MODERNOS.length >= 50, String(ACONTECIMENTOS_MODERNOS.length));
+  // os anos modernos ("1931") viram números; nenhum moderno entra na lista dos bíblicos
+  assert.equal(ger.valorDaData("1931"), 1931);
+  assert.equal(ger.valorDaData("c. 1870-1875"), 1870);
+  assert.equal(ger.valorDaData("1931 d.C."), 1931);
+  assert.ok(Number.isNaN(ger.valorDaData("31")), "número curto sem a.C./d.C. não é ano");
+  for (const e of ACONTECIMENTOS_MODERNOS) assert.ok(ger.valorDaData(e.data) >= 1870 && ger.valorDaData(e.data) <= 1992, e.data);
+  for (const e of ACONTECIMENTOS_MODERNOS) assert.doesNotMatch(e.evento, /\b1[89]\d\d\b/, "o nome não pode ter um ano: " + e.evento);
+  assert.ok(ACONTECIMENTOS_MODERNOS.some((e) => e.data === "1931" && /nome Testemunhas de Jeová/.test(e.evento)));
+  assert.ok(ACONTECIMENTOS_MODERNOS.some((e) => e.data === "1943" && /Escola Bíblica de Gileade/.test(e.evento)));
+  const biblicos = ger.acontecimentosDoJogo([], 3);
+  assert.ok(biblicos.every((e) => /[ad]\.C\.$/.test(e.data)), "os jogos bíblicos sem os modernos");
+  const mod = ger.acontecimentosDoJogo([{ data: "1513 a.C.", evento: "Israelitas saem do Egito" }], 3, undefined, { modernos: true });
+  assert.equal(mod.length, new Set(ACONTECIMENTOS_MODERNOS.map((e) => e.evento)).size);
+  assert.ok(mod.every((e) => /^\d{4}$/.test(e.data)), "nos modernos, só os modernos");
+  // o pedido ao servidor: "epoca": "modernos" (só no quadro do jogo); o jogo monta as 3 rodadas com os modernos, sem precisar da Bíblia
+  const pm = await montarPedidoQuadroFamilia(corpoFamilia({ quadro: "jogo", jogos: ["Ordem e data dos acontecimentos"], epoca: "modernos" }), montados);
+  assert.equal(pm.ctx.epoca, "modernos");
+  assert.equal(pm.prep.tipo, "Ordem e data dos acontecimentos");
+  assert.match(pm.mensagem, /JOGO DOS TEMPOS MODERNOS \(escolhido por quem prepara\)/);
+  assert.match(pm.mensagem, /ACONTECIMENTOS DOS TEMPOS MODERNOS \(do livro “Testemunhas de Jeová — Proclamadores do Reino de Deus”; data — acontecimento;/);
+  assert.match(pm.mensagem, /^\[B\d+\] 1931 — É adotado o nome Testemunhas de Jeová/m);
+  assert.doesNotMatch(pm.mensagem, /a\.C\. — /);
+  const jm = await pm.prep.montar({ descricao: "d", nome: "História moderna", comoJogar: "Ponham em ordem.", rodadas: [], eventos: ["B1", "B9"] });
+  assert.equal(jm.jogo.tabelas.length, 3);
+  const nomesMod = new Set(ACONTECIMENTOS_MODERNOS.map((e) => e.evento));
+  for (const t of jm.jogo.tabelas) {
+    assert.ok(t.ordem.every((e) => nomesMod.has(e.evento)));
+    const v = t.ordem.map((e) => ger.valorDaData(e.data));
+    assert.deepEqual(v, v.slice().sort((a, b) => a - b));
+  }
+  assert.match(jm.jogo.comoJogar, /Ordem certa \(datas do livro “Proclamadores do Reino de Deus”\): Rodada 1: 1\. 1\d{3} — /);
+  // sem a marca, o pedido continua o bíblico; outros quadros ignoram a época
+  const pb = await montarPedidoQuadroFamilia(corpoFamilia({ quadro: "jogo", jogos: ["Ordem e data dos acontecimentos"] }), montados);
+  assert.equal(pb.ctx.epoca, "");
+  assert.doesNotMatch(pb.mensagem, /TEMPOS MODERNOS/);
+  // o app: a época só no Ordem e data, guardada com o jogo e repetida em "Jogar com novas perguntas"
+  assert.match(appJs, /const comEpoca = j\.id === 'ordem_data';/);
+  assert.match(appJs, /const epoca = j\.id === 'ordem_data' \? jogosEpoca\(epocaBruta\) : '';/);
+  assert.match(appJs, /nivel,\n\s+epoca\n\s+\}, IA_ESPERA_MS\);/);
+  assert.match(appJs, /jogosGerar\(pedido\.j, pedido\.tema, pedido\.instrucao, codigo, pedido\.nivel, pedido\.epoca\)/);
+  assert.match(appJs, /titulo: j\.titulo \+ \(epoca \? ' · Tempos modernos' : ''\)/);
 });
 
 for (const [nome, fn] of testes) {

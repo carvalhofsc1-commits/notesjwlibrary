@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.47'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.48'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -33941,7 +33941,7 @@ function saveTemplatesToStorage() {
       const parte = participar.programa && participar.programa.partes && participar.programa.partes[0];
       const idTipo = parte && parte.jogo ? parte.jogo.idTipo : '';
       const j = (item && jogosDoNome(item.nome)) || JOGOS_BIBLICOS[['quem_sou_eu', 'verdadeiro_falso', 'ordem_data', 'quem_disse', 'complete_versiculo', 'abreviacoes', 'perfil_biblico'].indexOf(idTipo)];
-      return j ? { j, tema: (item && item.tema) || '', instrucao: (item && item.instrucao) || '', nivel: jogosNivel(item && item.nivel) } : null;
+      return j ? { j, tema: (item && item.tema) || '', instrucao: (item && item.instrucao) || '', nivel: jogosNivel(item && item.nivel), epoca: jogosEpoca(item && item.epoca) } : null;
     }
     function participarFimMontar() {
       const caixa = document.createElement('div');
@@ -33967,11 +33967,11 @@ function saveTemplatesToStorage() {
         const cod = participar.cod;
         const voltarBotao = botaoIaOcupado(novo, 'Preparando…'); // 6.14.25: ícone girando e relógio
         avisar('⏳ A IA está preparando novas perguntas. Pode levar alguns minutos; deixe esta tela aberta.');
-        const g = await jogosGerar(pedido.j, pedido.tema, pedido.instrucao, codigo, pedido.nivel);
+        const g = await jogosGerar(pedido.j, pedido.tema, pedido.instrucao, codigo, pedido.nivel, pedido.epoca);
         if (g.erro) { voltarBotao(); avisar(g.erro, 'erro'); return; }
         if (cod !== participar.cod) { voltarBotao(); return; } // saiu do jogo enquanto preparava: o jogo novo fica em 📂 Jogos preparados
         const titulo = (g.item.op.emoji ? g.item.op.emoji + ' ' : '') + g.item.op.titulo;
-        if (familiaSolo && familiaSolo.cod === cod) Object.assign(familiaSolo, { titulo, posicoes: {}, jogo: { nome: g.item.nome, tema: g.item.tema, instrucao: g.item.instrucao, nivel: g.item.nivel } });
+        if (familiaSolo && familiaSolo.cod === cod) Object.assign(familiaSolo, { titulo, posicoes: {}, jogo: { nome: g.item.nome, tema: g.item.tema, instrucao: g.item.instrucao, nivel: g.item.nivel, epoca: g.item.epoca || '' } });
         else familiaSessaoGuardar(cod, { jogoId: jogosIdDaPartida(cod), progId: 'jogo:' + g.item.id, titulo });
         avisar('⏳ Carregando o jogo novo…');
         const aberto = await participarAcao({ acao: 'novo-jogo', programa: familiaProgramaParaCompartilhar(g.item.op), codigo }, null);
@@ -34491,6 +34491,9 @@ function saveTemplatesToStorage() {
     const JOGOS_NIVEIS = [{ id: 'facil', nome: 'Fácil' }, { id: 'medio', nome: 'Médio' }, { id: 'dificil', nome: 'Difícil' }];
     const jogosNivel = n => (JOGOS_NIVEIS.some(x => x.id === n) ? n : 'medio');
     const jogosNivelNome = n => JOGOS_NIVEIS.find(x => x.id === jogosNivel(n)).nome;
+    // 6.16.48: no jogo Ordem e data, a época dos acontecimentos: bíblicos (o padrão) ou só os dos tempos modernos (história das Testemunhas de Jeová).
+    const JOGOS_EPOCAS = [{ id: 'biblicos', nome: '📜 Tempos bíblicos' }, { id: 'modernos', nome: '🏛️ Tempos modernos' }];
+    const jogosEpoca = e => (e === 'modernos' ? 'modernos' : '');
     let jogosPreparando = false;
     // 6.13.52: as vistas da tela: 'montar' (a tela inicial: a lista dos jogos, com "Entrar em um jogo" no fim; 6.14.34), 'jogo' (um jogo aberto,
     // com o pedido) e 'pronto' (um jogo preparado, com as opções de jogar). jogosFiltro = o jogo aberto (os "Jogos preparados" mostram só dele).
@@ -34673,6 +34676,31 @@ function saveTemplatesToStorage() {
         return opcao;
       }));
       const nivelEscolhido = () => jogosNivel((niveis.querySelector('input:checked') || {}).value);
+      // 6.16.48: só no Ordem e data, a época dos acontecimentos (Tempos bíblicos já marcado), em duas partes iguais, antes do nível.
+      const comEpoca = j.id === 'ordem_data';
+      const rotEpoca = document.createElement('span');
+      rotEpoca.id = 'jogosEpocaRotulo';
+      rotEpoca.className = 'fam-trocar-rotulo';
+      rotEpoca.textContent = 'Época dos acontecimentos';
+      const epocas = document.createElement('div');
+      epocas.className = 'jogos-niveis jogos-epocas';
+      epocas.setAttribute('role', 'radiogroup');
+      epocas.setAttribute('aria-labelledby', rotEpoca.id);
+      epocas.append(...JOGOS_EPOCAS.map(e => {
+        const opcao = document.createElement('label');
+        opcao.className = 'jogos-nivel';
+        opcao.dataset.nivel = e.id;
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'jogosEpoca';
+        radio.value = e.id;
+        radio.checked = e.id === 'biblicos';
+        const texto = document.createElement('span');
+        texto.textContent = e.nome;
+        opcao.append(radio, texto);
+        return opcao;
+      }));
+      const epocaEscolhida = () => (comEpoca ? jogosEpoca((epocas.querySelector('input:checked') || {}).value) : '');
       const acoes = document.createElement('div');
       acoes.className = 'fam-acoes jogos-acoes';
       const ir = document.createElement('button');
@@ -34692,7 +34720,7 @@ function saveTemplatesToStorage() {
       aviso.className = 'fam-trocar-aviso';
       aviso.setAttribute('role', 'status');
       aviso.hidden = true;
-      ir.addEventListener('click', () => jogosPreparar(j, tema.value, instr.value, nivelEscolhido(), ir, aviso));
+      ir.addEventListener('click', () => jogosPreparar(j, tema.value, instr.value, nivelEscolhido(), ir, aviso, epocaEscolhida()));
       // 6.16.17: tema e instrução para a IA num card fino, recolhido por padrão (o nível e o botão ficam à vista)
       const extras = document.createElement('details');
       extras.className = 'jogos-instrucoes';
@@ -34702,7 +34730,7 @@ function saveTemplatesToStorage() {
       extrasCorpo.className = 'jogos-instrucoes-corpo';
       extrasCorpo.append(rotTema, tema, rotInstr, instr);
       extras.append(extrasTitulo, extrasCorpo);
-      p.replaceChildren(extras, rotNivel, niveis, acoes, aviso); // 6.13.61: sem o nome do jogo de novo (já está no título do card)
+      p.replaceChildren(extras, ...(comEpoca ? [rotEpoca, epocas] : []), rotNivel, niveis, acoes, aviso); // 6.13.61: sem o nome do jogo de novo (já está no título do card)
       botao.after(p);
       p.hidden = false;
       jogosFiltro = j.nome; // os "Jogos preparados" mostram só os deste jogo
@@ -34746,7 +34774,7 @@ function saveTemplatesToStorage() {
         botao.replaceChildren(...antes);
       };
     }
-    async function jogosPreparar(j, temaBruto, instrBruta, nivel, botao, avisoEl) {
+    async function jogosPreparar(j, temaBruto, instrBruta, nivel, botao, avisoEl, epoca) {
       if (jogosPreparando) return;
       const avisar = (msg, tipo) => {
         avisoEl.textContent = msg || '';
@@ -34757,16 +34785,17 @@ function saveTemplatesToStorage() {
       if (!codigo) { avisar('Para preparar um jogo, informe o código de pesquisa em Ajustes → 🔐 Autorização de acessos. (Para entrar num jogo, só o código do jogo basta.)', 'erro'); return; }
       const liberar = botaoIaOcupado(botao, 'Preparando…');
       avisar('⏳ A IA está preparando o jogo ' + j.titulo + '. Pode levar alguns minutos; deixe esta tela aberta.');
-      const g = await jogosGerar(j, temaBruto, instrBruta, codigo, nivel);
+      const g = await jogosGerar(j, temaBruto, instrBruta, codigo, nivel, epoca);
       liberar();
       if (g.erro) { avisar(g.erro, 'erro'); return; }
       jogosProntoMostrar(g.item, g.salvo ? '✅ Jogo pronto e guardado em 📂 Jogos preparados.' : '✅ Jogo pronto (não coube na memória do aparelho para guardar).', g.avisoIa ? '⚠️ ' + g.avisoIa.charAt(0).toUpperCase() + g.avisoIa.slice(1) + '.' : '');
     }
     // A IA prepara um jogo e ele entra nos "Jogos preparados": { item, salvo, avisoIa } ou { erro }. Usado em "✨ Preparar o jogo" e, no fim
     // de um jogo, em "✨ Jogar com novas perguntas" (6.14.15).
-    async function jogosGerar(j, temaBruto, instrBruta, codigo, nivelBruto) {
+    async function jogosGerar(j, temaBruto, instrBruta, codigo, nivelBruto, epocaBruta) {
       if (jogosPreparando) return { erro: 'Espere o jogo em preparação ficar pronto.' };
       const nivel = jogosNivel(nivelBruto);
+      const epoca = j.id === 'ordem_data' ? jogosEpoca(epocaBruta) : ''; // 6.16.48
       const q = QUADROS_FAMILIA.find(x => x.id === 'jogo');
       const tema = String(temaBruto || '').replace(/\s+/g, ' ').trim().slice(0, 300);
       const instrucao = String(instrBruta || '').replace(/\s+/g, ' ').trim().slice(0, 300);
@@ -34793,7 +34822,8 @@ function saveTemplatesToStorage() {
           evitar: familiaEvitarLer(),
           jaUsados: {},
           instrucao,
-          nivel
+          nivel,
+          epoca
         }, IA_ESPERA_MS);
         const parte = r.ok && r.data && q ? familiaParteDoQuadro(r.data.parte, q) : null;
         if (!parte || !parte.jogo) return { erro: 'O jogo não foi preparado: ' + String((r.data && r.data.erro) || (r.unavailable ? 'serviço indisponível no momento' : 'tente de novo')).replace(/\.$/, '') + '.' };
@@ -34804,8 +34834,9 @@ function saveTemplatesToStorage() {
           tema,
           instrucao,
           nivel,
+          epoca,
           em: Date.now(),
-          op: { modo: 'jogos', titulo: j.titulo + (tema ? ' · ' + tema : ''), emoji: j.emoji, partes: [parte], duracaoTotal: parte.minutos || 0 }
+          op: { modo: 'jogos', titulo: j.titulo + (epoca ? ' · Tempos modernos' : '') + (tema ? ' · ' + tema : ''), emoji: j.emoji, partes: [parte], duracaoTotal: parte.minutos || 0 }
         };
         const salvo = jogosSalvosGravar([item, ...jogosSalvosLer()]);
         jogosSalvosPintar();
@@ -34946,7 +34977,7 @@ function saveTemplatesToStorage() {
         }
         if (familiaSolo) familiaSoloEncerrar(familiaSolo.cod, familiaSolo.chave);
         const titulo = (item.op.emoji ? item.op.emoji + ' ' : '') + item.op.titulo;
-        familiaSolo = { cod: r.data.sessao, chave: r.data.chave, titulo, itemId: item.id, posicoes: {}, jogo: { nome: item.nome, tema: item.tema || '', instrucao: item.instrucao || '', nivel: item.nivel || '' } };
+        familiaSolo = { cod: r.data.sessao, chave: r.data.chave, titulo, itemId: item.id, posicoes: {}, jogo: { nome: item.nome, tema: item.tema || '', instrucao: item.instrucao || '', nivel: item.nivel || '', epoca: item.epoca || '' } };
         participarAbrir(r.data.sessao);
       });
       acoes.appendChild(iniciar);

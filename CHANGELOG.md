@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.48
+
+Ordem e data dos acontecimentos: mais 86 acontecimentos bíblicos tirados do Estudo Perspicaz das Escrituras (verbetes Cronologia, César, Herodes, Ciro, Dario, Artaxerxes, Pérsia, Nabucodonosor, Babilônia, Assíria, Grécia, Roma, Paulo e Jesus Cristo) e da tabela dos livros da Bíblia do livro "Toda a Escritura" (agora 213 extras, além dos 39 do Apêndice B). Nova opção "Época dos acontecimentos" na preparação do Ordem e data: 📜 Tempos bíblicos (o padrão) ou 🏛️ Tempos modernos, um jogo só com 58 acontecimentos da história moderna das Testemunhas de Jeová (1870-1992), do quadro "Eventos notáveis" do livro "Testemunhas de Jeová — Proclamadores do Reino de Deus" (ACONTECIMENTOS_MODERNOS; ex.: 1931, o nome Testemunhas de Jeová; 1943, a 1ª turma de Gileade). Os modernos nunca entram nos jogos bíblicos. A época fica guardada com o jogo (título "· Tempos modernos") e vale em "Jogar com novas perguntas". O servidor lê o ano sozinho ("1931") como data.
+
 ## 6.16.47
 
 Ordem e data dos acontecimentos: de 39 para 166 acontecimentos. Aos do Apêndice B da Bíblia de Estudo juntam-se 127 da "Tabela de Datas Históricas Notáveis" do livro "Toda a Escritura É Inspirada por Deus e Proveitosa" (Estudo 3) e do Estudo 2 (api/_acontecimentosDatados.mjs), com nomes escritos para o jogo (o personagem e a ocorrência) e a grafia atual da Tradução do Novo Mundo. A cada jogo, o servidor sorteia 80 deles (acontecimentosDoJogo, em ordem de data) para a lista que a IA recebe, e os jogos variam mais de uma semana para outra. "Antes de …" passa a valer um pouco antes do ano.
