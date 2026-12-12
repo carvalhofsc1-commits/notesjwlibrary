@@ -2413,11 +2413,27 @@ teste("6.16.43: Perfil bíblico com a aplicação prática de cada carta (també
   assert.equal(ger.semLicaoNaReferencia(carta.referencia).trim().length > 0, true);
   // as instruções: aplicações realistas, sem a obrigação das prioridades/hábitos do app
   const sis = montados.sistemaFamiliaQuadro.jogo;
-  assert.match(sis, /- APLICAÇÕES DOS JOGOS \("licao" no Quem sou eu\?, no Verdadeiro ou falso e no Perfil bíblico\): 1 ou 2 frases curtas, REALISTAS/);
+  assert.match(sis, /- APLICAÇÕES DOS JOGOS \("licao" no Quem sou eu\?, no Verdadeiro ou falso, no Quem disse isso\? e no Perfil bíblico\): 1 ou 2 frases curtas, REALISTAS/);
   assert.match(sis, /NÃO precisa seguir as PRIORIDADES APLICÁVEIS nem a lista de hábitos das aplicações do app/);
   assert.match(sis, /NUNCA force uma ligação que o fato não tem/);
   assert.match(sis, /no Perfil bíblico \(a aplicação prática da resposta, também das cartas prontas \[P#\], 6\.16\.43\)/);
   assert.doesNotMatch(sis, /reforce um destes hábitos/);
+});
+
+teste("6.16.44: Quem disse isso? com a aplicação prática da frase dita (com FONTES_DIR)", async () => {
+  const sis = montados.sistemaFamiliaQuadro.jogo;
+  assert.match(sis, /"licao": a APLICAÇÃO PRÁTICA da frase dita \(veja APLICAÇÕES DOS JOGOS, abaixo\)/);
+  assert.match(sis, /APLICAÇÕES DOS JOGOS \("licao" no Quem sou eu\?, no Verdadeiro ou falso, no Quem disse isso\? e no Perfil bíblico\)/);
+  assert.match(sis, /no Quem disse isso\? \(a aplicação prática da frase dita, 6\.16\.44\)/);
+  if (!comFontes) return console.log("      (sem FONTES_DIR: montagem com a Bíblia pulada)");
+  const qd = await montarPedidoQuadroFamilia(corpoFamilia({ quadro: "jogo", jogos: ["Quem disse isso? (frases da Bíblia)"] }), montados);
+  const falas = [["Rute 1:16", "Rute, a Noemi"], ["Atos 26:28", "Agripa, a Paulo"], ["Gênesis 4:9", "Jeová, a Caim"], ["Lucas 23:34", "Jesus, ao Pai"]];
+  const q = await qd.prep.montar({ descricao: "d", nome: "Quem disse?", comoJogar: "R.", eventos: [], rodadas: falas.map(([referencia, resposta], i) => ({ pergunta: "", resposta, referencia, licao: i === 1 ? "" : `Aplicação da frase ${i}.` })) });
+  const rute = q.jogo.rodadas.find((r) => r.resposta === "Rute, a Noemi");
+  assert.equal(rute.referencia, "Rute 1:16 ¦ Aplicação da frase 0.");
+  assert.equal(q.jogo.rodadas.find((r) => r.resposta === "Agripa, a Paulo").referencia, "Atos 26:28", "sem aplicação, só a referência");
+  assert.ok(q.jogo.rodadas.every((r) => !("licao" in r)));
+  assert.ok(q.memoria.jogo_versiculos.every((v) => !v.includes("¦")), "a memória dos versículos fica sem a aplicação");
 });
 
 for (const [nome, fn] of testes) {

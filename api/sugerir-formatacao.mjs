@@ -3981,7 +3981,7 @@ const PREPARAR_QUADRO_FAMILIA = {
               // 6.13.39: a frase aparece logo no início (não é dica); Dica 1 = livro e capítulo, Dica 2 = o contexto (da IA), Dica 3 = 4 nomes para escolher.
               const pergunta = perguntaDoQuemDisse({ fala: aspasSimples(fala), referencia: v.referencia, resposta, bruta: b.pergunta, semente: ctx.semente + i });
               if (!pergunta) return recusar("pergunta");
-              conferidas.push({ pergunta, resposta, referencia: v.referencia });
+              conferidas.push({ pergunta, resposta, referencia: v.referencia, licao: limparTextoGerado(b.licao, 300) }); // 6.16.44: a aplicação da frase
             } else {
               // 6.12.77: a referência com o nome do livro como na Bíblia do app ("Filemon" -> "Filêmon", "Salmo" -> "Salmos").
               // 6.16.26: o limite de 400 caracteres cortava a 3ª dica do Quem sou eu? no meio (3 dicas longas passam disso); 6.16.36: 5 dicas, 1600.
@@ -4057,7 +4057,7 @@ const PREPARAR_QUADRO_FAMILIA = {
           // 6.16.36: sem os personagens dos últimos jogos (só voltam se faltarem rodadas novas para o mínimo).
           if (idTipo === "quem_sou_eu") conferidas = semPersonagensRecentes(conferidas, ctx.evitar.jogo_personagens, limite.min);
           // 6.16.40: o Verdadeiro ou falso também leva a aplicação prática de cada rodada (sem história), no mesmo lugar.
-          if (idTipo === "quem_sou_eu" || idTipo === "verdadeiro_falso") {
+          if (idTipo === "quem_sou_eu" || idTipo === "verdadeiro_falso" || idTipo === "quem_disse") {
             conferidas = conferidas.map(({ licao, historia, ...r }) => ({ ...r, referencia: referenciaComLicao(r.referencia, licao, historia) }));
           }
           contagensDaConferencia = { conferenciaNaBiblia: conferidasNaBiblia, rejeitadasNaBiblia: rejeitadasNaBiblia.length };

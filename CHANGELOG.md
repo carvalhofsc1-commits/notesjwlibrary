@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.44
+
+Quem disse isso?: cada rodada traz uma aplicação prática da frase dita (o que essas palavras, de quem as disse e naquela situação, nos ensinam hoje), mostrada ao revelar no quadro "🎯 Aplicação prática". Segue a regra "APLICAÇÕES DOS JOGOS" (realista, sem forçar).
+
 ## 6.16.43
 
 Perfil bíblico: cada carta traz uma aplicação prática da resposta (que lição ela nos ensina), mostrada ao revelar, no mesmo quadro "🎯 Aplicação prática"; as cartas prontas (os anos) também, com a IA escrevendo a aplicação a partir da lista [P#]. Aplicações dos jogos (Quem sou eu?, Verdadeiro ou falso e Perfil bíblico): nova regra "APLICAÇÕES DOS JOGOS", realistas e coerentes com o relato, sem a obrigação de seguir as prioridades ou a lista de hábitos do app e sem forçar ligações que o fato não tem. Só a carta com a história do personagem (Quem sou eu?) entra na memória dos personagens revelados.
