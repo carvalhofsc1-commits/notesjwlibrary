@@ -1124,7 +1124,7 @@ export function nomeDoPersonagem(resposta) {
   // só as palavras com maiúscula contam ("José de Arimateia": José + Arimateia, sem o "de")
   return palavras.filter((w) => /^\p{Lu}/u.test(w)).join(" ");
 }
-export function quintaDicaDoQuemSouEu(resposta, sexo) {
+export function quintaDicaDoQuemSouEu(resposta, sexo, { terceiraPessoa = false } = {}) {
   const nome = nomeDoPersonagem(resposta);
   const partes = nome.split(/[\s-]+/).map((w) => w.replace(/[^\p{L}]/gu, "")).filter(Boolean);
   if (!partes.length) return "";
@@ -1133,8 +1133,12 @@ export function quintaDicaDoQuemSouEu(resposta, sexo) {
   const primeira = partes[0].charAt(0).toUpperCase();
   const ultima = partes[partes.length - 1].slice(-1).toUpperCase();
   const s = normalizarTexto(sexo);
-  const quem = /^(homem|masculino|m)$/.test(s) ? "Sou homem. " : /^(mulher|feminino|f)$/.test(s) ? "Sou mulher. " : "";
-  const composto = partes.length > 1 ? (nome.includes(" ") ? `Meu nome é composto (${partes.length} nomes): ` : `Meu nome é escrito com hífen (${partes.length} partes): `) : "Meu nome ";
+  const homem = /^(homem|masculino|m)$/.test(s);
+  const mulher = /^(mulher|feminino|f)$/.test(s);
+  // 6.16.45: no Quem disse isso?, a mesma dica na 3ª pessoa ("Quem disse é um homem. O nome…").
+  const quem = terceiraPessoa ? (homem ? "Quem disse é um homem. " : mulher ? "Quem disse é uma mulher. " : "") : homem ? "Sou homem. " : mulher ? "Sou mulher. " : "";
+  const seu = terceiraPessoa ? "O nome" : "Meu nome";
+  const composto = partes.length > 1 ? (nome.includes(" ") ? `${seu} é composto (${partes.length} nomes): ` : `${seu} é escrito com hífen (${partes.length} partes): `) : `${seu} `;
   return `${quem}${composto}começa com “${primeira}”, termina com “${ultima}” e tem ${total} letras${partes.length > 1 ? ` (${letras.join(" + ")})` : ""}.`;
 }
 // A pergunta do Quem sou eu?: as 4 primeiras dicas da IA (se mandar 5, a 5ª dela sai) e a Dica 5 do servidor. "" = menos de 4 dicas.
@@ -1157,7 +1161,7 @@ export function dicaDoLivro(livro, quem = "") {
   return nomesDaResposta(quem).includes(nome) ? `Está nas ${parteDasEscrituras(livro)}` : `Está em ${livro}`;
 }
 
-// ---------- 6.13.39: Quem disse isso? com a frase à vista e 3 dicas ----------
+// ---------- 6.13.39: Quem disse isso? com a frase à vista e 3 dicas (5 dicas desde a 6.16.45) ----------
 
 // Personagens para completar as 4 opções da Dica 3 quando a IA mandou menos de 3 nomes errados.
 export const PERSONAGENS_PARA_OPCOES = Object.freeze([
@@ -1179,10 +1183,14 @@ export function dicaDoLivroECapitulo(referencia, resposta) {
 export function partesDoQuemDisse(bruta, resposta) {
   const t = String(bruta || "").replace(/\s+/g, " ").trim();
   const quem = quemFalou(resposta);
-  let contexto = (t.match(/contexto\s*:\s*(.*?)(?=\s*op[çc][õo]es(?:\s+erradas)?\s*:|$)/i) || [])[1] || "";
-  contexto = contexto.replace(/[|;\s]+$/, "").replace(/^["“”]+|["“”]+$/g, "").trim();
-  if (contexto && !/[.!?]$/.test(contexto)) contexto += ".";
-  if (contexto.length < 12 || contexto.length > 300 || !falaSemONome(contexto, quem) || /dica\s*\d/i.test(contexto)) contexto = "";
+  // 6.16.45: "Sobre quem falou: …" = um fato sobre quem disse a frase (a Dica 3), com o mesmo cuidado do contexto.
+  const trecho = (re) => {
+    let x = ((t.match(re) || [])[1] || "").replace(/[|;\s]+$/, "").replace(/^["“”]+|["“”]+$/g, "").trim();
+    if (x && !/[.!?]$/.test(x)) x += ".";
+    return x.length < 12 || x.length > 300 || !falaSemONome(x, quem) || /dica\s*\d/i.test(x) ? "" : x;
+  };
+  const contexto = trecho(/contexto\s*:\s*(.*?)(?=\s*(?:sobre\s+quem\s+falou|op[çc][õo]es(?:\s+erradas)?)\s*:|$)/i);
+  const sobre = trecho(/sobre\s+quem\s+falou\s*:\s*(.*?)(?=\s*(?:contexto|op[çc][õo]es(?:\s+erradas)?)\s*:|$)/i);
   const nomesQuem = new Set(nomesDaResposta(resposta));
   const vistos = new Set();
   const erradas = String((t.match(/op[çc][õo]es(?:\s+erradas)?\s*:\s*(.*)$/i) || [])[1] || "")
@@ -1191,15 +1199,24 @@ export function partesDoQuemDisse(bruta, resposta) {
     .filter((n) => n && n.length <= 40 && /^\p{Lu}/u.test(n))
     .filter((n) => !nomesDaResposta(n).some((x) => nomesQuem.has(x)) && normalizarTexto(n) !== normalizarTexto(quem))
     .filter((n) => !vistos.has(normalizarTexto(n)) && vistos.add(normalizarTexto(n)));
-  return { contexto, erradas };
+  return { contexto, sobre, erradas };
+}
+// "Rute, a Noemi" -> "Falou a Noemi." (a Dica 3 quando a IA não mandou o fato sobre quem disse).
+export function dicaDoOuvinte(resposta) {
+  const resto = String(resposta || "").split(",").slice(1).join(",").replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "");
+  return /^(a|ao|à|aos|às|para)\b/i.test(resto) ? `Falou ${resto}.` : "";
 }
 // A pergunta: a frase logo no início (não é dica) e as dicas: o livro e o capítulo, o contexto (se veio) e 4 nomes para escolher (o certo
 // misturado com 3 errados; os que faltarem vêm de PERSONAGENS_PARA_OPCOES).
-export function perguntaDoQuemDisse({ fala, referencia, resposta, bruta, semente = 1 }) {
+// 6.16.45: 5 dicas: 1) o livro e o capítulo; 2) o contexto; 3) um fato sobre quem disse (ou a quem falou); 4) o sexo e a primeira e a
+// última letra do nome (a Dica 5 do Quem sou eu?, na 3ª pessoa); 5) os 4 nomes para escolher. Sem o contexto ou o fato, a dica sai.
+export function perguntaDoQuemDisse({ fala, referencia, resposta, bruta, sexo = "", semente = 1 }) {
   const quem = quemFalou(resposta);
   const d1 = dicaDoLivroECapitulo(referencia, resposta);
   if (!fala || !quem || !d1) return "";
-  const { contexto, erradas } = partesDoQuemDisse(bruta, resposta);
+  const { contexto, sobre, erradas } = partesDoQuemDisse(bruta, resposta);
+  const terceira = sobre || dicaDoOuvinte(resposta);
+  const letras = quintaDicaDoQuemSouEu(quem, sexo, { terceiraPessoa: true });
   const nomesQuem = new Set(nomesDaResposta(resposta));
   const opcoes = erradas.slice(0, 3);
   for (const n of embaralhar(PERSONAGENS_PARA_OPCOES.slice(), semente + 31)) {
@@ -1207,7 +1224,7 @@ export function perguntaDoQuemDisse({ fala, referencia, resposta, bruta, semente
     if (!nomesDaResposta(n).some((x) => nomesQuem.has(x)) && !opcoes.some((o) => normalizarTexto(o) === normalizarTexto(n))) opcoes.push(n);
   }
   const todas = embaralhar([quem, ...opcoes], semente + 37);
-  const dicas = [`${d1}.`, ...(contexto ? [contexto] : []), `Escolha entre: ${todas.join("; ")}.`];
+  const dicas = [`${d1}.`, contexto, terceira, letras, `Escolha entre: ${todas.join("; ")}.`].filter(Boolean);
   return `Quem disse isso? “${fala}” ${dicas.map((d, i) => `Dica ${i + 1}: ${d}`).join(" ")}`;
 }
 

@@ -3978,8 +3978,9 @@ const PREPARAR_QUADRO_FAMILIA = {
               if (!quemFalaConfere(v.texto, resposta)) return recusar("quem_fala");
               if (!falaSemONome(fala, resposta)) return recusar("nome_na_fala");
               if (!versiculoNovo(v.referencia)) return recusar("versiculo_ja_usado");
-              // 6.13.39: a frase aparece logo no início (não é dica); Dica 1 = livro e capítulo, Dica 2 = o contexto (da IA), Dica 3 = 4 nomes para escolher.
-              const pergunta = perguntaDoQuemDisse({ fala: aspasSimples(fala), referencia: v.referencia, resposta, bruta: b.pergunta, semente: ctx.semente + i });
+              // 6.13.39: a frase aparece logo no início (não é dica); 6.16.45: Dica 1 = livro e capítulo, Dica 2 = o contexto, Dica 3 = um fato sobre
+              // quem disse (da IA) ou a quem falou, Dica 4 = sexo e letras do nome, Dica 5 = 4 nomes para escolher.
+              const pergunta = perguntaDoQuemDisse({ fala: aspasSimples(fala), referencia: v.referencia, resposta, bruta: b.pergunta, sexo: b.sexo, semente: ctx.semente + i });
               if (!pergunta) return recusar("pergunta");
               conferidas.push({ pergunta, resposta, referencia: v.referencia, licao: limparTextoGerado(b.licao, 300) }); // 6.16.44: a aplicação da frase
             } else {

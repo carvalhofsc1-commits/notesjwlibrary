@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.45
+
+Quem disse isso?: 5 dicas. 1) O livro e o capítulo; 2) o contexto; 3) um fato sobre quem disse (novo campo "Sobre quem falou" da IA, sem o nome; sem ele, a quem falou: "Falou a Noemi."); 4) o sexo e a primeira e a última letra do nome, igual à Dica 5 do Quem sou eu?, na 3ª pessoa ("Quem disse é um homem. O nome começa com “D”, termina com “I” e tem 4 letras."; sem o sexo para Jeová e os anjos); 5) os 4 nomes para escolher.
+
 ## 6.16.44
 
 Quem disse isso?: cada rodada traz uma aplicação prática da frase dita (o que essas palavras, de quem as disse e naquela situação, nos ensinam hoje), mostrada ao revelar no quadro "🎯 Aplicação prática". Segue a regra "APLICAÇÕES DOS JOGOS" (realista, sem forçar).

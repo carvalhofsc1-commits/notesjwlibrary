@@ -1255,18 +1255,18 @@ teste("6.12.76: Complete o versículo e Quem disse isso? montados pelo servidor 
   assert.match(q1.falta, /^vieram 9 rodadas válidas; mande 20 rodadas \(no mínimo 10\)/, "6.14.52: com 9, pede de novo");
   // 6.13.39: a frase logo no início (não é dica); Dica 1 = livro e capítulo (no livro com o nome de quem falou, só a parte das Escrituras),
   // Dica 2 = o contexto da IA (se veio e não tem o nome de quem falou), última dica = 4 nomes para escolher (o certo entre eles).
-  assert.match(q1.jogo.rodadas[0].pergunta, /^Quem disse isso\? “Não insista comigo para abandoná-la, .+” Dica 1: Está nas Escrituras Hebraicas\. Dica 2: Escolha entre: [^;]+; [^;]+; [^;]+; [^;]+\.$/);
+  assert.match(q1.jogo.rodadas[0].pergunta, /^Quem disse isso\? “Não insista comigo para abandoná-la, .+” Dica 1: Está nas Escrituras Hebraicas\. Dica 2: Falou a Noemi\. Dica 3: O nome começa com “R”, termina com “E” e tem 4 letras\. Dica 4: Escolha entre: [^;]+; [^;]+; [^;]+; [^;]+\.$/);
   assert.ok(/Escolha entre: .*\bRute\b/.test(q1.jogo.rodadas[0].pergunta), "a resposta certa está entre as opções");
   const atos = q1.jogo.rodadas[1].pergunta;
-  assert.match(atos, /^Quem disse isso\? “Em pouco tempo você me persuadiria a me tornar cristão\.” Dica 1: Está em Atos, capítulo 26\. Dica 2: Paulo fazia a sua defesa diante de um rei e de um governador, em Cesareia\. Dica 3: Escolha entre: /);
+  assert.match(atos, /^Quem disse isso\? “Em pouco tempo você me persuadiria a me tornar cristão\.” Dica 1: Está em Atos, capítulo 26\. Dica 2: Paulo fazia a sua defesa diante de um rei e de um governador, em Cesareia\. Dica 3: Falou a Paulo\. Dica 4: O nome começa com “A”, termina com “A” e tem 6 letras\. Dica 5: Escolha entre: /);
   const opcoesAtos = atos.replace(/^.*Escolha entre: /, "").replace(/\.$/, "").split("; ");
   assert.deepEqual(opcoesAtos.slice().sort(), ["Agripa", "Festo", "Félix", "Herodes"].sort(), "o certo (Agripa, uma vez só) e os 3 errados da IA");
 
   const gn49 = q1.jogo.rodadas.find((r) => r.referencia === "Gênesis 4:9");
   assert.equal(gn49.resposta, "Jeová, a Caim");
-  assert.match(gn49.pergunta, /^Quem disse isso\? “Onde está Abel, seu irmão\?” Dica 1: Está em Gênesis, capítulo 4\. Dica 2: Escolha entre: /);
+  assert.match(gn49.pergunta, /^Quem disse isso\? “Onde está Abel, seu irmão\?” Dica 1: Está em Gênesis, capítulo 4\. Dica 2: Falou a Caim\. Dica 3: O nome começa com “J”, termina com “Á” e tem 5 letras\. Dica 4: Escolha entre: /);
   const gn13 = q1.jogo.rodadas.find((r) => r.referencia === "Gênesis 13:8");
-  assert.ok(gn13 && !/bom homem/.test(gn13.pergunta) && /Dica 2: Escolha entre: /.test(gn13.pergunta) && /Isaque/.test(gn13.pergunta), "o contexto com o nome de quem falou sai; o nome errado da IA fica e o resto vem da lista");
+  assert.ok(gn13 && !/bom homem/.test(gn13.pergunta) && /Dica 2: Falou a Ló\. Dica 3: O nome .+ Dica 4: Escolha entre: /.test(gn13.pergunta) && /Isaque/.test(gn13.pergunta), "o contexto com o nome de quem falou sai; o nome errado da IA fica e o resto vem da lista");
   assert.equal(gn13.pergunta.replace(/^.*Escolha entre: /, "").split("; ").length, 4);
   assert.ok(!q1.jogo.rodadas.some((r) => ["Rute 2:10", "Lucas 2:49", "Jó 1:21", "Ester 4:16"].includes(r.referencia)));
   assert.equal(q1.jogo.rodadas[1].referencia, "Atos 26:28");
@@ -2434,6 +2434,27 @@ teste("6.16.44: Quem disse isso? com a aplicação prática da frase dita (com F
   assert.equal(q.jogo.rodadas.find((r) => r.resposta === "Agripa, a Paulo").referencia, "Atos 26:28", "sem aplicação, só a referência");
   assert.ok(q.jogo.rodadas.every((r) => !("licao" in r)));
   assert.ok(q.memoria.jogo_versiculos.every((v) => !v.includes("¦")), "a memória dos versículos fica sem a aplicação");
+});
+
+teste("6.16.45: Quem disse isso? com 5 dicas (a 4ª é o sexo e as letras do nome, como a 5ª do Quem sou eu?; a 5ª, os nomes)", async () => {
+  const p = ger.perguntaDoQuemDisse({ fala: "Onde está Abel?", referencia: "Gênesis 4:9", resposta: "Davi, a Saul", sexo: "homem", semente: 3,
+    bruta: "Contexto: Um rei perseguia um homem no deserto. Sobre quem falou: Era um pastor de Belém, filho de Jessé. Opções erradas: Jônatas; Abner; Samuel" });
+  assert.match(p, /^Quem disse isso\? “Onde está Abel\?” Dica 1: Está em Gênesis, capítulo 4\. Dica 2: Um rei perseguia um homem no deserto\. Dica 3: Era um pastor de Belém, filho de Jessé\. Dica 4: Quem disse é um homem\. O nome começa com “D”, termina com “I” e tem 4 letras\. Dica 5: Escolha entre: [^;]+; [^;]+; [^;]+; [^;]+\.$/);
+  assert.deepEqual(p.replace(/^.*Escolha entre: /, "").replace(/\.$/, "").split("; ").sort(), ["Abner", "Davi", "Jônatas", "Samuel"].sort());
+  // a 4ª dica é a mesma da 5ª do Quem sou eu?, na 3ª pessoa
+  assert.equal(ger.quintaDicaDoQuemSouEu("Davi", "homem"), "Sou homem. Meu nome começa com “D”, termina com “I” e tem 4 letras.");
+  assert.equal(ger.quintaDicaDoQuemSouEu("João Marcos", "homem", { terceiraPessoa: true }), "Quem disse é um homem. O nome é composto (2 nomes): começa com “J”, termina com “S” e tem 10 letras (4 + 6).");
+  assert.equal(ger.quintaDicaDoQuemSouEu("Ester", "mulher", { terceiraPessoa: true }), "Quem disse é uma mulher. O nome começa com “E”, termina com “R” e tem 5 letras.");
+  // o fato com o nome de quem falou sai, e entra a quem falou
+  const comNome = ger.perguntaDoQuemDisse({ fala: "x y z", referencia: "Gênesis 4:9", resposta: "Davi, a Saul", sexo: "homem", bruta: "Contexto: Um rei perseguia um homem no deserto. Sobre quem falou: Davi era um pastor de Belém." });
+  assert.match(comNome, /Dica 3: Falou a Saul\. Dica 4: Quem disse é um homem\./);
+  assert.equal(ger.dicaDoOuvinte("Jesus, ao Pai"), "Falou ao Pai.");
+  assert.equal(ger.dicaDoOuvinte("Jó"), "");
+  // o pedido à IA
+  const sis = montados.sistemaFamiliaQuadro.jogo;
+  assert.match(sis, /"Contexto: … Sobre quem falou: … Opções erradas: Nome; Nome; Nome"/);
+  assert.match(sis, /o fato sobre quem falou \(dica 3\), o sexo e a primeira e a última letra do nome \(dica 4\) e 4 nomes para escolher, com o certo misturado \(dica 5\)/);
+  assert.match(servidorJs, /perguntaDoQuemDisse\(\{ fala: aspasSimples\(fala\), referencia: v\.referencia, resposta, bruta: b\.pergunta, sexo: b\.sexo,/);
 });
 
 for (const [nome, fn] of testes) {
