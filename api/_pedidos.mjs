@@ -30,6 +30,25 @@ export async function guardarResultado(id, status, dados) {
   if (Math.random() < 0.1) limparAntigos().catch((e) => console.error("Pedidos: limpeza falhou", e && e.message));
 }
 
+// 6.16.39: marca, ANTES de a IA começar, que o pedido chegou. Se a conexão cair logo no envio (no iPhone o envio às vezes falha na hora), o
+// app pergunta pelo resultado e, sem esta marca, sabe que o pedido nem chegou: reenvia uma vez em vez de esperar à toa.
+// O resultado final sobrescreve a marca (mesmo arquivo).
+export async function marcarRecebido(id) {
+  const registro = { recebido: true, em: Date.now() };
+  if (emTeste()) {
+    if (!memoria.has(id)) memoria.set(id, registro);
+    return;
+  }
+  await put(PASTA + id + ".json", JSON.stringify(registro), {
+    access: "private",
+    token: token(),
+    contentType: "application/json",
+    allowOverwrite: true,
+    addRandomSuffix: false,
+    cacheControlMaxAge: 60,
+  });
+}
+
 export async function lerResultado(id) {
   if (emTeste()) return memoria.get(id) || null;
   const resultado = await get(PASTA + id + ".json", { access: "private", token: token(), useCache: false }).catch((e) => {

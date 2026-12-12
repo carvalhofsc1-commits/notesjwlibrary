@@ -9,7 +9,7 @@ import { codigoDoDirigente, erro, origemPermitida, textosIguais } from "./_comum
 import { acessoDoDirigente, codigoValido, dirigenteValido, exigirAcesso, recusarAcesso, resumoValido } from "./_acesso.mjs";
 import { MODELOS_IA, TAREFAS_DE_ESBOCOS, contaTextoAtual, iaDaTarefa, lerConfigIa, provedorAtual, provedorDoModelo } from "./_iaConfig.mjs";
 import { NOMES_CONTA } from "./_googleToken.mjs";
-import { apagarResultado, guardarResultado, idDePedidoValido, lerResultado, pedidosDisponiveis } from "./_pedidos.mjs";
+import { apagarResultado, guardarResultado, idDePedidoValido, lerResultado, marcarRecebido, pedidosDisponiveis } from "./_pedidos.mjs";
 import { criarClienteIa, erroSemIa, iaDisponivel } from "./_clienteIa.mjs";
 import { blocoLicoesPara } from "./_memoria.mjs";
 import { aparelhoIdLimpo, registrarUsoIa } from "./_estatisticas.mjs";
@@ -8057,13 +8057,17 @@ async function tratarPedido(req, res) {
       return res.status(200).json({ apagado: true });
     }
     const guardado = await lerResultado(body.pedidoId);
-    if (!guardado) return res.status(200).json({ pronto: false });
+    // 6.16.39: "marcas" diz ao app que este servidor marca a chegada; sem "recebido", o pedido nunca chegou e o app pode reenviá-lo.
+    if (!guardado) return res.status(200).json({ pronto: false, marcas: true });
+    if (guardado.recebido && !("dados" in guardado)) return res.status(200).json({ pronto: false, marcas: true, recebido: true }); // chegou, a IA ainda trabalha
     return res.status(200).json({ pronto: true, status: guardado.status, resposta: guardado.dados });
   }
 
   // Pedidos demorados (esboços e Preparar para dirigir) com pedidoId: a resposta também é guardada ANTES de ser enviada, para o app
   // recuperá-la se a conexão cair no meio (a função só termina depois de enviar, então a gravação não se perde).
   if ((TAREFAS_DE_ESBOCOS.has(tarefa) || tarefa === "pesquisa" || tarefa === "pesquisa-video" || tarefa === "adoracao-familia") && idDePedidoValido(body.pedidoId) && pedidosDisponiveis()) {
+    // 6.16.39: marca que o pedido chegou (o app só reenvia o que o servidor nunca recebeu).
+    await marcarRecebido(body.pedidoId).catch((e) => console.error("Pedidos: não marquei o recebimento", tarefa, e && e.message));
     const enviar = res.json.bind(res);
     res.json = (dados) => {
       guardarResultado(body.pedidoId, res.statusCode || 200, dados)

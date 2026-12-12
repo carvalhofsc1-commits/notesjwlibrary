@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.38'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.39'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -17980,10 +17980,14 @@ function saveTemplatesToStorage() {
     const esperar = ms => new Promise(ok => setTimeout(ok, ms));
     // O resultado fica guardado no servidor por até 6 horas: com o app fora da tela (tela bloqueada, outro app) a busca ESPERA a pessoa voltar,
     // sem prazo; de volta, pergunta até o prazo e sempre ao menos uma vez (antes, quem voltava depois do prazo perdia o esboço já pronto).
-    async function buscarResultadoGuardado(pedidoId, prazo) {
+    // 6.16.39: com verificarChegada, se o servidor responder 3 vezes (uns 10 s) que o pedido nem chegou (sem a marca "recebido"), devolve
+    // { naoChegou: true } para o pedido ser reenviado, em vez de esperar minutos por um resultado que nunca virá.
+    async function buscarResultadoGuardado(pedidoId, prazo, verificarChegada) {
       const limite = Date.now() + 6 * 3600_000;
+      const comeco = Date.now();
       let respondeu = false;      // o servidor respondeu ao menos uma vez com a tela à vista
       let semResposta = 0;        // perguntas sem resposta (sem internet) depois do prazo
+      let semMarca = 0;           // respostas dizendo que o pedido não chegou
       while (Date.now() < limite) {
         if (document.hidden) { await esperar(1500); continue; } // fora da tela não adianta perguntar: a conexão não sai
         if (Date.now() >= prazo && (respondeu || semResposta >= 8)) break;
@@ -17999,6 +18003,10 @@ function saveTemplatesToStorage() {
             return { ok: Number(dados.status) < 400 && !!r, data: r, unavailable: false, recuperado: true };
           }
           if (resposta.ok) respondeu = true;
+          if (verificarChegada && resposta.ok && dados && dados.marcas === true) {
+            if (dados.recebido) verificarChegada = false; // chegou: a IA trabalha, é só esperar
+            else if (++semMarca >= 3 && Date.now() - comeco >= 10000) return { naoChegou: true };
+          }
         } catch (e) {
           if (Date.now() >= prazo) semResposta++; // ainda sem conexão: tenta de novo
         }
@@ -18015,7 +18023,7 @@ function saveTemplatesToStorage() {
         return { ok: false, data: { erro: MSG_SEM_CONSENTIMENTO }, unavailable: false };
       }
       const longa = Boolean(payload && TAREFAS_LONGAS.has(payload.tarefa));
-      if (longa) payload = Object.assign({}, payload, { pedidoId: novoPedidoId() });
+      if (longa && !(repetida && payload.pedidoId)) payload = Object.assign({}, payload, { pedidoId: novoPedidoId() }); // o reenvio mantém o id
       const inicio = Date.now();
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -18042,7 +18050,10 @@ function saveTemplatesToStorage() {
         }
         // A conexão caiu (ou a espera acabou): o servidor pode ter terminado; procura o resultado guardado até um pouco depois do limite dele.
         clearTimeout(timer);
-        const recuperado = await buscarResultadoGuardado(payload.pedidoId, Math.max(inicio + timeoutMs + 30000, Date.now() + 20000));
+        // 6.16.39: o envio falhou logo no começo (no iPhone às vezes falha na hora) e o servidor nunca recebeu: reenvia uma vez, com o mesmo id.
+        const podeReenviar = !repetida && !(e && e.name === 'AbortError') && Date.now() - inicio < 60000;
+        const recuperado = await buscarResultadoGuardado(payload.pedidoId, Math.max(inicio + timeoutMs + 30000, Date.now() + 20000), podeReenviar);
+        if (recuperado && recuperado.naoChegou) return postStudy(payload, timeoutMs, true);
         if (recuperado) return recuperado;
         throw e;
       } finally {

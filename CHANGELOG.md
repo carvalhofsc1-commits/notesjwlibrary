@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.39
+
+Pedidos demorados à IA (jogos, Adoração, esboços, pesquisas): se o envio falhar logo no começo e o servidor nunca tiver recebido o pedido, o app percebe em uns 10 segundos e reenvia uma vez, em vez de esperar minutos e mostrar "Confira a conexão". O servidor marca a chegada de cada pedido antes de a IA começar, para nunca reenviar o que já chegou.
+
 ## 6.16.38
 
 Quem sou eu?: o aparelho guarda só os personagens que foram revelados no jogo; os que não chegaram a ser revelados podem vir no próximo jogo.
