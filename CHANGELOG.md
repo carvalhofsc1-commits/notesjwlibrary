@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.40
+
+Verdadeiro ou falso: cada rodada traz uma aplicação prática do fato, mostrada ao revelar a resposta, no mesmo quadro usado na lição dos personagens do Quem sou eu? ("🎯 Aplicação prática"). A IA escreve uma aplicação diferente em cada rodada, ligada à vida cristã de hoje e, quando combina, aos hábitos da lista padrão das aplicações.
+
 ## 6.16.39
 
 Pedidos demorados à IA (jogos, Adoração, esboços, pesquisas): se o envio falhar logo no começo e o servidor nunca tiver recebido o pedido, o app percebe em uns 10 segundos e reenvia uma vez, em vez de esperar minutos e mostrar "Confira a conexão". O servidor marca a chegada de cada pedido antes de a IA começar, para nunca reenviar o que já chegou.

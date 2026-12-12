@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.39'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.40'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -29675,9 +29675,12 @@ function saveTemplatesToStorage() {
       const rl = familiaRefELicao(r.referencia);
       return r.pergunta + ' → Resposta: ' + r.resposta + (rl.ref ? ' (' + rl.ref + ')' : '') + rl.historia.map(([rotulo, t]) => ' · ' + rotulo + ': ' + t).join('') + (rl.licao ? ' · Lição: ' + rl.licao : '');
     };
+    // 6.16.40: a rodada com lição é de um personagem (Quem sou eu?), menos no Verdadeiro ou falso, cuja lição é a aplicação prática do fato.
+    const familiaTemPersonagem = (rl, resposta) => rl.historia.length > 0 || (Boolean(rl.licao) && !/^\s*(verdadeiro|falso)\b/i.test(String(resposta || '')));
     // A carta do personagem para a tela da resposta (na sessão e no jogo sem compartilhar): a história e, por último, a lição, tudo no mesmo quadro (6.16.37).
     function familiaHistoriaELicaoNos(rl) {
-      const linhas = rl.historia.concat(rl.licao ? [['🎯 Lição', rl.licao]] : []);
+      // 6.16.40: sem a história (Verdadeiro ou falso), a lição é a aplicação prática do fato
+      const linhas = rl.historia.concat(rl.licao ? [[rl.historia.length ? '🎯 Lição' : '🎯 Aplicação prática', rl.licao]] : []);
       if (!linhas.length) return [];
       const quadro = document.createElement('span');
       quadro.className = 'fam-resposta-historia';
@@ -29858,7 +29861,7 @@ function saveTemplatesToStorage() {
             const rl = familiaRefELicao(r.referencia);
             resp.append(...familiaHistoriaELicaoNos(rl));
             // 6.16.38: o personagem do Quem sou eu? (a rodada com a carta) revelado não volta nos próximos jogos
-            if (rl.licao || rl.historia.length) globalThis.familiaPersonagemRevelado?.(r.resposta);
+            if (familiaTemPersonagem(rl, r.resposta)) globalThis.familiaPersonagemRevelado?.(r.resposta);
           }
           else resp.innerHTML = ICONE_OLHO_FECHADO + ' Resposta escondida';
           resp.classList.toggle('revelada', s.mostrada);
@@ -32874,7 +32877,7 @@ function saveTemplatesToStorage() {
       // 6.16.26/6.16.32: a história resumida do personagem e a lição aprendida (bom exemplo ou o que não fazer)
       el.replaceChildren(...nos, ...familiaHistoriaELicaoNos(rl));
       // 6.16.38: o personagem do Quem sou eu? (a rodada com a carta) revelado não volta nos próximos jogos
-      if (rl.licao || rl.historia.length) globalThis.familiaPersonagemRevelado?.(chave);
+      if (familiaTemPersonagem(rl, chave)) globalThis.familiaPersonagemRevelado?.(chave);
     }
     function participarJogoMontar(j, parteIdx) {
       const caixa = document.createElement('div');

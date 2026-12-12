@@ -3990,6 +3990,7 @@ const PREPARAR_QUADRO_FAMILIA = {
                 const vf = respostaVF(r.resposta);
                 if (!vf || !novaRodada(normalizarTexto(r.pergunta))) return;
                 r.resposta = vf.texto.slice(0, 300);
+                r.licao = limparTextoGerado(b.licao, 300); // 6.16.40: a aplicação prática do fato, mostrada ao revelar a resposta
               } else if (idTipo === "abreviacoes") {
                 // 6.14.01: a pergunta traz a sigla e as duas pistas da IA ("Os 12 A de C Dica 1: … Dica 2: …"); o formato antigo ("Dica 1: SIGLA") ainda vale.
                 const pedacos = r.pergunta.replace(/^o que significa( a sigla)?\s*\??\s*/i, "").split(/\s*Dica\s*\d\s*:\s*/i);
@@ -4036,8 +4037,9 @@ const PREPARAR_QUADRO_FAMILIA = {
           }
           // 6.16.26: Quem sou eu?: a lição (e, desde a 6.16.32, a história) do personagem vai junto da referência (depois da conferência, que lê só a referência) e só aparece na revelação.
           // 6.16.36: sem os personagens dos últimos jogos (só voltam se faltarem rodadas novas para o mínimo).
-          if (idTipo === "quem_sou_eu") {
-            conferidas = semPersonagensRecentes(conferidas, ctx.evitar.jogo_personagens, limite.min);
+          if (idTipo === "quem_sou_eu") conferidas = semPersonagensRecentes(conferidas, ctx.evitar.jogo_personagens, limite.min);
+          // 6.16.40: o Verdadeiro ou falso também leva a aplicação prática de cada rodada (sem história), no mesmo lugar.
+          if (idTipo === "quem_sou_eu" || idTipo === "verdadeiro_falso") {
             conferidas = conferidas.map(({ licao, historia, ...r }) => ({ ...r, referencia: referenciaComLicao(r.referencia, licao, historia) }));
           }
           contagensDaConferencia = { conferenciaNaBiblia: conferidasNaBiblia, rejeitadasNaBiblia: rejeitadasNaBiblia.length };

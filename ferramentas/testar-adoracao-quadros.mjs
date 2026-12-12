@@ -2333,7 +2333,7 @@ teste("6.16.37: Quem sou eu? com a Dica 5 do servidor (sexo e letras do nome) e 
   assert.equal(p.jogo.rodadas.find((r) => r.resposta === "Rute").pergunta, "Dica 1: a 7. Dica 2: b 7. Dica 3: c 7. Dica 4: d 7. Dica 5: Sou mulher. Meu nome começa com “R”, termina com “E” e tem 4 letras.");
   assert.match(montados.sistemaFamiliaQuadro.jogo, /"sexo" "homem" ou "mulher"/);
   // a lição vai na mesma carta, na última linha, com o seu ícone
-  assert.match(appJs, /const linhas = rl\.historia\.concat\(rl\.licao \? \[\['🎯 Lição', rl\.licao\]\] : \[\]\);/);
+  assert.match(appJs, /const linhas = rl\.historia\.concat\(rl\.licao \? \[\[rl\.historia\.length \? '🎯 Lição' : '🎯 Aplicação prática', rl\.licao\]\] : \[\]\);/);
   assert.ok(!appJs.includes("fam-resposta-licao"));
 });
 
@@ -2346,8 +2346,31 @@ teste("6.16.38: Quem sou eu? guarda só os personagens revelados", () => {
   m.familiaPersonagemRevelado("Hulda");
   assert.deepEqual(m.familiaEvitarLer().jogo_personagens, ["Hulda", "Abner"]);
   // as duas telas da resposta (sessão e jogo sem compartilhar) chamam, só na rodada com a carta do personagem
-  assert.equal((appJs.match(/if \(rl\.licao \|\| rl\.historia\.length\) globalThis\.familiaPersonagemRevelado\?\.\(/g) || []).length, 2);
+  assert.equal((appJs.match(/if \(familiaTemPersonagem\(rl, (r\.resposta|chave)\)\) globalThis\.familiaPersonagemRevelado\?\.\(/g) || []).length, 2);
   assert.ok(!servidorJs.includes("jogo_personagens: personagensDoJogo"), "a geração não guarda mais os personagens");
+});
+
+teste("6.16.40: Verdadeiro ou falso com a aplicação prática de cada rodada", async () => {
+  const vf = await montarPedidoQuadroFamilia(corpoFamilia({ quadro: "jogo", jogos: ["Verdadeiro ou falso"] }), montados);
+  const rodada = (i) => ({ pergunta: `Afirmação ${i}`, resposta: i % 2 ? "Verdadeiro. Está no relato." : "Falso. Foi outro.", referencia: "Gênesis 1:1", licao: i === 3 ? "" : `Aplicação ${i}: confiar em Jeová ¦ sempre.`, sexo: "", historia: null });
+  const p = await vf.prep.montar({ descricao: "d", nome: "V ou F", comoJogar: "R.", rodadas: Array.from({ length: 14 }, (_, i) => rodada(i + 1)), eventos: [] });
+  const r1 = p.jogo.rodadas.find((r) => r.pergunta === "Afirmação 1");
+  assert.equal(r1.referencia, "Gênesis 1:1 ¦ Aplicação 1: confiar em Jeová sempre.", "a aplicação vai depois da referência, sem história (o ¦ da IA vira espaço)");
+  assert.equal(p.jogo.rodadas.find((r) => r.pergunta === "Afirmação 3").referencia, "Gênesis 1:1", "sem aplicação, a referência fica sozinha");
+  assert.ok(p.jogo.rodadas.every((r) => !("licao" in r) && !("historia" in r)));
+  assert.equal(ger.semLicaoNaReferencia(r1.referencia).trim(), "Gênesis 1:1");
+  // as instruções pedem a aplicação (editável e fixa)
+  assert.match(montados.sistemaFamiliaQuadro.jogo, /"licao": 1 ou 2 frases curtas com uma APLICAÇÃO PRÁTICA do fato/);
+  assert.match(montados.sistemaFamiliaQuadro.jogo, /reforce um destes hábitos: estudo bíblico, revisitas/);
+  assert.match(montados.sistemaFamiliaQuadro.jogo, /no Verdadeiro ou falso \(a aplicação prática do fato, 6\.16\.40\)/);
+  // no app: a carta mostra "Aplicação prática" e "Verdadeiro"/"Falso" nunca vira personagem revelado
+  const ini = appJs.indexOf("const familiaTemPersonagem");
+  const temPersonagem = new Function("return " + appJs.slice(appJs.indexOf("(rl, resposta)", ini), appJs.indexOf(";\n", ini)))();
+  assert.equal(temPersonagem({ historia: [], licao: "x" }, "Verdadeiro. Está no relato."), false);
+  assert.equal(temPersonagem({ historia: [], licao: "x" }, "Falso"), false);
+  assert.equal(temPersonagem({ historia: [], licao: "x" }, "Abner"), true, "Quem sou eu? antigo, só com a lição");
+  assert.equal(temPersonagem({ historia: [["👤 Quem foi", "y"]], licao: "" }, "Abner"), true);
+  assert.equal(temPersonagem({ historia: [], licao: "" }, "Abner"), false);
 });
 
 for (const [nome, fn] of testes) {
