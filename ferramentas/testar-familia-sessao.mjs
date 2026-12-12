@@ -188,6 +188,15 @@ try {
   const esp = await chamar({ acao: "espiar", sessao, chave, parte: 2, rodada: 0 });
   assert.deepEqual(esp.dados, { resposta: "Moisés", referencia: "Êxodo 14:21" });
   assert.ok(!JSON.stringify((await chamar({ acao: "estado", sessao, versao: "" })).dados).includes("Êxodo 14:21")); passo("espiar devolve resposta e referência só a quem dirige, sem gravar no estado");
+  // 6.16.41: o texto bíblico da referência, só da rodada revelada (ou para quem dirige); sem a Bíblia no servidor (FONTES_DIR), 404
+  const vEsc = await chamar({ acao: "versiculo", sessao, parte: 2, rodada: 0 });
+  assert.equal(vEsc.status, 403);
+  assert.match(vEsc.dados.erro, /depois que a resposta é revelada/); passo("texto bíblico da rodada escondida recusado a quem participa");
+  const vRev = await chamar({ acao: "versiculo", sessao, parte: 2, rodada: 1 });
+  assert.ok(vRev.status === 200 ? /^1 Samuel 17:49/.test(vRev.dados.referencia) && vRev.dados.texto.length > 10 : vRev.status === 404, JSON.stringify(vRev)); passo("texto bíblico da rodada revelada: " + (vRev.status === 200 ? vRev.dados.texto.slice(0, 40) + "…" : "sem a Bíblia aqui (404)"));
+  const vDir = await chamar({ acao: "versiculo", sessao, chave, parte: 2, rodada: 0 });
+  assert.notEqual(vDir.status, 403); passo("quem dirige vê o texto mesmo antes de revelar");
+  assert.equal((await chamar({ acao: "versiculo", sessao, parte: "x", rodada: 0 })).status, 400);
   const rei = await chamar({ acao: "reiniciar", sessao, chave, parte: 2, rodada: 1 });
   assert.ok(!(1 in (rei.dados.estado.referenciasReveladas[2] || {})) && !(1 in (rei.dados.estado.reveladas[2] || {}))); passo("reiniciar esconde de novo a resposta e a referência");
   assert.equal((await chamar({ acao: "revelar", sessao, chave, parte: 2, rodada: 7 })).status, 400); passo("rodada inexistente recusada");

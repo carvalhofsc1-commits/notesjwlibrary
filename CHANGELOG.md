@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.41
+
+Jogos (Adoração e Jogos bíblicos): ao lado da referência bíblica da resposta revelada, um botão pequeno "📖 Ler" mostra o texto bíblico na íntegra logo abaixo, com o número de cada versículo; toque de novo para fechar. O texto vem da Bíblia do servidor pela própria sessão do jogo (pedido "versiculo" em api/familia-sessao.mjs), só depois de a rodada ser revelada (ou para quem dirige), sem código e sem gastar créditos.
+
 ## 6.16.40
 
 Verdadeiro ou falso: cada rodada traz uma aplicação prática do fato, mostrada ao revelar a resposta, no mesmo quadro usado na lição dos personagens do Quem sou eu? ("🎯 Aplicação prática"). A IA escreve uma aplicação diferente em cada rodada, ligada à vida cristã de hoje e, quando combina, aos hábitos da lista padrão das aplicações.

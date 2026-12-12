@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.40'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.41'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -32867,12 +32867,68 @@ function saveTemplatesToStorage() {
       if (m) return { chave: m[1].trim(), resto: m[3].trim(), curta: true };
       return { chave: t.replace(/(?<=[^\s.]{4})\.$/, ''), resto: '', curta: t.length <= 70 };
     }
-    function participarRespostaPintar(el, txt, referencia) {
+    // 6.16.41: o texto bíblico da referência de uma rodada revelada, na íntegra (botão 📖 discreto ao lado da referência). O servidor da sessão
+    // só o entrega depois da revelação (ou ao presidente); fica guardado aqui, aberto ou fechado, porque a tela é repintada a cada consulta.
+    const participarVersiculos = new Map(); // 'código|parte|rodada' -> { aberto, texto, erro, carregando }
+    function participarVersiculoNos(onde, ref) {
+      if (!onde || !participar.cod || !ref || /fato conhecido/i.test(ref)) return null;
+      const k = participar.cod + '|' + onde.parte + '|' + onde.rodada;
+      const st = participarVersiculos.get(k) || {};
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'fam-ref-ler';
+      btn.title = 'Ver o texto bíblico na íntegra';
+      const caixa = document.createElement('span');
+      caixa.className = 'fam-ref-texto';
+      caixa.dataset.k = k;
+      const pintar = () => {
+        const a = participarVersiculos.get(k) || {};
+        btn.textContent = a.aberto ? '📖 Fechar' : '📖 Ler';
+        btn.setAttribute('aria-expanded', String(Boolean(a.aberto)));
+        caixa.hidden = !a.aberto;
+        caixa.classList.toggle('erro', Boolean(a.erro && !a.texto));
+        if (a.carregando || !a.texto) { caixa.textContent = a.carregando ? 'Carregando o texto…' : (a.erro || ''); return; }
+        // "[1] … [4] …": o número de cada versículo em destaque, pequeno, como na Bíblia
+        caixa.replaceChildren(...a.texto.split(/\[(\d{1,3})\]\s*/).map((t, i) => {
+          if (i % 2 === 0) return document.createTextNode(t);
+          const n = document.createElement('sup');
+          n.textContent = t + ' ';
+          return n;
+        }));
+      };
+      btn.addEventListener('click', async ev => {
+        ev.stopPropagation();
+        const a = participarVersiculos.get(k) || {};
+        a.aberto = !a.aberto;
+        participarVersiculos.set(k, a);
+        if (!a.aberto || a.texto || a.carregando) { pintar(); return; }
+        a.carregando = true;
+        a.erro = '';
+        pintar();
+        const rr = await familiaSessaoPedir(Object.assign({ acao: 'versiculo', sessao: participar.cod, parte: onde.parte, rodada: onde.rodada }, participar.chave ? { chave: participar.chave } : {}));
+        a.carregando = false;
+        if (rr && rr.ok && rr.data && rr.data.texto) a.texto = String(rr.data.texto);
+        else a.erro = String((rr && rr.erro) || 'Não consegui abrir o texto agora. Tente de novo.'); // sem o texto, o próximo toque tenta de novo
+        // a tela pode ter sido repintada enquanto esperava: atualiza a caixa que estiver à vista
+        document.querySelectorAll('.fam-ref-texto').forEach(c => { if (c.dataset.k === k && c !== caixa && c._pintar) c._pintar(); });
+        pintar();
+      });
+      caixa._pintar = pintar;
+      pintar();
+      return { btn, caixa };
+    }
+    function participarRespostaPintar(el, txt, referencia, onde) {
       const { chave, resto, curta } = participarRespostaPartes(txt);
       const pedaco = (tag, classe, texto) => { const x = document.createElement(tag); x.className = classe; x.textContent = texto; return x; };
       const nos = [pedaco('span', 'fam-resposta-rotulo', '💡 Resposta: '), pedaco('strong', 'fam-resposta-chave' + (curta ? '' : ' longa'), chave)];
       const rl = familiaRefELicao(referencia);
-      if (rl.ref) nos.push(pedaco('span', 'fam-resposta-ref', ' (' + rl.ref + ')'));
+      const ler = rl.ref ? participarVersiculoNos(onde, rl.ref) : null;
+      if (rl.ref) {
+        const linhaRef = pedaco('span', 'fam-resposta-ref', ' (' + rl.ref + ')');
+        if (ler) linhaRef.append(' ', ler.btn);
+        nos.push(linhaRef);
+        if (ler) nos.push(ler.caixa);
+      }
       if (resto) nos.push(pedaco('span', 'fam-resposta-resto', ' ' + resto));
       // 6.16.26/6.16.32: a história resumida do personagem e a lição aprendida (bom exemplo ou o que não fazer)
       el.replaceChildren(...nos, ...familiaHistoriaELicaoNos(rl));
@@ -34180,7 +34236,7 @@ function saveTemplatesToStorage() {
         const acerto = acertos[k];
         // 6.12.76: a referência da rodada só chega com a revelação (estado.referenciasReveladas); nas sessões antigas, a da programação.
         const refRev = ((e.referenciasReveladas && e.referenciasReveladas[i]) || {})[k] || (comDicas ? r.referencia : '');
-        if (revelada) participarRespostaPintar(r.resp, String(txt), refRev);
+        if (revelada) participarRespostaPintar(r.resp, String(txt), refRev, { parte: i, rodada: k });
         else r.resp.innerHTML = ICONE_OLHO_FECHADO + ' Resposta escondida'; // olho só de linhas
         if (r.linhaAcerto) {
           r.linhaAcerto.hidden = Boolean(acerto) || n === 0; // 6.12.04: segue à mostra depois de revelar a resposta, até alguém pontuar

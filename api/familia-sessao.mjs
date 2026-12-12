@@ -17,7 +17,7 @@ import { erro, origemPermitida, textosIguais } from "./_comum.mjs";
 import { blobConfigurado, del, ehConflito, get, list, put } from "./_blob.mjs";
 import { estadoAcessoSite, mensagemSeBloqueado, prepararCodigosPessoais, recursoCodigoValido } from "./_acessoSite.mjs";
 import { lerArtigoDoWol, lerTextoDoVideo, pesquisarNoWol, playerDoVideo, videoDoEndereco } from "./_wol.mjs";
-import { lerCanticos } from "./_fontes.mjs";
+import { buscarVersiculos, lerCanticos } from "./_fontes.mjs";
 import { respostaConfere, semLicaoNaReferencia } from "./_familiaGeracao.mjs";
 
 const PASTA = "familia-sessoes/";
@@ -729,6 +729,26 @@ async function atender(req, res) {
       const artigo = await lerMateriaDaPublicacao(pub);
       if (!artigo) return erro(res, 502, "Não consegui abrir a matéria agora. Use o link para ler no wol.jw.org.");
       return res.status(200).json(artigo);
+    }
+
+    // ----- versiculo (6.16.41): o texto bíblico na íntegra da referência de uma rodada do jogo, só depois de a rodada ser revelada (ou para o
+    // presidente da reunião / administrador do jogo). Lê só a referência da própria programação; sem código nem crédito (custo do app). -----
+    if (acao === "versiculo") {
+      const parte = Number(corpo.parte);
+      const rodada = Number(corpo.rodada);
+      if (!Number.isInteger(parte) || !Number.isInteger(rodada) || parte < 0 || rodada < 0) return erro(res, 400, "Rodada inválida.");
+      let ref = String((((estado.referenciasReveladas || {})[parte] || {})[rodada]) || "");
+      if (!ref && (await ehDirigente())) ref = String((((segredo && segredo.referencias) || {})[parte] || [])[rodada] || "");
+      ref = semLicaoNaReferencia(ref).trim();
+      if (!ref) return erroNaSessao(403, "O texto aparece depois que a resposta é revelada.");
+      const achados = await buscarVersiculos([ref], 1, { numerado: true, maxVersiculos: 12, maxChars: 3000 }).catch(() => []);
+      const achado = achados[0];
+      if (!achado || !achado.texto) return erroNaSessao(404, "Não achei o texto desta referência na Bíblia do app.");
+      // com o número de cada versículo ("[1] … [4] …"); o 1º número vem da referência (o texto numerado só marca os seguintes)
+      const primeiro = (String(achado.referencia).match(/:(\d{1,3})/) || [])[1];
+      const numerado = String(achado.textoNumerado || achado.texto);
+      const texto = primeiro && !/^\[\d/.test(numerado) ? `[${primeiro}] ${numerado}` : numerado;
+      return res.status(200).json({ referencia: achado.referencia, texto });
     }
 
     // ----- assumir: troca o código do dirigente (passado por quem dirige) por uma chave nova neste aparelho -----
