@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.47
+
+Ordem e data dos acontecimentos: de 39 para 166 acontecimentos. Aos do Apêndice B da Bíblia de Estudo juntam-se 127 da "Tabela de Datas Históricas Notáveis" do livro "Toda a Escritura É Inspirada por Deus e Proveitosa" (Estudo 3) e do Estudo 2 (api/_acontecimentosDatados.mjs), com nomes escritos para o jogo (o personagem e a ocorrência) e a grafia atual da Tradução do Novo Mundo. A cada jogo, o servidor sorteia 80 deles (acontecimentosDoJogo, em ordem de data) para a lista que a IA recebe, e os jogos variam mais de uma semana para outra. "Antes de …" passa a valer um pouco antes do ano.
+
 ## 6.16.46
 
 Ordem e data dos acontecimentos: cada acontecimento diz o personagem (ou os personagens) envolvido e, quando houve mais de uma ocorrência, qual delas ("1ª viagem missionária de Paulo, com Barnabé", "Viagem de Paulo a Roma e 1ª prisão de Paulo em Roma", "Destruição do 1º templo (o de Salomão), por Babilônia", "2ª destruição de Jerusalém, pelos romanos"). O servidor troca as legendas curtas do Apêndice B por esses nomes (nomeClaroDoAcontecimento); vale também na lista que a IA recebe e na ordem certa das regras.

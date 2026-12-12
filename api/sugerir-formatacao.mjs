@@ -65,6 +65,7 @@ import {
   embaralhar,
   escolhasValidas,
   eventosDoApendiceB,
+  acontecimentosDoJogo,
   falaEntreAspas,
   falaSemONome,
   fonteDoPrincipio,
@@ -3784,7 +3785,9 @@ const PREPARAR_QUADRO_FAMILIA = {
   async jogo(ctx) {
     const comBiblia = fontesConfiguradas();
     const textoApendice = comBiblia ? (await lerTextoDoLivro("apendiceBBibliaEstudo").catch(() => null)) || "" : "";
-    const eventos = eventosDoApendiceB(textoApendice).slice(0, 80);
+    // 6.16.47: os acontecimentos do Apêndice B e os da tabela de datas do livro "Toda a Escritura" (ACONTECIMENTOS_DATADOS); a cada jogo,
+    // 80 sorteados (em ordem de data), para variar de uma semana para outra.
+    const eventos = comBiblia ? acontecimentosDoJogo(eventosDoApendiceB(textoApendice), ctx.semente) : [];
     const permitidas = datasPermitidas(textoApendice);
     // Sem a Bíblia no servidor, o Complete o versículo e o Quem disse isso? (montados com o texto transcrito) ficam de fora; na troca do
     // tipo (jogoFora), o tipo que não deu certo também.
@@ -3821,7 +3824,7 @@ const PREPARAR_QUADRO_FAMILIA = {
     const listas =
       `\nTIPO DO JOGO DESTA NOITE (use só este): ${tipo}\n` +
       (ordem
-        ? `\nACONTECIMENTOS DO APÊNDICE B DA BÍBLIA DE ESTUDO (data — acontecimento; escolha de ${TABELAS_DA_ORDEM * MIN_EVENTOS_JOGO} a ${TABELAS_DA_ORDEM * MAX_EVENTOS_JOGO} em "eventos" pelo identificador; o servidor monta ${TABELAS_DA_ORDEM} rodadas):\n${eventos.map((e, i) => `[B${i + 1}] ${e.data} — ${e.evento}`).join("\n")}\n`
+        ? `\nACONTECIMENTOS COM DATA (do Apêndice B da Bíblia de Estudo e da tabela de datas do livro “Toda a Escritura”; data — acontecimento; escolha de ${TABELAS_DA_ORDEM * MIN_EVENTOS_JOGO} a ${TABELAS_DA_ORDEM * MAX_EVENTOS_JOGO} em "eventos" pelo identificador; o servidor monta ${TABELAS_DA_ORDEM} rodadas):\n${eventos.map((e, i) => `[B${i + 1}] ${e.data} — ${e.evento}`).join("\n")}\n`
         : perfil
           ? candidatos.length
             ? `QUANTIDADE: mande uma rodada para cada carta [C#] abaixo (${candidatos.length} rodadas), com 10 dicas cada.\n\nCARTAS DO PERFIL BÍBLICO (escreva as dicas SÓ com o que está no texto do verbete de cada carta):\n${candidatos.map((c, i) => `[C${i + 1}] ${c.categoria} — resposta: ${c.resposta} — Estudo Perspicaz das Escrituras, verbete “${c.verbete}”: ${c.texto}`).join("\n\n")}\n`
@@ -3913,7 +3916,7 @@ const PREPARAR_QUADRO_FAMILIA = {
             tipo,
             idTipo,
             nome,
-            comoJogar: `${regras} Ordem certa (datas do Apêndice B da Bíblia de Estudo): ${respostasDasTabelas}.`.slice(0, 6000),
+            comoJogar: `${regras} Ordem certa (datas da Bíblia de Estudo e do livro “Toda a Escritura”): ${respostasDasTabelas}.`.slice(0, 6000),
             material: "",
             rodadas: [],
             itens: tabelas[0].itens,

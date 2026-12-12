@@ -602,10 +602,12 @@ teste("jogo no servidor: tipo da noite na mensagem; Ordem e data com [B#] do Ap�
   const valores = ordem.map((e) => ger.valorDaData(e.data));
   assert.deepEqual(valores, valores.slice().sort((a, b) => a - b), "ordem certa pela data");
   const textoApendice = await fontesMod.lerTextoDoLivro("apendiceBBibliaEstudo");
-  const doApendice = ger.eventosDoApendiceB(textoApendice);
-  for (const e of ordem) assert.ok(doApendice.some((x) => x.data === e.data && x.evento === e.evento), "fora do Apêndice B: " + e.data);
+  // 6.16.47: do Apêndice B ou da tabela de datas do livro "Toda a Escritura"
+  const { ACONTECIMENTOS_DATADOS } = await import("../api/_acontecimentosDatados.mjs");
+  const doApendice = [...ger.eventosDoApendiceB(textoApendice), ...ACONTECIMENTOS_DATADOS];
+  for (const e of ordem) assert.ok(doApendice.some((x) => x.data === e.data && x.evento === e.evento), "fora das listas com data: " + e.data);
   assert.deepEqual(parte.jogo.itens.slice().sort(), ordem.map((e) => e.evento).sort());
-  assert.match(parte.jogo.comoJogar, /Ordem certa \(datas do Apêndice B da Bíblia de Estudo\): Rodada 1: 1\. /);
+  assert.match(parte.jogo.comoJogar, /Ordem certa \(datas da Bíblia de Estudo e do livro “Toda a Escritura”\): Rodada 1: 1\. /);
   assert.deepEqual(parte.memoria, { jogos: ["Ordem e data dos acontecimentos"] });
 });
 
@@ -817,15 +819,17 @@ teste("6.12.73/6.12.76: jogo pede de novo quando faltam rodadas (mínimo do tipo
   }
   assert.match(parte.jogo.comoJogar, /Rodada 3: 1\. /);
   // 6.14.38: o mesmo nome com duas datas ("Destruição do templo") entra no máximo uma vez, escolhido pela IA ou completado pelo servidor
-  const templo = [...ordem.mensagem.matchAll(/^\[(B\d+)\] [^\n]* — Destruição do templo$/gm)].map((m) => m[1]);
-  assert.equal(templo.length, 2, "o Apêndice B tem as duas datas");
+  // 6.16.46: os dois templos têm nomes diferentes (1º e 2º); 6.16.47: o mesmo nome entra uma vez só na lista (acontecimentosDoJogo)
+  assert.doesNotMatch(ordem.mensagem, / — Destruição do templo$/m);
+  const linhasB = [...ordem.mensagem.matchAll(/^\[(B\d+)\] [^\n]* — (.+)$/gm)];
+  assert.equal(new Set(linhasB.map((m) => m[2])).size, linhasB.length, "nenhum nome repetido na lista");
+  const templo = linhasB.filter((m) => /templo/i.test(m[2])).map((m) => m[1]);
   for (let i = 0; i < 40; i++) {
     const p = await montarPedidoQuadroFamilia(corpoFamilia({ quadro: "jogo", jogos: ["Ordem e data dos acontecimentos"] }), montados);
     const m = await p.prep.montar({ descricao: "d", nome: "Linha", comoJogar: "Ordem.", rodadas: [], eventos: i % 2 ? templo : [] });
     const nomes = m.jogo.tabelas.flatMap((t) => t.ordem.map((e) => e.evento));
     assert.equal(new Set(nomes).size, nomes.length, "sem nome repetido");
     assert.equal(nomes.length, 24);
-    if (i % 2) assert.equal(nomes.filter((n) => n === "Destruição do templo").length, 1);
   }
 });
 
@@ -2468,6 +2472,29 @@ teste("6.16.46: Ordem e data com o personagem e o número da ocorrência em cada
   assert.equal(n("1914 d.C.", "Um acontecimento novo"), "Um acontecimento novo", "o que não está na lista fica como está");
   const ev = ger.eventosDoApendiceB("• Viagens de Paulo\n• c. 47-48 d.C. Primeira viagem missionária\n• c. 58-61 d.C. Viagem a Roma e prisão\n• 1026 a.C. Templo é inaugurado\n• 1026 a.C. Inauguração do templo");
   assert.deepEqual(ev.map((e) => e.evento), ["1ª viagem missionária de Paulo, com Barnabé", "Viagem de Paulo a Roma e 1ª prisão de Paulo em Roma", "Salomão inaugura o 1º templo, em Jerusalém"], "o mesmo acontecimento com dois nomes entra uma vez");
+});
+
+teste("6.16.47: Ordem e data com os acontecimentos do livro “Toda a Escritura” somados aos do Apêndice B (80 sorteados por jogo)", async () => {
+  const { ACONTECIMENTOS_DATADOS } = await import("../api/_acontecimentosDatados.mjs");
+  assert.ok(ACONTECIMENTOS_DATADOS.length >= 120, String(ACONTECIMENTOS_DATADOS.length));
+  for (const e of ACONTECIMENTOS_DATADOS) {
+    assert.ok(!Number.isNaN(ger.valorDaData(e.data)), e.data);
+    assert.ok(e.evento.length >= 10 && e.evento.length <= 140, e.evento);
+    assert.doesNotMatch(e.evento, /\d{3,4}\s*(a\.C|d\.C|AEC|EC)/, "o nome não pode ter a data");
+    assert.doesNotMatch(e.evento, /Léia|Oséias|Miquéias|Revelação/, "grafia atual da Tradução do Novo Mundo");
+  }
+  assert.equal(new Set(ACONTECIMENTOS_DATADOS.map((e) => e.evento)).size, ACONTECIMENTOS_DATADOS.length, "sem nomes repetidos");
+  assert.ok(ger.valorDaData("Antes de 3896 a.C.") < ger.valorDaData("3896 a.C.") && ger.valorDaData("3896 a.C.") < ger.valorDaData("Depois de 3896 a.C."));
+  const ap = [{ data: "4026 a.C.", evento: "Criação de Adão" }, { data: "1657 a.C.", evento: "Morte de José, filho de Jacó, no Egito" }];
+  const a = ger.acontecimentosDoJogo(ap, 5);
+  const b = ger.acontecimentosDoJogo(ap, 6);
+  assert.equal(a.length, ger.ACONTECIMENTOS_POR_JOGO);
+  assert.ok(a.every((e, i) => i === 0 || ger.valorDaData(a[i - 1].data) <= ger.valorDaData(e.data)), "em ordem de data");
+  assert.notDeepEqual(a.map((e) => e.evento), b.map((e) => e.evento), "cada jogo sorteia outros");
+  assert.equal(ger.acontecimentosDoJogo([...ap, ...ap], 1, []).length, 2, "sem repetir o nome");
+  assert.match(montados.sistemaFamiliaQuadro.jogo, /identificadores \[B#\] da lista de ACONTECIMENTOS COM DATA \(no mínimo 18\)/);
+  assert.match(servidorJs, /const eventos = comBiblia \? acontecimentosDoJogo\(eventosDoApendiceB\(textoApendice\), ctx\.semente\) : \[\];/);
+  assert.match(servidorJs, /Ordem certa \(datas da Bíblia de Estudo e do livro “Toda a Escritura”\)/);
 });
 
 for (const [nome, fn] of testes) {

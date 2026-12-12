@@ -5,6 +5,7 @@
 // do índice e artigos do catálogo dos Ensinos Bíblicos), a leitura das escolhas da IA ("PR3", "[A2]", "L1") e as constantes da leitura.
 
 import { QUADROS_FAMILIA } from "./_familiaQuadros.mjs";
+import { ACONTECIMENTOS_DATADOS } from "./_acontecimentosDatados.mjs";
 
 // Um artigo do catálogo só vale como leitura se o wol devolver pelo menos isto de texto (o teste real da Fase 3 achou páginas com 74 a
 // 105 caracteres, como as de "Teve um Projeto?").
@@ -469,13 +470,30 @@ export function eventosDoApendiceB(texto) {
 }
 
 // Um número para pôr as datas em ordem: a.C. negativo, d.C. positivo; "Depois de" um pouco depois; "Futuro" por último; NaN sem data.
+// 6.16.47: os acontecimentos de um jogo Ordem e data: os do Apêndice B e os da tabela do livro "Toda a Escritura" (sem repetir o nome nem a
+// mesma data com nome parecido), 80 sorteados pela semente, em ordem de data.
+export const ACONTECIMENTOS_POR_JOGO = 80;
+export function acontecimentosDoJogo(doApendice, semente = 1, extras = ACONTECIMENTOS_DATADOS) {
+  const todos = [];
+  const nomes = new Set();
+  for (const e of [...(doApendice || []), ...(extras || [])]) {
+    const k = normalizarTexto(e.evento);
+    if (!e.data || !k || nomes.has(k) || Number.isNaN(valorDaData(e.data))) continue;
+    nomes.add(k);
+    todos.push({ data: e.data, evento: e.evento });
+  }
+  return embaralhar(todos, semente + 3)
+    .slice(0, ACONTECIMENTOS_POR_JOGO)
+    .sort((a, b) => valorDaData(a.data) - valorDaData(b.data));
+}
+
 export function valorDaData(data) {
   const t = String(data || "").trim();
   if (/^futuro$/i.test(t)) return 1e6;
   const m = t.match(/(\d{1,4})(?:\s*[-–]\s*\d{1,4})?\s*(a|d)\.\s?C\./i);
   if (!m) return NaN;
   const n = Number(m[1]);
-  return (m[2].toLowerCase() === "a" ? -n : n) + (/depois/i.test(t) ? 0.5 : 0);
+  return (m[2].toLowerCase() === "a" ? -n : n) + (/depois/i.test(t) ? 0.5 : /^antes/i.test(t) ? -0.5 : 0); // 6.16.47: "Antes de …"
 }
 
 // As datas de um texto, normalizadas ("1077-1038 a.C.", "33 d.C.").
