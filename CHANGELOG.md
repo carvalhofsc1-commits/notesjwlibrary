@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.46
+
+Ordem e data dos acontecimentos: cada acontecimento diz o personagem (ou os personagens) envolvido e, quando houve mais de uma ocorrência, qual delas ("1ª viagem missionária de Paulo, com Barnabé", "Viagem de Paulo a Roma e 1ª prisão de Paulo em Roma", "Destruição do 1º templo (o de Salomão), por Babilônia", "2ª destruição de Jerusalém, pelos romanos"). O servidor troca as legendas curtas do Apêndice B por esses nomes (nomeClaroDoAcontecimento); vale também na lista que a IA recebe e na ordem certa das regras.
+
 ## 6.16.45
 
 Quem disse isso?: 5 dicas. 1) O livro e o capítulo; 2) o contexto; 3) um fato sobre quem disse (novo campo "Sobre quem falou" da IA, sem o nome; sem ele, a quem falou: "Falou a Noemi."); 4) o sexo e a primeira e a última letra do nome, igual à Dica 5 do Quem sou eu?, na 3ª pessoa ("Quem disse é um homem. O nome começa com “D”, termina com “I” e tem 4 letras."; sem o sexo para Jeová e os anjos); 5) os 4 nomes para escolher.

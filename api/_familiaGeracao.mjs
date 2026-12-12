@@ -386,6 +386,43 @@ const resumirEvento = (texto) => {
 // acontecimento na seguinte ("Depois de 4026 a.C.", "1914 d.C. ou um pouco depois", "Futuro"); "• 1513 a.C. Israelitas saem do Egito";
 // "607 a.C. Rei Nabucodonosor destrói Jerusalém" (com o nome da potência do título de antes, quando falta o sujeito); "• Derramamento do
 // espírito santo Pentecostes de 33 d.C." (a data no fim).
+// 6.16.46: os nomes do Apêndice B são legendas curtas ("Primeira viagem missionária", "Destruição do templo"); no jogo, cada acontecimento diz
+// o personagem (ou os personagens) envolvido e, quando houve mais de uma ocorrência, qual delas ("1ª prisão de Paulo em Roma"). Chave: o
+// nome do Apêndice (normalizado), ou "data|nome" quando o mesmo nome aparece em datas diferentes.
+const NOMES_CLAROS_DOS_ACONTECIMENTOS = new Map(
+  [
+    ["“A serpente” questiona o direito e o modo de Jeová governar", "No Éden, Satanás, “a serpente”, questiona diante de Eva o direito e o modo de Jeová governar"],
+    ["Validação do pacto abraâmico", "Validação do pacto de Jeová com Abraão (pacto abraâmico)"],
+    ["Morte de José", "Morte de José, filho de Jacó, no Egito"],
+    ["Israelitas saem do Egito", "Israelitas saem do Egito, liderados por Moisés"],
+    ["Pacto da Lei mosaica", "Pacto da Lei, dada a Israel por meio de Moisés"],
+    ["Israel entra em Canaã", "Israel entra em Canaã, liderado por Josué"],
+    ["Conquistada a maior parte da terra", "Josué e Israel conquistam a maior parte da terra de Canaã"],
+    ["As doze tribos recebem terra após a conquista", "Josué reparte a terra entre as doze tribos de Israel"],
+    ["Saul é ungido rei", "Saul é ungido rei por Samuel"],
+    ["Pacto davídico", "Pacto de Jeová com o rei Davi (pacto davídico)"],
+    ["Babilônia: Rei Nabucodonosor destrói Jerusalém", "1ª destruição de Jerusalém, pelo rei Nabucodonosor, de Babilônia"],
+    ["Babilônia destrói Jerusalém", "1ª destruição de Jerusalém, pelo rei Nabucodonosor, de Babilônia"],
+    ["Medo-Pérsia: Conquista Babilônia", "Medo-Pérsia: Ciro, o persa, e Dario, o medo, conquistam Babilônia"],
+    ["Roma: Início do domínio sobre Israel", "Roma, com o general Pompeu, começa a dominar Israel"],
+    ["Roma: Destrói Jerusalém", "2ª destruição de Jerusalém, pelos romanos, com o general Tito"],
+    ["Primeira viagem missionária", "1ª viagem missionária de Paulo, com Barnabé"],
+    ["Segunda viagem missionária", "2ª viagem missionária de Paulo, com Silas"],
+    ["Terceira viagem missionária", "3ª viagem missionária de Paulo"],
+    ["Viagem a Roma e prisão", "Viagem de Paulo a Roma e 1ª prisão de Paulo em Roma"],
+    ["Derramamento do espírito santo Pentecostes", "Derramamento do espírito santo sobre os discípulos de Jesus, no Pentecostes"],
+    ["Tabernáculo fica pronto", "Moisés monta o tabernáculo, que fica pronto"],
+    ["Templo é inaugurado", "Salomão inaugura o 1º templo, em Jerusalém"],
+    ["Inauguração do templo", "Salomão inaugura o 1º templo, em Jerusalém"],
+    ["607 a.C.|Destruição do templo", "Destruição do 1º templo (o de Salomão), por Babilônia"],
+    ["70 d.C.|Destruição do templo", "Destruição do 2º templo, pelos romanos"],
+    ["Lançado o alicerce do segundo templo", "Zorobabel lança o alicerce do 2º templo"],
+  ].map(([k, v]) => [normalizarTexto(k), v])
+);
+export function nomeClaroDoAcontecimento(data, evento) {
+  return NOMES_CLAROS_DOS_ACONTECIMENTOS.get(normalizarTexto(`${data}|${evento}`)) || NOMES_CLAROS_DOS_ACONTECIMENTOS.get(normalizarTexto(evento)) || evento;
+}
+
 export function eventosDoApendiceB(texto) {
   const linhas = String(texto || "").split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim());
   const eventos = [];
@@ -393,7 +430,7 @@ export function eventosDoApendiceB(texto) {
   let titulo = "";
   const incluir = (data, evento) => {
     const d = String(data || "").replace(/\s+/g, " ").trim();
-    const ev = resumirEvento(evento);
+    const ev = nomeClaroDoAcontecimento(String(data || "").replace(/\s+/g, " ").trim(), resumirEvento(evento));
     if (!d || ev.length < 4) return;
     const k = normalizarTexto(`${d} ${ev}`);
     if (vistos.has(k)) return;

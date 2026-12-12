@@ -484,8 +484,8 @@ teste("Apêndice B: acontecimentos (4 formatos), valor das datas, datas permitid
   const datas = ev.map((e) => e.data);
   assert.deepEqual(datas, ["Depois de 4026 a.C.", "1513 a.C.", "607 a.C.", "33 d.C.", "1077-1038 a.C.", "Futuro"]);
   assert.equal(ev[0].evento, "Criação de Adão");
-  assert.equal(ev[2].evento, "Babilônia: Rei Nabucodonosor destrói Jerusalém");
-  assert.equal(ev[3].evento, "Derramamento do espírito santo Pentecostes");
+  assert.equal(ev[2].evento, "1ª destruição de Jerusalém, pelo rei Nabucodonosor, de Babilônia", "6.16.46: o nome claro, com o personagem e a ocorrência");
+  assert.equal(ev[3].evento, "Derramamento do espírito santo sobre os discípulos de Jesus, no Pentecostes");
   assert.ok(ger.valorDaData("1513 a.C.") < ger.valorDaData("607 a.C.") && ger.valorDaData("607 a.C.") < ger.valorDaData("33 d.C.") && ger.valorDaData("33 d.C.") < ger.valorDaData("Futuro"));
   assert.ok(ger.valorDaData("Depois de 4026 a.C.") > ger.valorDaData("4026 a.C."));
   assert.ok(Number.isNaN(ger.valorDaData("sem data")));
@@ -2455,6 +2455,19 @@ teste("6.16.45: Quem disse isso? com 5 dicas (a 4ª é o sexo e as letras do nom
   assert.match(sis, /"Contexto: … Sobre quem falou: … Opções erradas: Nome; Nome; Nome"/);
   assert.match(sis, /o fato sobre quem falou \(dica 3\), o sexo e a primeira e a última letra do nome \(dica 4\) e 4 nomes para escolher, com o certo misturado \(dica 5\)/);
   assert.match(servidorJs, /perguntaDoQuemDisse\(\{ fala: aspasSimples\(fala\), referencia: v\.referencia, resposta, bruta: b\.pergunta, sexo: b\.sexo,/);
+});
+
+teste("6.16.46: Ordem e data com o personagem e o número da ocorrência em cada acontecimento", async () => {
+  const n = ger.nomeClaroDoAcontecimento;
+  assert.equal(n("c. 47-48 d.C.", "Primeira viagem missionária"), "1ª viagem missionária de Paulo, com Barnabé");
+  assert.equal(n("c. 58-61 d.C.", "Viagem a Roma e prisão"), "Viagem de Paulo a Roma e 1ª prisão de Paulo em Roma");
+  assert.equal(n("1657 a.C.", "Morte de José"), "Morte de José, filho de Jacó, no Egito");
+  assert.equal(n("607 a.C.", "Destruição do templo"), "Destruição do 1º templo (o de Salomão), por Babilônia");
+  assert.equal(n("70 d.C.", "Destruição do templo"), "Destruição do 2º templo, pelos romanos");
+  assert.equal(n("70 d.C.", "Roma: Destrói Jerusalém"), "2ª destruição de Jerusalém, pelos romanos, com o general Tito");
+  assert.equal(n("1914 d.C.", "Um acontecimento novo"), "Um acontecimento novo", "o que não está na lista fica como está");
+  const ev = ger.eventosDoApendiceB("• Viagens de Paulo\n• c. 47-48 d.C. Primeira viagem missionária\n• c. 58-61 d.C. Viagem a Roma e prisão\n• 1026 a.C. Templo é inaugurado\n• 1026 a.C. Inauguração do templo");
+  assert.deepEqual(ev.map((e) => e.evento), ["1ª viagem missionária de Paulo, com Barnabé", "Viagem de Paulo a Roma e 1ª prisão de Paulo em Roma", "Salomão inaugura o 1º templo, em Jerusalém"], "o mesmo acontecimento com dois nomes entra uma vez");
 });
 
 for (const [nome, fn] of testes) {
