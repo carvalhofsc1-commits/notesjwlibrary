@@ -7606,16 +7606,27 @@
       background: var(--card);
     }
 
-    /* 6.16.58: "Gerar e ler os comentários adicionais automaticamente" numa moldura fina; 6.16.59: dentro das Instruções adicionais para a IA, no fim */
+    /* 6.16.59: "Gerar e ler os comentários adicionais automaticamente" dentro das Instruções adicionais para a IA, no fim.
+       6.16.61: sem moldura em volta (só a do próprio botão), fininho e numa linha só (a fonte diminui com a largura da tela). */
     .td-gerar-moldura .td-opcao-audio {
       margin: 8px 0 0;
-      padding: 8px 10px;
-      border: 1px solid #60a5fa;
-      border-radius: 10px;
-      background: var(--card);
+      padding: 0;
+      border: 0;
+      background: none;
     }
-    .td-opcao-audio .ai-check { margin: 0; font-weight: 600; }
-    .td-opcao-audio .hint { margin: 4px 0 0; }
+    .td-gerar-moldura .td-opcao-audio .ai-check {
+      margin: 0;
+      padding: 3px 8px;
+      min-height: 0;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: clamp(10px, 2.95vw, 14px);
+      line-height: 1.3;
+    }
+    .td-gerar-moldura .td-opcao-audio .ai-check input { width: 14px; height: 14px; margin: 0; flex: 0 0 auto; }
 
     .td-acoes {
       justify-content: center;
