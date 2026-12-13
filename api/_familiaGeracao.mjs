@@ -402,11 +402,14 @@ const NOMES_CLAROS_DOS_ACONTECIMENTOS = new Map(
     ["As doze tribos recebem terra após a conquista", "Josué reparte a terra entre as doze tribos de Israel"],
     ["Saul é ungido rei", "Saul é ungido rei por Samuel"],
     ["Pacto davídico", "Pacto de Jeová com o rei Davi (pacto davídico)"],
-    ["Babilônia: Rei Nabucodonosor destrói Jerusalém", "1ª destruição de Jerusalém, pelo rei Nabucodonosor, de Babilônia"],
-    ["Babilônia destrói Jerusalém", "1ª destruição de Jerusalém, pelo rei Nabucodonosor, de Babilônia"],
-    ["Medo-Pérsia: Conquista Babilônia", "Medo-Pérsia: Ciro, o persa, e Dario, o medo, conquistam Babilônia"],
-    ["Roma: Início do domínio sobre Israel", "Roma, com o general Pompeu, começa a dominar Israel"],
+    ["Babilônia: Rei Nabucodonosor destrói Jerusalém", "Babilônia, 3ª potência mundial: o rei Nabucodonosor faz a 1ª destruição de Jerusalém"],
+    ["Babilônia destrói Jerusalém", "Babilônia, 3ª potência mundial: o rei Nabucodonosor faz a 1ª destruição de Jerusalém"],
+    ["Medo-Pérsia: Conquista Babilônia", "Medo-Pérsia, 4ª potência mundial: Ciro, o persa, e Dario, o medo, conquistam Babilônia"],
+    ["Roma: Início do domínio sobre Israel", "Roma, 6ª potência mundial: com o general Pompeu, começa a dominar Israel"],
     ["Roma: Destrói Jerusalém", "2ª destruição de Jerusalém, pelos romanos, com o general Tito"],
+    // 6.16.51: o início de cada potência mundial do quadro do Apêndice B com o nome e o número da potência (Apocalipse 17:10)
+    ["Grécia: Alexandre, o Grande, conquista a Pérsia", "Grécia, 5ª potência mundial: Alexandre, o Grande, conquista a Pérsia"],
+    ["Grã-Bretanha e Estados Unidos: Durante a Primeira Guerra Mundial, passa a existir a Potência Mundial Anglo-Americana", "Grã-Bretanha e Estados Unidos, 7ª potência mundial: durante a Primeira Guerra Mundial, passa a existir a Potência Mundial Anglo-Americana"],
     ["Primeira viagem missionária", "1ª viagem missionária de Paulo, com Barnabé"],
     ["Segunda viagem missionária", "2ª viagem missionária de Paulo, com Silas"],
     ["Terceira viagem missionária", "3ª viagem missionária de Paulo"],
@@ -448,10 +451,10 @@ const REFERENCIAS_DO_APENDICE_B = new Map(
     ["Reinado de Davi", "2 Samuel 5:4, 5"],
     ["Pacto de Jeová com o rei Davi (pacto davídico)", "2 Samuel 7:12-16"],
     ["Reinado de Salomão", "1 Reis 11:42"],
-    ["1ª destruição de Jerusalém, pelo rei Nabucodonosor, de Babilônia", "2 Reis 25:8-10"],
-    ["Medo-Pérsia: Ciro, o persa, e Dario, o medo, conquistam Babilônia", "Daniel 5:30, 31"],
+    ["Babilônia, 3ª potência mundial: o rei Nabucodonosor faz a 1ª destruição de Jerusalém", "2 Reis 25:8-10"],
+    ["Medo-Pérsia, 4ª potência mundial: Ciro, o persa, e Dario, o medo, conquistam Babilônia", "Daniel 5:30, 31"],
     ["Medo-Pérsia: Ciro decreta a volta dos judeus para Jerusalém", "Esdras 1:1-4"],
-    ["Grécia: Alexandre, o Grande, conquista a Pérsia", "Daniel 8:5-8, 21"],
+    ["Grécia, 5ª potência mundial: Alexandre, o Grande, conquista a Pérsia", "Daniel 8:5-8, 21"],
     ["2ª destruição de Jerusalém, pelos romanos, com o general Tito", "Lucas 21:20-24"],
     ["Nascimento de Jesus", "Lucas 2:1-7"],
     ["Morte de Jesus", "Lucas 23:44-46"],
@@ -466,8 +469,8 @@ const REFERENCIAS_DO_APENDICE_B = new Map(
     ["Zorobabel lança o alicerce do 2º templo", "Esdras 3:8-10"],
     ["Destruição do 2º templo, pelos romanos", "Mateus 24:1, 2"],
     // 6.16.50: os textos de Daniel que o próprio Apêndice B (quadro das potências mundiais) cita para Roma e para a Anglo-Americana
-    ["Roma, com o general Pompeu, começa a dominar Israel", "Daniel 2:33, 40; 7:7"],
-    ["Grã-Bretanha e Estados Unidos: Durante a Primeira Guerra Mundial, passa a existir a Potência Mundial Anglo-Americana", "Daniel 2:33, 41-43"],
+    ["Roma, 6ª potência mundial: com o general Pompeu, começa a dominar Israel", "Daniel 2:33, 40; 7:7"],
+    ["Grã-Bretanha e Estados Unidos, 7ª potência mundial: durante a Primeira Guerra Mundial, passa a existir a Potência Mundial Anglo-Americana", "Daniel 2:33, 41-43"],
   ].map(([k, v]) => [normalizarTexto(k), v])
 );
 export const referenciaDoApendiceB = (evento) => REFERENCIAS_DO_APENDICE_B.get(normalizarTexto(evento)) || "";

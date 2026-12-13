@@ -46,6 +46,8 @@ export const ACONTECIMENTOS_DATADOS = Object.freeze(
     ["1750 a.C.", "José é vendido como escravo pelos seus irmãos", "Gênesis 37:2, 28"],
     ["1738 a.C.", "Morte de Isaque", "Gênesis 35:28, 29"],
     ["1737 a.C.", "José se torna administrador do Egito, abaixo só de Faraó", "Gênesis 41:40, 46"],
+    // 6.16.51: do Calendário de eventos do livro "Toda a Escritura" (Estudo 3): "d. 1600 AEC O Egito alcança preeminência como primeira potência mundial"
+    ["Depois de 1600 a.C.", "Egito, 1ª potência mundial: o Egito alcança preeminência", "Êxodo 1:8"],
     ["1728 a.C.", "Jacó e toda a sua família se mudam para o Egito", "Gênesis 46:26"],
     ["1711 a.C.", "Morte de Jacó (Israel), no Egito", "Gênesis 47:28"],
     ["Antes de 1613 a.C.", "Jó passa pelas provações", "Jó 1:8; 42:16"],
@@ -89,7 +91,7 @@ export const ACONTECIMENTOS_DATADOS = Object.freeze(
     ["c. 761 a.C.", "Acaz sucede a Jotão como rei de Judá", "2 Reis 16:1, 2"],
     ["c. 758 a.C.", "Oseias começa a reinar em Israel (o último rei de Israel)", "2 Reis 15:30"],
     ["745 a.C.", "Ezequias sucede a Acaz como rei de Judá", "2 Reis 18:1, 2"],
-    ["740 a.C.", "A Assíria conquista Samaria e leva o povo de Israel ao exílio", "2 Reis 17:6"],
+    ["740 a.C.", "Assíria, 2ª potência mundial: conquista Samaria e leva o povo de Israel ao exílio", "2 Reis 17:6"],
     ["732 a.C.", "Senaqueribe, rei da Assíria, invade Judá, no reinado de Ezequias", "2 Reis 18:13"],
     ["c. 717 a.C.", "Os homens de Ezequias terminam de compilar os Provérbios de Salomão", "Provérbios 25:1"],
     ["716 a.C.", "Manassés sucede a Ezequias como rei de Judá", "2 Reis 21:1"],

@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.51
+
+Ordem e data dos acontecimentos: o início de cada uma das 7 potências mundiais com o nome e o número da potência (ex.: "Babilônia, 3ª potência mundial: o rei Nabucodonosor faz a 1ª destruição de Jerusalém"). Novo: "Depois de 1600 a.C. — Egito, 1ª potência mundial: o Egito alcança preeminência" (Êxodo 1:8), do Calendário de eventos do livro "Toda a Escritura". A Assíria (sem data de início nas fontes) é marcada no acontecimento de 740 a.C. (conquista de Samaria); da 3ª à 7ª, os acontecimentos do quadro das potências do Apêndice B. Continuam sorteados como os outros.
+
 ## 6.16.50
 
 Ordem e data dos acontecimentos: os 21 acontecimentos de história fora da Bíblia (imperadores, batalhas, Septuaginta, morte de João) agora mostram, na ordem revelada, o nome da publicação de onde saíram (Estudo Perspicaz das Escrituras, com o verbete, ou o livro "Toda a Escritura") e o 📖 Ler abre o trecho copiado palavra por palavra (TRECHOS_DOS_ACONTECIMENTOS em api/_acontecimentosDatados.mjs). O trecho vai com o jogo e é revelado junto com a ordem (sem pedir ao servidor). Os dois do Apêndice B sem referência (Roma, com Pompeu, e a Potência Anglo-Americana) ganharam os textos de Daniel que o próprio Apêndice cita. Agora só os acontecimentos dos tempos modernos ficam sem o botão.

@@ -484,7 +484,7 @@ teste("Apêndice B: acontecimentos (4 formatos), valor das datas, datas permitid
   const datas = ev.map((e) => e.data);
   assert.deepEqual(datas, ["Depois de 4026 a.C.", "1513 a.C.", "607 a.C.", "33 d.C.", "1077-1038 a.C.", "Futuro"]);
   assert.equal(ev[0].evento, "Criação de Adão");
-  assert.equal(ev[2].evento, "1ª destruição de Jerusalém, pelo rei Nabucodonosor, de Babilônia", "6.16.46: o nome claro, com o personagem e a ocorrência");
+  assert.equal(ev[2].evento, "Babilônia, 3ª potência mundial: o rei Nabucodonosor faz a 1ª destruição de Jerusalém", "6.16.46: o nome claro, com o personagem e a ocorrência");
   assert.equal(ev[3].evento, "Derramamento do espírito santo sobre os discípulos de Jesus, no Pentecostes");
   assert.ok(ger.valorDaData("1513 a.C.") < ger.valorDaData("607 a.C.") && ger.valorDaData("607 a.C.") < ger.valorDaData("33 d.C.") && ger.valorDaData("33 d.C.") < ger.valorDaData("Futuro"));
   assert.ok(ger.valorDaData("Depois de 4026 a.C.") > ger.valorDaData("4026 a.C."));
@@ -2587,7 +2587,7 @@ teste("6.16.50: os acontecimentos de história fora da Bíblia com o trecho da p
   assert.ok(ACONTECIMENTOS_DATADOS.every((e) => Object.isFrozen(e)));
   assert.ok([...TRECHOS_DOS_ACONTECIMENTOS.keys()].every((k) => ACONTECIMENTOS_DATADOS.some((e) => e.evento === k)));
   // o Apêndice B: Roma e a Anglo-Americana com os textos de Daniel que o próprio Apêndice cita
-  assert.equal(ger.referenciaDoApendiceB("Roma, com o general Pompeu, começa a dominar Israel"), "Daniel 2:33, 40; 7:7");
+  assert.equal(ger.referenciaDoApendiceB("Roma, 6ª potência mundial: com o general Pompeu, começa a dominar Israel"), "Daniel 2:33, 40; 7:7");
   // o trecho passa para o jogo (só quando não há referência)
   const j = ger.acontecimentosDoJogo([], 1, [semRef[0], { data: "33 d.C.", evento: "Morte de Jesus", referencia: "Lucas 23:46", trecho: "x", fonte: "y" }]);
   assert.deepEqual(Object.keys(j.find((e) => e.evento === semRef[0].evento)).sort(), ["data", "evento", "fonte", "trecho"]);
@@ -2597,6 +2597,20 @@ teste("6.16.50: os acontecimentos de história fora da Bíblia com o trecho da p
   // o app: o nome da publicação no lugar da referência e o trecho no 📖 Ler, sem pedir ao servidor
   assert.match(appJs, /participarVersiculoNos\(\{ parte: i, rodada: k, item: n \}, ref, trecho\)/);
   assert.match(appJs, /a\.texto = textoPronto \|\| familiaTextoBiblicoGuardado\(ref\)/);
+});
+
+teste("6.16.51: o início das 7 potências mundiais com o nome e o número da potência (sorteados como os outros)", async () => {
+  const { ACONTECIMENTOS_DATADOS } = await import("../api/_acontecimentosDatados.mjs");
+  const egito = ACONTECIMENTOS_DATADOS.find((e) => /^Egito, 1ª potência mundial/.test(e.evento));
+  assert.deepEqual([egito.data, egito.referencia], ["Depois de 1600 a.C.", "Êxodo 1:8"]);
+  assert.ok(ACONTECIMENTOS_DATADOS.some((e) => e.data === "740 a.C." && /^Assíria, 2ª potência mundial/.test(e.evento)));
+  // as do Apêndice B (3ª a 7ª) pelo nome claro, com a referência
+  const cru = { "Babilônia: Rei Nabucodonosor destrói Jerusalém": "Babilônia, 3ª", "Medo-Pérsia: Conquista Babilônia": "Medo-Pérsia, 4ª", "Grécia: Alexandre, o Grande, conquista a Pérsia": "Grécia, 5ª", "Roma: Início do domínio sobre Israel": "Roma, 6ª", "Grã-Bretanha e Estados Unidos: Durante a Primeira Guerra Mundial, passa a existir a Potência Mundial Anglo-Americana": "Grã-Bretanha e Estados Unidos, 7ª" };
+  for (const [k, v] of Object.entries(cru)) {
+    const nome = ger.nomeClaroDoAcontecimento("", k);
+    assert.ok(nome.startsWith(v + " potência mundial: "), nome);
+    assert.ok(ger.referenciaDoApendiceB(nome), "sem referência: " + nome);
+  }
 });
 
 for (const [nome, fn] of testes) {
