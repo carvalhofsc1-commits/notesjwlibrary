@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.59
+
+Texto diário (Início): o rótulo "Tipo de comentários" aparece acima de 🛠️ Aplicativos e 📖 Explicativos, e a opção "🔊 Gerar e ler os comentários adicionais automaticamente" passou para dentro de "✍️ Instruções adicionais para a IA", no fim, com a mesma largura dos botões de cima.
+
 ## 6.16.58
 
 Texto diário (Início): a opção "🔊 Gerar e ler os comentários adicionais automaticamente" saiu do recolhido "⚙️ Instruções adicionais de áudio" (uma linha cinza pequena no fim do card, que passava despercebida) e fica sempre à mostra, numa moldura fina dentro da moldura do "✨ Gerar comentários adicionais", logo abaixo das instruções para a IA. Mesmo id (tdOpComentarios) e mesma escolha guardada no aparelho.

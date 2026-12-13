@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.58'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.59'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -16348,7 +16348,7 @@ function saveTemplatesToStorage() {
         exemplo: 'Ex.: aplique à criação dos filhos, ou faça comentários mais curtos.',
         dica: '',
         // 6.16.23/24: duas opções simples e exclusivas: aplicativos (padrão) ou explicativos (4 comentários que explicam os pontos e mostram como se cumprem hoje).
-        opcoesTitulo: '',
+        opcoesTitulo: 'Tipo de comentários', // 6.16.59: o rótulo acima de Aplicativos e Explicativos
         exclusivas: true,
         opcoes: [
           { id: 'aplicativo', texto: '🛠️ Aplicativos', padrao: true },
@@ -16520,6 +16520,12 @@ function saveTemplatesToStorage() {
       else (linha ? alvo.closest('.ai-main-row, .biblia-gerar-linha') || alvo : alvo).insertAdjacentElement('afterend', bloco);
     }
     Object.entries(IA_EXTRA_CAMPOS).forEach(([chave, config]) => iaExtraCriar(chave, config));
+    // 6.16.59: no texto diário, "Gerar e ler os comentários adicionais automaticamente" fica dentro das Instruções adicionais para a IA, no fim
+    {
+      const tdOp = document.getElementById('tdOpcoes');
+      const tdBloco = document.getElementById('iaExtra_textoDiario');
+      if (tdOp && tdBloco && tdBloco.closest('details')) tdBloco.closest('details').append(tdOp);
+    }
 
     // "Executar somente estas instruções" marcado (só as seções que têm a caixa).
     function iaExtraSomente(chave) {

@@ -7606,8 +7606,8 @@
       background: var(--card);
     }
 
-    /* 6.16.58: "Gerar e ler os comentários adicionais automaticamente" sempre à mostra, numa moldura fina, depois das instruções */
-    .td-gerar-moldura > .td-opcao-audio {
+    /* 6.16.58: "Gerar e ler os comentários adicionais automaticamente" numa moldura fina; 6.16.59: dentro das Instruções adicionais para a IA, no fim */
+    .td-gerar-moldura .td-opcao-audio {
       margin: 8px 0 0;
       padding: 8px 10px;
       border: 1px solid #60a5fa;
