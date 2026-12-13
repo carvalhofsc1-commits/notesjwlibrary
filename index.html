@@ -123,6 +123,11 @@
             <div class="bk-row td-acoes">
               <button id="tdGerarBtn" data-codigo-ia="pesquisa" class="td-gerar" type="button">✨ Gerar comentários adicionais</button>
             </div>
+            <!-- 6.16.58: a opção de áudio fica sempre à mostra, dentro da moldura do gerar (antes ficava num recolhido quase invisível) -->
+            <div id="tdOpcoes" class="td-opcao-audio">
+              <label class="ai-check"><input id="tdOpComentarios" type="checkbox"> 🔊 Gerar e ler os comentários adicionais automaticamente</label>
+              <p class="hint">Ao ouvir o texto diário (🔊), o app gera os comentários adicionais e os lê em seguida (precisa do código de pesquisa e do código de leitura, em Ajustes). Se já estão na tela, só os lê.</p>
+            </div>
           </div>
           <details id="tdIa" class="td-ia" open hidden>
             <summary class="td-ia-titulo">💬 Comentários adicionais <span id="tdIaQtd" class="td-ia-qtd"></span></summary>
@@ -141,13 +146,6 @@
             <a id="tdLink" class="td-atalho td-atalho-wol" href="https://wol.jw.org/pt/wol/h/r5/lp-t" target="_blank" rel="noopener noreferrer">🔗 WOL</a>
             <a id="tdJwl" class="td-atalho td-atalho-jwl" hidden>📖 JW Library</a>
           </div>
-          <details id="tdOpcoes" class="bp-opcoes td-opcoes">
-            <summary>⚙️ Instruções adicionais de áudio</summary>
-            <div class="bp-opcoes-corpo">
-              <label class="ai-check"><input id="tdOpComentarios" type="checkbox"> 💬 Gerar e ler os comentários adicionais automaticamente</label>
-              <p class="hint">Quando você pedir para ouvir o texto diário (🔊), depois dele o app fala “Aguarde”, faz uma pausa e diz “gerando comentários adicionais”, gera os comentários adicionais e os lê em voz alta (precisa do código de pesquisa e do código de leitura, em Ajustes). Se os comentários do dia já estão na tela, só os lê. Nada é gerado sem você pedir a leitura.</p>
-            </div>
-          </details>
         </div>
         <p id="tdStatus" class="hint td-status" role="status" aria-live="polite"></p>
         <button id="tdHojeBtn" class="secondary td-hoje" type="button" hidden>↩️ Voltar para hoje</button>

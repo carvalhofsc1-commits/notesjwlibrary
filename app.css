@@ -7606,6 +7606,17 @@
       background: var(--card);
     }
 
+    /* 6.16.58: "Gerar e ler os comentários adicionais automaticamente" sempre à mostra, numa moldura fina, depois das instruções */
+    .td-gerar-moldura > .td-opcao-audio {
+      margin: 8px 0 0;
+      padding: 8px 10px;
+      border: 1px solid #60a5fa;
+      border-radius: 10px;
+      background: var(--card);
+    }
+    .td-opcao-audio .ai-check { margin: 0; font-weight: 600; }
+    .td-opcao-audio .hint { margin: 4px 0 0; }
+
     .td-acoes {
       justify-content: center;
       align-items: stretch;

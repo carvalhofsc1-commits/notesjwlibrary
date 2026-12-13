@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.58
+
+Texto diário (Início): a opção "🔊 Gerar e ler os comentários adicionais automaticamente" saiu do recolhido "⚙️ Instruções adicionais de áudio" (uma linha cinza pequena no fim do card, que passava despercebida) e fica sempre à mostra, numa moldura fina dentro da moldura do "✨ Gerar comentários adicionais", logo abaixo das instruções para a IA. Mesmo id (tdOpComentarios) e mesma escolha guardada no aparelho.
+
 ## 6.16.57
 
 Jogos bíblicos, partida sozinho: a 🏆 Pontuação volta inteira ao abrir o mesmo jogo de novo. Correção da 6.16.53: ao devolver as rodadas jogadas ("restaurar", no servidor e no modo sem internet), o limite de pontos de cada rodada era o número de dicas, e uma rodada acertada sem dica (por exemplo, Verdadeiro ou falso, que vale 2) voltava com 1 ponto. Agora o limite é o mesmo da conta do jogo: total de dicas + 1. Vale também para os jogos com código da 6.16.54.
