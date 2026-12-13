@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.60
+
+Texto diário (Início): a opção "🔊 Gerar e ler os comentários adicionais automaticamente" ficou só com a caixa de marcar, sem o texto explicativo embaixo.
+
 ## 6.16.59
 
 Texto diário (Início): o rótulo "Tipo de comentários" aparece acima de 🛠️ Aplicativos e 📖 Explicativos, e a opção "🔊 Gerar e ler os comentários adicionais automaticamente" passou para dentro de "✍️ Instruções adicionais para a IA", no fim, com a mesma largura dos botões de cima.
