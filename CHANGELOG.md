@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.62
+
+Texto diário (Início): "🔊 Gerar e ler comentários automaticamente" usa o mesmo botão de 🛠️ Aplicativos e 📖 Explicativos (mesma altura, borda, espaçamento e caixa de marcar), na linha inteira, de uma ponta à outra dos dois; só a letra é menor, para caber numa linha.
+
 ## 6.16.61
 
 Texto diário (Início): a opção virou "🔊 Gerar e ler comentários automaticamente", sem moldura em volta (só a do próprio botão), fininha e numa linha só; a letra diminui com a largura da tela (no celular de 375 px, cerca de 11 px).

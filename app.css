@@ -7607,26 +7607,21 @@
     }
 
     /* 6.16.59: "Gerar e ler os comentários adicionais automaticamente" dentro das Instruções adicionais para a IA, no fim.
-       6.16.61: sem moldura em volta (só a do próprio botão), fininho e numa linha só (a fonte diminui com a largura da tela). */
-    .td-gerar-moldura .td-opcao-audio {
+       6.16.61: sem moldura em volta (só a do próprio botão), numa linha só (a fonte diminui com a largura da tela).
+       6.16.62: o mesmo botão de Aplicativos e Explicativos (classes ai-sources/ia-extra-opcoes-linha no index.html), na linha inteira;
+       só a letra é menor, para caber numa linha. */
+    #tdOpcoes.td-opcao-audio {
       margin: 8px 0 0;
       padding: 0;
       border: 0;
       background: none;
+      grid-template-columns: 1fr;
     }
-    .td-gerar-moldura .td-opcao-audio .ai-check {
-      margin: 0;
-      padding: 3px 8px;
-      min-height: 0;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
+    #tdOpcoes.td-opcao-audio .ai-check {
       overflow: hidden;
       text-overflow: ellipsis;
       font-size: clamp(10px, 2.95vw, 14px);
-      line-height: 1.3;
     }
-    .td-gerar-moldura .td-opcao-audio .ai-check input { width: 14px; height: 14px; margin: 0; flex: 0 0 auto; }
 
     .td-acoes {
       justify-content: center;
