@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.62'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.63'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -29672,10 +29672,21 @@ function saveTemplatesToStorage() {
     window.familiaConteudoDoJogo = familiaConteudoDoJogo; // usado também pela Adoração compartilhada
     // 6.16.26: no Quem sou eu?, a lição do personagem vem depois da referência, separada por "¦" (só aparece quando o nome é revelado).
     // 6.16.32: e, depois da lição, a história resumida dele: "referência ¦ lição ¦ quem ¦ época ¦ caráter ¦ feitos ¦ contemporâneos" (nos jogos de antes, só a lição).
+    // 6.16.63: no Perfil bíblico, a ficha também é de lugar, coisa ou ano: o 8º pedaço diz o tipo, e os rótulos mudam (sem tipo = personagem).
+    const FAMILIA_ROTULOS_DA_FICHA = {
+      pessoa: ['👤 Quem foi', '🕰️ Época', '⚖️ Bom ou mau exemplo', '📜 Principais feitos', '👥 Viveu na mesma época de'],
+      lugar: ['📍 O que era e onde ficava', '🕰️ Época', '⭐ Por que é importante', '📜 O que aconteceu lá', '👥 Personagens ligados ao lugar'],
+      coisa: ['📦 O que era', '🕰️ Época', '⭐ O que representava', '📜 O que aconteceu com ela', '👥 Personagens ligados a ela'],
+      ano: ['📅 O que aconteceu', '🕰️ Época', '⭐ Por que é importante', '📜 Antes e depois', '👥 Personagens da época'],
+    };
     const familiaRefELicao = ref => {
       const p = String(ref || '').split('¦').map(t => t.trim());
-      const historia = [['👤 Quem foi', p[2]], ['🕰️ Época', p[3]], ['👥 Viveu na mesma época de', p[6]], ['⚖️ Bom ou mau exemplo', p[4]], ['📜 Principais feitos', p[5]]].filter(([, t]) => t);
-      return { ref: p[0], licao: p[1] || '', historia };
+      const tipo = FAMILIA_ROTULOS_DA_FICHA[p[7]] ? p[7] : '';
+      const r = FAMILIA_ROTULOS_DA_FICHA[tipo || 'pessoa'];
+      const historia = (tipo && tipo !== 'pessoa'
+        ? [[r[0], p[2]], [r[1], p[3]], [r[2], p[4]], [r[3], p[5]], [r[4], p[6]]]
+        : [[r[0], p[2]], [r[1], p[3]], [r[4], p[6]], [r[2], p[4]], [r[3], p[5]]]).filter(([, t]) => t);
+      return { ref: p[0], licao: p[1] || '', historia, tipo };
     };
     const familiaRodadaTexto = r => {
       const rl = familiaRefELicao(r.referencia);
@@ -29683,11 +29694,12 @@ function saveTemplatesToStorage() {
     };
     // 6.16.40: a rodada com lição é de um personagem (Quem sou eu?), menos no Verdadeiro ou falso, cuja lição é a aplicação prática do fato.
     // 6.16.43: o Perfil bíblico também tem aplicação (sem história): só a carta com a história do personagem conta.
-    const familiaTemPersonagem = rl => rl.historia.length > 0;
+    // 6.16.63: a ficha de lugar, coisa ou ano (Perfil bíblico) não é de personagem.
+    const familiaTemPersonagem = rl => rl.historia.length > 0 && (!rl.tipo || rl.tipo === 'pessoa');
     // A carta do personagem para a tela da resposta (na sessão e no jogo sem compartilhar): a história e, por último, a lição, tudo no mesmo quadro (6.16.37).
     function familiaHistoriaELicaoNos(rl) {
       // 6.16.40: sem a história (Verdadeiro ou falso), a lição é a aplicação prática do fato
-      const linhas = rl.historia.concat(rl.licao ? [[rl.historia.length ? '🎯 Lição' : '🎯 Aplicação prática', rl.licao]] : []);
+      const linhas = rl.historia.concat(rl.licao ? [[rl.historia.length && (!rl.tipo || rl.tipo === 'pessoa') ? '🎯 Lição' : '🎯 Aplicação prática', rl.licao]] : []);
       if (!linhas.length) return [];
       const quadro = document.createElement('span');
       quadro.className = 'fam-resposta-historia';

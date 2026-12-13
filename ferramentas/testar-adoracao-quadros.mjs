@@ -2337,7 +2337,7 @@ teste("6.16.37: Quem sou eu? com a Dica 5 do servidor (sexo e letras do nome) e 
   assert.equal(p.jogo.rodadas.find((r) => r.resposta === "Rute").pergunta, "Dica 1: a 7. Dica 2: b 7. Dica 3: c 7. Dica 4: d 7. Dica 5: Sou mulher. Meu nome começa com “R”, termina com “E” e tem 4 letras.");
   assert.match(montados.sistemaFamiliaQuadro.jogo, /"sexo" "homem" ou "mulher"/);
   // a lição vai na mesma carta, na última linha, com o seu ícone
-  assert.match(appJs, /const linhas = rl\.historia\.concat\(rl\.licao \? \[\[rl\.historia\.length \? '🎯 Lição' : '🎯 Aplicação prática', rl\.licao\]\] : \[\]\);/);
+  assert.match(appJs, /const linhas = rl\.historia\.concat\(rl\.licao \? \[\[rl\.historia\.length && \(!rl\.tipo \|\| rl\.tipo === 'pessoa'\) \? '🎯 Lição' : '🎯 Aplicação prática', rl\.licao\]\] : \[\]\);/);
   assert.ok(!appJs.includes("fam-resposta-licao"));
 });
 
@@ -2404,7 +2404,7 @@ teste("6.16.43: Perfil bíblico com a aplicação prática de cada carta (també
   // a mensagem lista as cartas prontas [P#] para a IA escrever a aplicação
   const linhasP = pf.mensagem.split("\n").filter((l) => /^\[P\d+\] /.test(l));
   assert.ok(linhasP.length >= 1 && linhasP.length <= 10, String(linhasP.length));
-  assert.match(pf.mensagem, /CARTAS PRONTAS DESTE JOGO \(o servidor já tem as dicas; mande para cada uma uma rodada com "pergunta" "\[P#\]" e só a "licao"\)/);
+  assert.match(pf.mensagem, /CARTAS PRONTAS DESTE JOGO \(o servidor já tem as dicas; mande para cada uma uma rodada com "pergunta" "\[P#\]", a "licao" e a "historia" \(a ficha\)\)/);
   const resp = (l) => l.match(/resposta: (.+?) — /)[1];
   const p1 = resp(linhasP[0]);
   const vazio = { resposta: "", referencia: "", sexo: "", historia: null };
@@ -2422,6 +2422,47 @@ teste("6.16.43: Perfil bíblico com a aplicação prática de cada carta (també
   assert.match(sis, /NUNCA force uma ligação que o fato não tem/);
   assert.match(sis, /no Perfil bíblico \(a aplicação prática da resposta, também das cartas prontas \[P#\], 6\.16\.43\)/);
   assert.doesNotMatch(sis, /reforce um destes hábitos/);
+});
+
+teste("6.16.63: Perfil bíblico com a ficha da carta (pessoa, lugar, coisa ou ano), como a do personagem no Quem sou eu?", async () => {
+  // a referência leva o tipo da ficha num 8º pedaço; sem ficha, nada muda
+  assert.equal(ger.referenciaComLicao("Daniel 5:30", "Apl.", { quem: "Caiu Babilônia.", epoca: "", carater: "", feitos: "", contemporaneos: "" }, "ano"), "Daniel 5:30 ¦ Apl. ¦ Caiu Babilônia. ¦  ¦  ¦  ¦  ¦ ano");
+  assert.equal(ger.referenciaComLicao("Daniel 5:30", "Apl.", null, "ano"), "Daniel 5:30 ¦ Apl.");
+  const limpar = (t, max) => String(t || "").trim().slice(0, max);
+  assert.equal(ger.fichaConferida(null, new Set(), limpar), null);
+  assert.equal(ger.fichaConferida({ quem: " ", epoca: "" }, new Set(), limpar), null);
+  const f = ger.fichaConferida({ quem: "Cidade.", epoca: "No tempo de Josué (1473 a.C.).", carater: "Foi em 1234 a.C.", feitos: "Muros caíram.", contemporaneos: "Raabe." }, new Set(), limpar);
+  assert.deepEqual(f, { quem: "Cidade.", epoca: "No tempo de Josué.", carater: "", feitos: "Muros caíram.", contemporaneos: "Raabe." }, "datas fora do Apêndice B saem");
+  assert.deepEqual(ger.TIPOS_DA_FICHA, { Pessoa: "pessoa", Lugar: "lugar", Coisa: "coisa", Ano: "ano" });
+  // a carta pronta recebe a ficha da IA (rodada [P#] com "historia")
+  const pf = await montarPedidoQuadroFamilia(corpoFamilia({ quadro: "jogo", jogos: ["Perfil bíblico (dicas de pessoas, lugares, coisas e anos)"] }), montados);
+  assert.match(pf.mensagem, /mande para cada uma uma rodada com "pergunta" "\[P#\]", a "licao" e a "historia" \(a ficha\)\)/);
+  const linhasP = pf.mensagem.split("\n").filter((l) => /^\[P\d+\] /.test(l));
+  const p1 = linhasP[0].match(/resposta: (.+?) — /)[1];
+  const cat1 = linhasP[0].match(/^\[P1\] (\S+) — /)[1];
+  const vazio = { resposta: "", referencia: "", sexo: "" };
+  const historia = { quem: "O que aconteceu.", epoca: "Na época dos reis.", carater: "É importante.", feitos: "Antes e depois.", contemporaneos: "Daniel e Ciro." };
+  const saida = await pf.prep.montar({ descricao: "d", nome: "Perfil", comoJogar: "R.", eventos: [], rodadas: [{ pergunta: "[P1]", licao: "Aplicação 1.", historia, ...vazio }] });
+  const carta = saida.jogo.rodadas.find((r) => r.resposta === p1);
+  assert.ok(carta);
+  const partes = carta.referencia.split("¦").map((x) => x.trim());
+  assert.equal(partes.length, 8, carta.referencia);
+  assert.deepEqual(partes.slice(1), ["Aplicação 1.", "O que aconteceu.", "Na época dos reis.", "É importante.", "Antes e depois.", "Daniel e Ciro.", ger.TIPOS_DA_FICHA[cat1]]);
+  // sem ficha da IA, a carta fica só com a aplicação (como antes)
+  const outra = saida.jogo.rodadas.find((r) => r.resposta !== p1 && r.referencia.includes("¦") === false);
+  assert.ok(outra || saida.jogo.rodadas.length === 1);
+  // as instruções pedem a ficha por categoria e nenhuma ficha na qualidade
+  const sis = montados.sistemaFamiliaQuadro.jogo;
+  assert.match(sis, /"historia" de cada carta: a FICHA da resposta/);
+  assert.match(sis, /LUGAR: "quem" o que era e onde ficava/);
+  assert.match(sis, /COISA: "quem" o que era, de que era feita e para que servia/);
+  assert.match(sis, /ANO: "quem" o que aconteceu nesse ano/);
+  assert.match(sis, /QUALIDADE: "historia" null/);
+  // o app: rótulos por tipo, e só a ficha de pessoa conta como personagem revelado
+  assert.match(appJs, /const tipo = FAMILIA_ROTULOS_DA_FICHA\[p\[7\]\] \? p\[7\] : '';/);
+  assert.match(appJs, /lugar: \['📍 O que era e onde ficava'/);
+  assert.match(appJs, /ano: \['📅 O que aconteceu'/);
+  assert.match(appJs, /const familiaTemPersonagem = rl => rl\.historia\.length > 0 && \(!rl\.tipo \|\| rl\.tipo === 'pessoa'\);/);
 });
 
 teste("6.16.44: Quem disse isso? com a aplicação prática da frase dita (com FONTES_DIR)", async () => {

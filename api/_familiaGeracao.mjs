@@ -267,12 +267,32 @@ export function normalizarUsados(valor) {
 // 6.16.26: a lição do personagem (Quem sou eu?) vai depois da referência, separada por este sinal; só a parte antes dele é a referência.
 export const SEPARADOR_DA_LICAO = " ¦ ";
 // 6.16.32: "referência ¦ lição ¦ quem ¦ época ¦ caráter ¦ feitos ¦ contemporâneos" (a história só quando a IA a mandou); o app separa em familiaRefELicao.
-export function referenciaComLicao(ref, licao, historia) {
+// 6.16.63: no Perfil bíblico, a ficha também é de lugar, coisa ou ano: o tipo ("pessoa", "lugar", "coisa", "ano") vai num 8º pedaço, para o
+// app escolher os rótulos ("referência ¦ lição ¦ quem ¦ época ¦ caráter ¦ feitos ¦ contemporâneos ¦ tipo"); sem tipo = Quem sou eu?.
+export const TIPOS_DA_FICHA = Object.freeze({ Pessoa: "pessoa", Lugar: "lugar", Coisa: "coisa", Ano: "ano" });
+export function referenciaComLicao(ref, licao, historia, tipo) {
   const limpo = (t) => String(t || "").replace(/¦/g, " ").trim();
   const h = historia && typeof historia === "object" ? historia : {};
   const partes = [licao, h.quem, h.epoca, h.carater, h.feitos, h.contemporaneos].map(limpo);
   const ultima = partes.reduce((u, t, i) => (t ? i : u), -1);
+  const temFicha = partes.slice(1).some(Boolean);
+  if (temFicha && tipo) return [String(ref || ""), ...partes, limpo(tipo)].join(SEPARADOR_DA_LICAO);
   return [String(ref || ""), ...partes.slice(0, ultima + 1)].join(SEPARADOR_DA_LICAO);
+}
+// A ficha (história resumida) que a IA mandou, conferida: cada parte limpa e no tamanho certo, a época sem datas entre parênteses e nenhuma
+// parte com data fora do Apêndice B (essa parte fica vazia). limpar(texto, max) é a limpeza do texto gerado. null = sem ficha.
+export function fichaConferida(historia, permitidas, limpar) {
+  const h = historia && typeof historia === "object" ? historia : null;
+  if (!h) return null;
+  const ok = (t) => (semDatasForaDoApendice([t], (x) => x, permitidas)[0] || "");
+  const ficha = {
+    quem: ok(limpar(h.quem, 300)),
+    epoca: ok(limpar(h.epoca, 250).replace(/\s*\([^()]*[ad]\.\s?C\.[^()]*\)/gi, "")),
+    carater: ok(limpar(h.carater, 300)),
+    feitos: ok(limpar(h.feitos, 500)),
+    contemporaneos: ok(limpar(h.contemporaneos, 350)),
+  };
+  return Object.values(ficha).some(Boolean) ? ficha : null;
 }
 export const semLicaoNaReferencia = (ref) => String(ref || "").split("¦")[0];
 export function chavesDosVersiculos(ref, max = 40) {

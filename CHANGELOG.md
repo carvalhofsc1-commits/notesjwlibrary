@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.63
+
+Jogos (Perfil bíblico): ao revelar a resposta, aparece a ficha da carta, como a do personagem no Quem sou eu?. Pessoa: quem foi, época, contemporâneos, bom ou mau exemplo e principais feitos, e a lição. Lugar, coisa e ano: o que era (ou o que aconteceu), época, por que é importante, o que aconteceu (ou antes e depois) e os personagens ligados, e a aplicação prática. A qualidade, ou a carta sem detalhes seguros, fica só com a aplicação. A IA escreve a ficha (das cartas do Perspicaz, só com o texto do verbete; também nas cartas prontas), e o servidor tira as datas fora do Apêndice B. O tipo da ficha vai num 8º pedaço da referência; os jogos de antes continuam iguais.
+
 ## 6.16.62
 
 Texto diário (Início): "🔊 Gerar e ler comentários automaticamente" usa o mesmo botão de 🛠️ Aplicativos e 📖 Explicativos (mesma altura, borda, espaçamento e caixa de marcar), na linha inteira, de uma ponta à outra dos dois; só a letra é menor, para caber numa linha.
