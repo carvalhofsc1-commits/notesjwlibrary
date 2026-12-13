@@ -416,7 +416,17 @@ function limparPrograma(op) {
       // 6.14.21: "Ordem e data": cada rodada é uma tabela de acontecimentos (j.tabelas: [{ itens, ordem }]); os jogos preparados antes, com
       // uma ordem só, viram 1 rodada. A ordem certa de cada tabela é a resposta (respostas.json, extras.ordens).
       // 6.16.49: com a referência bíblica do acontecimento (revelada junto com a ordem; o 📖 Ler pede o texto pela ação "versiculo" com "item")
-      const eventosDaOrdem = (v) => lista(v, 12, (o) => (o && typeof o === "object" && texto(o.evento, 300) ? { data: texto(o.data, 40), evento: texto(o.evento, 300), ...(texto(o.referencia, 120) ? { referencia: texto(o.referencia, 120) } : {}) } : null));
+      // 6.16.50: sem referência, o trecho da publicação de onde saiu (fonte e texto), revelado junto com a ordem
+      const eventosDaOrdem = (v) =>
+        lista(v, 12, (o) =>
+          o && typeof o === "object" && texto(o.evento, 300)
+            ? {
+                data: texto(o.data, 40),
+                evento: texto(o.evento, 300),
+                ...(texto(o.referencia, 120) ? { referencia: texto(o.referencia, 120) } : texto(o.trecho, 1200) ? { fonte: texto(o.fonte, 200), trecho: texto(o.trecho, 1200) } : {}),
+              }
+            : null
+        );
       const tabelas = (Array.isArray(j.tabelas) && j.tabelas.length ? j.tabelas : [{ itens: j.itens, ordem: j.ordem }])
         .slice(0, 5)
         .map((t) => ({ itens: lista(t && t.itens, 12, (x) => texto(x, 600)), ordem: eventosDaOrdem(t && t.ordem) }))

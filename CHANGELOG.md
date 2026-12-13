@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.50
+
+Ordem e data dos acontecimentos: os 21 acontecimentos de história fora da Bíblia (imperadores, batalhas, Septuaginta, morte de João) agora mostram, na ordem revelada, o nome da publicação de onde saíram (Estudo Perspicaz das Escrituras, com o verbete, ou o livro "Toda a Escritura") e o 📖 Ler abre o trecho copiado palavra por palavra (TRECHOS_DOS_ACONTECIMENTOS em api/_acontecimentosDatados.mjs). O trecho vai com o jogo e é revelado junto com a ordem (sem pedir ao servidor). Os dois do Apêndice B sem referência (Roma, com Pompeu, e a Potência Anglo-Americana) ganharam os textos de Daniel que o próprio Apêndice cita. Agora só os acontecimentos dos tempos modernos ficam sem o botão.
+
 ## 6.16.49
 
 Ordem e data dos acontecimentos: na ordem revelada, cada acontecimento mostra a referência bíblica (menor, entre parênteses) com o botão 📖 Ler, como nos outros jogos; o texto abre logo abaixo. As referências dos 39 acontecimentos do Apêndice B ficam numa tabela fixa (REFERENCIAS_DO_APENDICE_B; as do quadro "A mensagem da Bíblia" são as que o próprio Apêndice cita); as das listas do livro "Toda a Escritura" e do Perspicaz já vinham com o acontecimento. Os de história fora da Bíblia (imperadores, batalhas) e os dos tempos modernos ficam sem o botão. O texto é guardado com o jogo ao preparar (até 900 caracteres por acontecimento) e, na partida, o servidor o entrega pela ação "versiculo" com "item", só depois de revelar a ordem (ou a quem dirige). Correção: desde a 6.16.47 a ordem certa podia aparecer no fim das Regras, porque o servidor da partida e o app só reconheciam "Ordem certa (datas do Apêndice B…"; agora reconhecem qualquer fonte das datas.

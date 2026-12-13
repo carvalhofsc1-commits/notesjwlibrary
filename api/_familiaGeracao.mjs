@@ -465,6 +465,9 @@ const REFERENCIAS_DO_APENDICE_B = new Map(
     ["Destruição do 1º templo (o de Salomão), por Babilônia", "2 Reis 25:9"],
     ["Zorobabel lança o alicerce do 2º templo", "Esdras 3:8-10"],
     ["Destruição do 2º templo, pelos romanos", "Mateus 24:1, 2"],
+    // 6.16.50: os textos de Daniel que o próprio Apêndice B (quadro das potências mundiais) cita para Roma e para a Anglo-Americana
+    ["Roma, com o general Pompeu, começa a dominar Israel", "Daniel 2:33, 40; 7:7"],
+    ["Grã-Bretanha e Estados Unidos: Durante a Primeira Guerra Mundial, passa a existir a Potência Mundial Anglo-Americana", "Daniel 2:33, 41-43"],
   ].map(([k, v]) => [normalizarTexto(k), v])
 );
 export const referenciaDoApendiceB = (evento) => REFERENCIAS_DO_APENDICE_B.get(normalizarTexto(evento)) || "";
@@ -528,7 +531,8 @@ export function acontecimentosDoJogo(doApendice, semente = 1, extras = ACONTECIM
     const k = normalizarTexto(e.evento);
     if (!e.data || !k || nomes.has(k) || Number.isNaN(valorDaData(e.data))) continue;
     nomes.add(k);
-    todos.push({ data: e.data, evento: e.evento, ...(e.referencia ? { referencia: e.referencia } : {}) }); // 6.16.49: com a referência (📖 Ler)
+    // 6.16.49: com a referência (📖 Ler); 6.16.50: sem referência, com o trecho da publicação de onde saiu
+    todos.push({ data: e.data, evento: e.evento, ...(e.referencia ? { referencia: e.referencia } : e.trecho ? { fonte: e.fonte, trecho: e.trecho } : {}) });
   }
   return embaralhar(todos, semente + 3)
     .slice(0, ACONTECIMENTOS_POR_JOGO)

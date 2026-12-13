@@ -2390,7 +2390,7 @@ teste("6.16.42: o texto bíblico de cada rodada vai junto do jogo (📖 Ler sem 
   }
   // o servidor junta os textos ao quadro do jogo; o app procura o texto guardado antes de pedir à internet
   assert.match(servidorJs, /if \(id === "jogo" && r\.parte\.jogo\) await juntarTextosBiblicosAoJogo\(r\.parte\.jogo\);/);
-  assert.match(appJs, /if \(a\.aberto && !a\.texto\) a\.texto = familiaTextoBiblicoGuardado\(ref\);/);
+  assert.match(appJs, /if \(a\.aberto && !a\.texto\) a\.texto = textoPronto \|\| familiaTextoBiblicoGuardado\(ref\);/);
   // a sessão (servidor e partida no aparelho) não mostra o texto antes da revelação: só pergunta (e resposta/referência no segredo)
   const sessaoJs = await readFile(new URL("../api/familia-sessao.mjs", import.meta.url), "utf8");
   assert.match(sessaoJs, /\? \{ pergunta: texto\(r\.pergunta, 1800\), resposta: texto\(r\.resposta, 600\), referencia: texto\(r\.referencia, 2500\) \} : null/);
@@ -2555,7 +2555,7 @@ teste("6.16.49: referência bíblica (📖 Ler) em cada acontecimento do Ordem e
   assert.deepEqual(juntos, [{ data: "4026 a.C.", evento: "Criação de Adão", referencia: "Gênesis 2:7" }, { data: "33 d.C.", evento: "Morte de Jesus" }]);
   assert.ok(Array.isArray(doApendice));
   // o servidor: a referência vai para cada acontecimento das tabelas; o texto bíblico é guardado com o jogo (até 900 caracteres)
-  assert.match(servidorJs, /ordem: certa\.map\(\(e\) => \(\{ data: e\.data, evento: e\.evento, \.\.\.\(e\.referencia \? \{ referencia: e\.referencia \} : \{\}\) \}\)\)/);
+  assert.match(servidorJs, /ordem: certa\.map\(\(e\) => \(\{ data: e\.data, evento: e\.evento, \.\.\.\(e\.referencia \? \{ referencia: e\.referencia \} : e\.trecho \? \{ fonte: e\.fonte, trecho: e\.trecho \} : \{\}\) \}\)\)/);
   assert.match(servidorJs, /textoBiblicoNumerado\(ref, \{ maxVersiculos: 8, maxChars: 900 \}\)[\s\S]{0,80}e\.textoBiblico = achado\.texto/);
   const { juntarTextosBiblicosAoJogo } = await import("../api/sugerir-formatacao.mjs");
   const jogo = { rodadas: [], tabelas: [{ itens: [], ordem: [{ data: "4026 a.C.", evento: "Criação de Adão", referencia: "Gênesis 2:7" }, { data: "x", evento: "y" }] }] };
@@ -2569,9 +2569,34 @@ teste("6.16.49: referência bíblica (📖 Ler) em cada acontecimento do Ordem e
     assert.equal(`Ponham em ordem. Ordem certa (datas ${fonte}): Rodada 1: 1. 1931 — Nome.`.replace(sufixo, ""), "Ponham em ordem.");
   assert.match(appJs, /const FAMILIA_SUFIXO_ORDEM = \/\\s\*Ordem certa \\\(datas \[\^\)\]\*\\\)\\s\*:\[\\s\\S\]\*\$\/;/);
   // o app: a referência e o 📖 Ler em cada acontecimento da ordem revelada, pedindo o texto com "item"
-  assert.match(appJs, /participarVersiculoNos\(\{ parte: i, rodada: k, item: n \}, ref\)/);
   assert.match(appJs, /comItem \? \{ item: onde\.item \} : \{\}/);
   assert.match(appJs, /familiaChaveTexto\(e\.referencia\) === alvo\) return String\(e\.textoBiblico\)/);
+});
+
+teste("6.16.50: os acontecimentos de história fora da Bíblia com o trecho da publicação de onde saíram (📖 Ler)", async () => {
+  const { ACONTECIMENTOS_DATADOS, TRECHOS_DOS_ACONTECIMENTOS } = await import("../api/_acontecimentosDatados.mjs");
+  // todo acontecimento sem referência bíblica tem o trecho; o trecho traz o ano do acontecimento (copiado da publicação)
+  const semRef = ACONTECIMENTOS_DATADOS.filter((e) => !e.referencia);
+  assert.equal(semRef.length, 21);
+  for (const e of semRef) {
+    assert.ok(e.trecho && e.fonte, "sem trecho: " + e.evento);
+    assert.match(e.fonte, /^(Estudo Perspicaz das Escrituras, verbete “.+”|Livro “Toda a Escritura”, Estudo 3.*)$/);
+    const ano = e.data.match(/\d{1,4}/)[0];
+    assert.ok(e.trecho.includes(ano + " "), e.evento + " — o trecho não tem o ano " + ano);
+  }
+  assert.ok(ACONTECIMENTOS_DATADOS.every((e) => Object.isFrozen(e)));
+  assert.ok([...TRECHOS_DOS_ACONTECIMENTOS.keys()].every((k) => ACONTECIMENTOS_DATADOS.some((e) => e.evento === k)));
+  // o Apêndice B: Roma e a Anglo-Americana com os textos de Daniel que o próprio Apêndice cita
+  assert.equal(ger.referenciaDoApendiceB("Roma, com o general Pompeu, começa a dominar Israel"), "Daniel 2:33, 40; 7:7");
+  // o trecho passa para o jogo (só quando não há referência)
+  const j = ger.acontecimentosDoJogo([], 1, [semRef[0], { data: "33 d.C.", evento: "Morte de Jesus", referencia: "Lucas 23:46", trecho: "x", fonte: "y" }]);
+  assert.deepEqual(Object.keys(j.find((e) => e.evento === semRef[0].evento)).sort(), ["data", "evento", "fonte", "trecho"]);
+  assert.deepEqual(Object.keys(j.find((e) => e.evento === "Morte de Jesus")).sort(), ["data", "evento", "referencia"]);
+  assert.match(servidorJs, /e\.referencia \? \{ referencia: e\.referencia \} : e\.trecho \? \{ fonte: e\.fonte, trecho: e\.trecho \} : \{\}/);
+  assert.match(sessaoJs, /texto\(o\.trecho, 1200\) \? \{ fonte: texto\(o\.fonte, 200\), trecho: texto\(o\.trecho, 1200\) \}/);
+  // o app: o nome da publicação no lugar da referência e o trecho no 📖 Ler, sem pedir ao servidor
+  assert.match(appJs, /participarVersiculoNos\(\{ parte: i, rodada: k, item: n \}, ref, trecho\)/);
+  assert.match(appJs, /a\.texto = textoPronto \|\| familiaTextoBiblicoGuardado\(ref\)/);
 });
 
 for (const [nome, fn] of testes) {

@@ -293,7 +293,7 @@ try {
         jogo: {
           tipo: "Ordem e data", nome: "Ordem e data", comoJogar: "Coloquem os cartões em ordem. Ordem certa (datas da Bíblia de Estudo e do livro “Toda a Escritura”): 1. " + DATA_SECRETA + " — Criação de Adão; 2. 2370 a.C. — Dilúvio.",
           itens: ["Criação de Adão", "Dilúvio"],
-          ordem: [{ data: DATA_SECRETA, evento: "Criação de Adão", referencia: "Gênesis 2:7" }, { data: "2370 a.C.", evento: "Dilúvio" }],
+          ordem: [{ data: DATA_SECRETA, evento: "Criação de Adão", referencia: "Gênesis 2:7" }, { data: "2370 a.C.", evento: "Dilúvio", fonte: "Estudo Perspicaz", trecho: "Trecho do dilúvio." }],
         },
       },
     ],
@@ -307,7 +307,7 @@ try {
   assert.equal(prog2.partes[2].jogo.comoJogar, "Coloquem os cartões em ordem."); passo("a ordem certa sai do programa.json e do fim de \"comoJogar\" (público)");
   const part2 = await chamar({ acao: "entrar", sessao: cv2.sessao, nome: "Ana" });
   assert.ok(!JSON.stringify(part2.dados).includes(DATA_SECRETA) && !("extras" in part2.dados)); passo("participante não recebe a ordem nem as datas");
-  assert.ok(!JSON.stringify(prog2).includes("Gênesis 2:7")); passo("6.16.49: a referência do acontecimento também fica escondida até revelar");
+  assert.ok(!JSON.stringify(prog2).includes("Gênesis 2:7") && !JSON.stringify(part2.dados).includes("Trecho do dilúvio")); passo("6.16.49/6.16.50: a referência e o trecho do acontecimento também ficam escondidos até revelar");
   const dir2 = await chamar({ acao: "entrar", sessao: cv2.sessao, chave: cv2.chave });
   assert.deepEqual(dir2.dados.extras.ordens["2"], [v2.partes[2].jogo.ordem]); passo("quem dirige recebe a ordem certa de cada rodada em extras.ordens[índice da parte]");
   // 6.13.36: jogo avulso (tela Jogos bíblicos): programa.modo = "jogos" e o jogo já começa liberado e aberto

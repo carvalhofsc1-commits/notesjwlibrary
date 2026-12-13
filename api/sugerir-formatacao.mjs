@@ -3914,7 +3914,8 @@ const PREPARAR_QUADRO_FAMILIA = {
             let itens = embaralhar(certa, ctx.semente + t).map((e) => e.evento);
             if (itens.every((x, i) => x === certa[i].evento)) itens = itens.reverse();
             // 6.16.49: com a referência bíblica do acontecimento (quando há), para o 📖 Ler na ordem revelada
-            return { itens, ordem: certa.map((e) => ({ data: e.data, evento: e.evento, ...(e.referencia ? { referencia: e.referencia } : {}) })) };
+            // 6.16.50: sem referência, o trecho da publicação (fonte e texto)
+            return { itens, ordem: certa.map((e) => ({ data: e.data, evento: e.evento, ...(e.referencia ? { referencia: e.referencia } : e.trecho ? { fonte: e.fonte, trecho: e.trecho } : {}) })) };
           });
           const regras = limparTextoGerado(o.comoJogar, 600) || "Em cada rodada, ponham os acontecimentos na ordem em que aconteceram.";
           const respostasDasTabelas = tabelas.map((t, k) => `Rodada ${k + 1}: ${t.ordem.map((e, i) => `${i + 1}. ${e.data} — ${e.evento}`).join("; ")}`).join(" | ");

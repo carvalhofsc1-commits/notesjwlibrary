@@ -228,7 +228,35 @@ export const ACONTECIMENTOS_DATADOS = Object.freeze(
     ["79 d.C.", "Tito, o general que destruiu Jerusalém, se torna imperador de Roma", ""],
     ["81 d.C.", "Domiciano, o imperador do tempo do exílio de João em Patmos, começa a reinar", "Apocalipse 1:9"],
     ["98 d.C.", "Trajano se torna imperador de Roma", ""],
-  ].map(([data, evento, referencia]) => Object.freeze({ data, evento, referencia }))
+  ].map(([data, evento, referencia]) => ({ data, evento, referencia }))
+);
+
+// 6.16.50: os acontecimentos de história fora da Bíblia (sem referência bíblica) com o trecho da publicação de onde saíram, copiado
+// palavra por palavra (o 📖 Ler da ordem revelada mostra o trecho e o nome da publicação, como o texto bíblico nos outros).
+export const TRECHOS_DOS_ACONTECIMENTOS = new Map(
+  [
+    ["Começa a tradução das Escrituras Hebraicas para o grego (Septuaginta)", "Estudo Perspicaz das Escrituras, verbete “Escrituras Hebraicas”", "A primeira tradução propriamente dita foi a Septuaginta grega, começada por volta de 280 AEC."],
+    ["Herodes, o Grande, nomeado rei por Roma, conquista Jerusalém", "Livro “Toda a Escritura”, Estudo 3 (Calendário de eventos)", "c. 37 AEC — Herodes (designado rei por Roma) toma Jerusalém de assalto."],
+    ["Morte do apóstolo João, o último dos apóstolos", "Livro “Toda a Escritura”, Estudo 3", "Foi no exílio na ilha de Patmos que João escreveu Revelação (Apocalipse), por volta de 96 EC. Seguiram-se seu Evangelho e três cartas escritas de Éfeso, ou de suas cercanias, depois de seu livramento, e este último dos apóstolos morreu por volta de 100 EC."],
+    ["O caldeu Nabopolassar, pai de Nabucodonosor, começa nova dinastia de reis em Babilônia", "Estudo Perspicaz das Escrituras, verbete “Babilônia”", "Daí, com o declínio do segundo império mundial, o caldeu Nabopolassar fundou uma nova dinastia em Babilônia, por volta de 645 AEC."],
+    ["Morte de Ciro, o persa, durante uma campanha militar", "Estudo Perspicaz das Escrituras, verbete “Pérsia, Persas”", "O reinado de Ciro, o Grande, terminou em 530 AEC, quando este faleceu durante uma campanha militar."],
+    ["Os persas de Dario I são derrotados pelos gregos em Maratona", "Estudo Perspicaz das Escrituras, verbete “Pérsia, Persas”", "No entanto, numa campanha contra a Grécia, as forças de Dario sofreram uma derrota em Maratona, em 490 AEC."],
+    ["Morte de Xerxes I; Artaxerxes Longímano sobe ao trono da Pérsia", "Estudo Perspicaz das Escrituras, verbete “Setenta semanas”", "Para determinar a época do 20.º ano de Artaxerxes, remontamos ao fim do reinado do seu pai e predecessor, Xerxes, que morreu na última parte de 475 AEC. O ano de acessão de Artaxerxes começou assim em 475 AEC, e seu primeiro ano de reinado seria contado a partir de 474 AEC, conforme indicam outras evidências históricas."],
+    ["Alexandre, o Grande, se torna rei da Macedônia, depois do assassinato do pai, Filipe", "Estudo Perspicaz das Escrituras, verbete “Pérsia, Persas”", "A história secular atribui então um governo de dois anos a Arses e um governo de cinco anos a Dario III (Codomano), em cujo reinado Filipe da Macedônia foi assassinado (336 AEC) e foi sucedido pelo seu filho Alexandre."],
+    ["Alexandre, o Grande, vence os persas na batalha de Isso", "Estudo Perspicaz das Escrituras, verbete “Pérsia, Persas”", "Em 334 AEC, Alexandre começou seu ataque contra o Império Persa, derrotando as forças persas primeiro em Granico, no canto NO da Ásia Menor, e novamente em Isso, no canto oposto da Ásia Menor (333 AEC)."],
+    ["Os reis selêucidas, da Síria, tiram do Egito o domínio sobre Judá", "Estudo Perspicaz das Escrituras, verbete “Jerusalém”", "Em 198 AEC, Antíoco, o Grande, governando na Síria, depois de tomar a cidade fortificada de Sídon, capturou Jerusalém, e a Judeia tornou-se um domínio do Império Selêucida."],
+    ["Antíoco Epifânio profana o templo de Jerusalém com a adoração de Zeus", "Estudo Perspicaz das Escrituras, verbete “Grécia, Gregos”", "A dessacração do templo em Jerusalém por Antíoco Epifânio (168 AEC) pela introdução da adoração de Zeus ali, marcou o ponto extremo da helenização dos judeus e provocou a Guerra dos Macabeus."],
+    ["Os romanos destroem Corinto e passam a dominar toda a Grécia", "Estudo Perspicaz das Escrituras, verbete “Grécia, Gregos”", "A Liga Acaica, chefiada por Corinto, rebelou-se em 146 AEC, e os exércitos de Roma invadiram a Grécia meridional e destruíram Corinto."],
+    ["Júlio César é nomeado ditador de Roma", "Estudo Perspicaz das Escrituras, verbete “César”", "Em 46 AEC, Caio Júlio César foi nomeado ditador de Roma por dez anos, mas foi assassinado em 44 AEC."],
+    ["Júlio César é assassinado", "Estudo Perspicaz das Escrituras, verbete “César”", "Em 46 AEC, Caio Júlio César foi nomeado ditador de Roma por dez anos, mas foi assassinado em 44 AEC."],
+    ["Caio (Calígula) se torna imperador de Roma", "Estudo Perspicaz das Escrituras, verbete “Aretas”", "Vitélio, que não era amigo de Ântipas, mobilizou suas forças, mas, em 37 EC, Tibério morreu e a campanha contra Aretas foi cancelada. O sucessor de Tibério, Calígula, inverteu esta política externa, empossou Herodes Agripa I no lugar de Ântipas, e permitiu que Aretas governasse Damasco."],
+    ["Nero se torna imperador de Roma", "Estudo Perspicaz das Escrituras, verbete “Cláudio”", "Sua quarta esposa supostamente o envenenou com cogumelos, em 54 EC, no 14.º ano do seu reinado. Nero assumiu então o poder."],
+    ["Grande incêndio de Roma; Nero persegue os cristãos", "Estudo Perspicaz das Escrituras, verbete “Cronologia”", "O grande incêndio que assolou Roma ocorreu em julho de 64 EC e foi seguido por feroz perseguição movida aos cristãos, às instâncias de Nero."],
+    ["Morte do imperador Nero", "Estudo Perspicaz das Escrituras, verbete “César”", "As demais referências bíblicas a César aplicam-se a Nero, que governou de 54 a 68 EC, quando cometeu suicídio à idade de cerca de 31 anos."],
+    ["Vespasiano se torna imperador de Roma", "Estudo Perspicaz das Escrituras, verbete “Roma”", "Os imperadores romanos na ordem de sucessão depois de Nero (no decorrer do primeiro século) foram Galba (68-69 EC); Otão e Vitélio (69 EC); Vespasiano (69-79 EC), em cujo reinado Jerusalém foi destruída; Tito (79-81 EC), que dirigira anteriormente o ataque bem-sucedido contra Jerusalém; Domiciano (81-96 EC), em cujo governo, segundo a tradição, João foi exilado para a ilha penal de Patmos; Nerva (96-98 EC); e Trajano (98-117 EC)."],
+    ["Tito, o general que destruiu Jerusalém, se torna imperador de Roma", "Estudo Perspicaz das Escrituras, verbete “Roma”", "Os imperadores romanos na ordem de sucessão depois de Nero (no decorrer do primeiro século) foram Galba (68-69 EC); Otão e Vitélio (69 EC); Vespasiano (69-79 EC), em cujo reinado Jerusalém foi destruída; Tito (79-81 EC), que dirigira anteriormente o ataque bem-sucedido contra Jerusalém; Domiciano (81-96 EC), em cujo governo, segundo a tradição, João foi exilado para a ilha penal de Patmos; Nerva (96-98 EC); e Trajano (98-117 EC)."],
+    ["Trajano se torna imperador de Roma", "Estudo Perspicaz das Escrituras, verbete “Roma”", "Os imperadores romanos na ordem de sucessão depois de Nero (no decorrer do primeiro século) foram Galba (68-69 EC); Otão e Vitélio (69 EC); Vespasiano (69-79 EC), em cujo reinado Jerusalém foi destruída; Tito (79-81 EC), que dirigira anteriormente o ataque bem-sucedido contra Jerusalém; Domiciano (81-96 EC), em cujo governo, segundo a tradição, João foi exilado para a ilha penal de Patmos; Nerva (96-98 EC); e Trajano (98-117 EC)."],
+  ].map(([evento, fonte, texto]) => [evento, Object.freeze({ fonte, texto })])
 );
 
 // 6.16.48: acontecimentos dos TEMPOS MODERNOS (história das Testemunhas de Jeová), só para o jogo "Ordem e data" marcado como "Tempos
@@ -296,3 +324,10 @@ export const ACONTECIMENTOS_MODERNOS = Object.freeze(
     ["1992", "4.472.787 publicadores pregam em 229 terras, o maior testemunho até então"],
   ].map(([data, evento]) => Object.freeze({ data, evento, referencia: "" }))
 );
+
+// 6.16.50: o trecho da publicação nos acontecimentos sem referência bíblica (TRECHOS_DOS_ACONTECIMENTOS fica acima: o Map é criado antes).
+for (const e of ACONTECIMENTOS_DATADOS) {
+  const t = TRECHOS_DOS_ACONTECIMENTOS.get(e.evento);
+  if (t && !e.referencia) Object.assign(e, { fonte: t.fonte, trecho: t.texto });
+  Object.freeze(e);
+}

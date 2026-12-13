@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.49'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.50'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -32894,7 +32894,8 @@ function saveTemplatesToStorage() {
       }
       return '';
     }
-    function participarVersiculoNos(onde, ref) {
+    // 6.16.50: textoPronto = o trecho de uma publicação (acontecimento de história fora da Bíblia no "Ordem e data"): abre na hora, sem pedir ao servidor.
+    function participarVersiculoNos(onde, ref, textoPronto) {
       if (!onde || !participar.cod || !ref || /fato conhecido/i.test(ref)) return null;
       const comItem = Number.isInteger(onde.item); // 6.16.49: um acontecimento da ordem revelada do "Ordem e data"
       const k = participar.cod + '|' + onde.parte + '|' + onde.rodada + (comItem ? '|' + onde.item : '');
@@ -32902,7 +32903,7 @@ function saveTemplatesToStorage() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'fam-ref-ler';
-      btn.title = 'Ver o texto bíblico na íntegra';
+      btn.title = textoPronto ? 'Ver o trecho da publicação' : 'Ver o texto bíblico na íntegra';
       const caixa = document.createElement('span');
       caixa.className = 'fam-ref-texto';
       caixa.dataset.k = k;
@@ -32926,7 +32927,7 @@ function saveTemplatesToStorage() {
         const a = participarVersiculos.get(k) || {};
         a.aberto = !a.aberto;
         participarVersiculos.set(k, a);
-        if (a.aberto && !a.texto) a.texto = familiaTextoBiblicoGuardado(ref); // guardado com o jogo: sem pedir à internet
+        if (a.aberto && !a.texto) a.texto = textoPronto || familiaTextoBiblicoGuardado(ref); // guardado com o jogo: sem pedir à internet
         if (!a.aberto || a.texto || a.carregando) { pintar(); return; }
         a.carregando = true;
         a.erro = '';
@@ -33747,12 +33748,14 @@ function saveTemplatesToStorage() {
       o.certa.replaceChildren(...(fim ? revelada : []).map((x, n) => {
         const li = document.createElement('li');
         li.textContent = [x && x.data, x && x.evento].filter(Boolean).join(' — ');
-        const ref = String((x && x.referencia) || '').trim();
+        // 6.16.50: sem referência bíblica, o nome da publicação de onde saiu o acontecimento, e o 📖 Ler mostra o trecho
+        const trecho = String((x && !x.referencia && x.trecho) || '').trim();
+        const ref = String((x && x.referencia) || (trecho && x.fonte) || '').trim();
         if (ref) {
           const linhaRef = document.createElement('span');
           linhaRef.className = 'fam-ordem-ref';
           linhaRef.textContent = '(' + ref + ')';
-          const ler = participarVersiculoNos({ parte: i, rodada: k, item: n }, ref);
+          const ler = participarVersiculoNos({ parte: i, rodada: k, item: n }, ref, trecho);
           if (ler) linhaRef.append(' ', ler.btn);
           li.append(' ', linhaRef);
           if (ler) li.append(ler.caixa);
