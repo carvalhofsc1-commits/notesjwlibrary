@@ -227,6 +227,8 @@ function estadoPublico(e) {
     foco: e.foco && typeof e.foco === "object" ? e.foco : {},
     // 6.14.15: quantas vezes o jogo desta sessão foi trocado por um novo (o aparelho recarrega as perguntas quando muda)
     programaN: Number(e.programaN) || 0,
+    // 6.16.56: com código, os nomes de quem jogou num código anterior da mesma programação (entram no placar, mesmo com 0 ponto)
+    nomesDoPlacar: Array.isArray(e.nomesDoPlacar) ? e.nomesDoPlacar : [],
   };
 }
 // O dirigente recebe também a lista de quem entrou; a versão dele inclui a quantidade de participantes (muda quando alguém entra).
@@ -926,7 +928,9 @@ async function atender(req, res) {
       if (!programa) return erro(res, 404, "Sessão não encontrada.");
       const pedidas = corpo.rodadas && typeof corpo.rodadas === "object" ? corpo.rodadas : {};
       const nomePadrao = nomeLimpo(corpo.nome) || "Jogador";
+      const jogadores = programa.solo || !Array.isArray(corpo.jogadores) ? [] : [...new Set(corpo.jogadores.slice(0, 80).map(nomeLimpo).filter(Boolean))].slice(0, 40);
       return gravarEstado((e) => {
+        if (jogadores.length) e.nomesDoPlacar = [...new Set([...(Array.isArray(e.nomesDoPlacar) ? e.nomesDoPlacar : []), ...jogadores])].slice(0, 40);
         for (const [p, rodadasDaParte] of Object.entries(pedidas).slice(0, 30)) {
           const parte = Number(p);
           if (!parteValida(parte) || !rodadasDaParte || typeof rodadasDaParte !== "object") continue;

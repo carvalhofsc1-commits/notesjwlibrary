@@ -2641,7 +2641,7 @@ teste("6.16.54: Adoração: o jogo na programação e a sessão com código guar
   assert.match(appJs, /andamento\.q\[qual\] = s\.dadas;\n\s+guardarAndamento\(\);/);
   assert.match(appJs, /'🔄 Reiniciar questão' : ICONE_OLHO \+ ' Mostrar resposta'/);
   assert.match(appJs, /else if \(!det\.open && t in andamento\.o\) det\.open = true; \/\/ respondida: fica aberta/);
-  assert.match(appJs, /if \(chaveAnd\) jogosAndamentoGravar\(chaveAnd, d\.estado, '', \{ comNome: true, cod: participar\.cod \}\);/);
+  assert.match(appJs, /jogosAndamentoGravar\(chaveAnd, d\.estado, '', \{ comNome: true, cod: participar\.cod, jogadores \}\);/);
   assert.equal((appJs.match(/await jogosAndamentoDevolver\(/g) || []).length, 2, "Adoração e jogo em grupo devolvem as rodadas ao criar o código");
   // a chave do jogo local é a mesma para o mesmo jogo e muda quando as perguntas mudam
   const corpo = appJs.slice(appJs.indexOf("function familiaJogoLocalChave"), appJs.indexOf("function familiaJogoLocalLer"));
@@ -2667,6 +2667,19 @@ teste("6.16.55: o placar do jogo sem código fica guardado no aparelho e volta a
   assert.ok(!("1" in ler("local:x").p.porQuestao), "ponto de quem não está no placar é ignorado");
   gravar("local:x", { q: {}, o: {}, p: { jogadores: [], porQuestao: {} } });
   assert.ok(!("local:x" in guardado.k), "sem nada jogado e sem placar, o registro sai");
+});
+
+teste("6.16.56: o placar dos jogos com código guarda também quem jogou com 0 ponto e volta no código novo", () => {
+  assert.match(appJs, /rodadas: andamento\.rodadas, jogadores: andamento\.jogadores \|\| \[\] \}\);/);
+  assert.match(appJs, /\.\.\.\(\(participar\.estado && participar\.estado\.nomesDoPlacar\) \|\| \[\]\)\]\.filter\(Boolean\)\)\];/);
+  assert.match(sessaoJs, /nomesDoPlacar: Array\.isArray\(e\.nomesDoPlacar\) \? e\.nomesDoPlacar : \[\],/);
+  const corpo = appJs.slice(appJs.indexOf("function jogosAndamentoLer"), appJs.indexOf("function jogosAndamentoDaSessao"));
+  const guardado = {};
+  const [ler, gravar] = new Function("localStorage", "JOGOS_ANDAMENTO_CHAVE", "JOGOS_ANDAMENTO_MAX", "jogosAndamentoTodos", corpo + "; return [jogosAndamentoLer, jogosAndamentoGravar];")(
+    { setItem: (k, v) => { guardado[k] = JSON.parse(v); } }, "k", 80, () => JSON.parse(JSON.stringify(guardado.k || {})));
+  gravar("prog:p1", { reveladas: {} }, "", { comNome: true, cod: "ABC", jogadores: ["Ana", "Ana", " Beto ", null] });
+  assert.deepEqual(guardado.k["prog:p1"].jogadores, ["Ana", "Beto"]);
+  assert.deepEqual(ler("prog:p1").rodadas, {}, "só com os nomes, o registro vale (sem rodadas)");
 });
 
 for (const [nome, fn] of testes) {

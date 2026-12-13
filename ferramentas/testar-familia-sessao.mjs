@@ -333,7 +333,8 @@ try {
   assert.ok(entSolo.dados.participanteId); passo("partida sozinho: solo guardado e o administrador entra jogando como Jogador");
   { // 6.16.54: a sessão com código (jogo em grupo / Adoração) também recebe as rodadas jogadas, com o nome de quem pontuou em cada uma
     const grupo = (await chamar({ acao: "criar", programa: { modo: "jogos", titulo: "Quem sou eu?", emoji: "🕵️", partes: [v2.partes[2]] }, codigo: "codigo-de-teste" })).dados;
-    const rg = await chamar({ acao: "restaurar", sessao: grupo.sessao, chave: grupo.chave, rodadas: { 0: { 0: { pts: 1, nome: "Beto" }, 1: { ninguem: true } } } });
+    const rg = await chamar({ acao: "restaurar", sessao: grupo.sessao, chave: grupo.chave, rodadas: { 0: { 0: { pts: 1, nome: "Beto" }, 1: { ninguem: true } } }, jogadores: ["Beto", "Caio", " Caio ", ""] });
+    assert.deepEqual(rg.dados.estado.nomesDoPlacar, ["Beto", "Caio"]); passo("6.16.56: os nomes do placar (mesmo com 0 ponto) voltam no código novo");
     assert.equal(rg.status, 200, JSON.stringify(rg.dados));
     assert.equal(rg.dados.estado.acertos["0"]["0"].nome, "Beto");
     assert.equal(rg.dados.estado.reveladas["0"]["0"], "ordem");

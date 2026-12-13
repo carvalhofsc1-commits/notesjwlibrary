@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.56
+
+Jogos com código (Adoração e jogo em grupo): o aparelho de quem preside guarda também os nomes do 🏆 Placar de cada programação (quem entrou, quem estava presente e quem pontuou, mesmo com 0 ponto), junto com as rodadas jogadas. Ao criar um código novo para a mesma programação, o placar volta com esses nomes e os pontos de cada um (ação "restaurar" recebe "jogadores"; o estado ganhou "nomesDoPlacar", que entra na lista do placar).
+
 ## 6.16.55
 
 Adoração em Família, jogo sem código: o 🏆 Placar também fica guardado neste aparelho, junto com o andamento do jogo (jogadores, quem pontuou em cada questão ou rodada e os pontos). Ao abrir o jogo de novo, o placar volta aberto e com os totais; o 🔄 Reiniciar da questão ou da rodada tira os pontos dela. O título virou "🏆 Placar (opcional)" e a nota diz que os nomes e os pontos ficam só neste aparelho.

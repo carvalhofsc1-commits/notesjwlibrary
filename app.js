@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.55'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.56'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -31159,7 +31159,7 @@ function saveTemplatesToStorage() {
     }
     function jogosAndamentoLer(itemId) {
       const a = itemId ? jogosAndamentoTodos()[itemId] : null;
-      return a && a.rodadas && Object.keys(a.rodadas).length ? a : null;
+      return a && ((a.rodadas && Object.keys(a.rodadas).length) || (Array.isArray(a.jogadores) && a.jogadores.length)) ? Object.assign({ rodadas: {} }, a) : null;
     }
     // 6.16.54: também as sessões com código (Adoração e jogos em grupo), pela programação ("prog:" + id): cada rodada guarda o nome de quem
     // pontuou, e o registro lembra de qual sessão veio (cod), para uma sessão nova só gravar depois de devolver as rodadas de antes.
@@ -31182,7 +31182,11 @@ function saveTemplatesToStorage() {
         });
       });
       const todos = jogosAndamentoTodos();
-      if (Object.keys(rodadas).length) todos[itemId] = Object.assign({ rodadas, nome: nome || '', em: Date.now() }, extra && extra.cod ? { cod: extra.cod } : {});
+      // 6.16.56: com código, também os nomes do placar (quem jogou, mesmo com 0 ponto)
+      const jogadores = extra && Array.isArray(extra.jogadores) ? [...new Set(extra.jogadores.map(n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40)).filter(Boolean))].slice(0, 40) : [];
+      if (Object.keys(rodadas).length || jogadores.length) {
+        todos[itemId] = Object.assign({ rodadas, nome: nome || '', em: Date.now() }, extra && extra.cod ? { cod: extra.cod } : {}, jogadores.length ? { jogadores } : {});
+      }
       else delete todos[itemId];
       const ids = Object.keys(todos).sort((a, b) => (todos[b].em || 0) - (todos[a].em || 0));
       ids.slice(JOGOS_ANDAMENTO_MAX).forEach(id => delete todos[id]);
@@ -31199,7 +31203,7 @@ function saveTemplatesToStorage() {
     async function jogosAndamentoDevolver(progId, cod, chave) {
       const andamento = progId ? jogosAndamentoLer('prog:' + progId) : null;
       if (!andamento) return;
-      const rr = await familiaSessaoPedir({ acao: 'restaurar', sessao: cod, chave, rodadas: andamento.rodadas });
+      const rr = await familiaSessaoPedir({ acao: 'restaurar', sessao: cod, chave, rodadas: andamento.rodadas, jogadores: andamento.jogadores || [] });
       if (!rr || !rr.ok) return; // não deu: a sessão nova não grava (as rodadas de antes ficam guardadas)
       const todos = jogosAndamentoTodos();
       if (todos['prog:' + progId]) todos['prog:' + progId].cod = cod;
@@ -32665,7 +32669,12 @@ function saveTemplatesToStorage() {
         } else if (participar.programa && !participar.programa.solo && participar.dirigente) {
           // 6.16.54: a sessão com código (Adoração ou jogo em grupo) que este aparelho administra guarda as rodadas da programação
           const chaveAnd = jogosAndamentoDaSessao(participar.cod);
-          if (chaveAnd) jogosAndamentoGravar(chaveAnd, d.estado, '', { comNome: true, cod: participar.cod });
+          if (chaveAnd) {
+            // 6.16.56: os nomes do placar (quem entrou, quem está presente, quem pontuou e os que voltaram de antes)
+            const jogadores = [...(participar.participantes || []).map(p => p && p.nome), ...(participar.presentes || []).map(p => p && p.nome),
+              ...Object.values(d.estado.acertos || {}).flatMap(x => Object.values(x || {})).map(a => a && a.nome), ...(d.estado.nomesDoPlacar || [])];
+            jogosAndamentoGravar(chaveAnd, d.estado, '', { comNome: true, cod: participar.cod, jogadores });
+          }
         }
         participarEstadoPintar(antes);
       } else if (Array.isArray(d.participantes)) participarDirigentePintar();
@@ -34223,7 +34232,8 @@ function saveTemplatesToStorage() {
       }
       // Os nomes do jogo: os cadastrados ao compartilhar, quem entrou (visto pelo dirigente) e quem já pontuou.
       // 6.13.31: com quem está presente (todos recebem essa lista)
-      const nomes = [...new Set([...(participar.programa.nomes || []), ...(participar.participantes || []).map(p => p.nome), ...(participar.presentes || []).map(p => p.nome), ...Object.values(acertos).map(a => a.nome)].filter(Boolean))];
+      // 6.16.56: e quem jogou antes, num código anterior da mesma programação (nomesDoPlacar, devolvido pelo "restaurar")
+      const nomes = [...new Set([...(participar.programa.nomes || []), ...(participar.participantes || []).map(p => p.nome), ...(participar.presentes || []).map(p => p.nome), ...Object.values(acertos).map(a => a.nome), ...((participar.estado && participar.estado.nomesDoPlacar) || [])].filter(Boolean))];
       const total = {};
       nomes.forEach(n => { total[n] = 0; });
       Object.values(acertos).forEach(a => { if (a.nome) total[a.nome] = (total[a.nome] || 0) + (Number(a.pts) || 0); });
