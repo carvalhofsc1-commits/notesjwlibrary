@@ -326,7 +326,7 @@
             const total = Math.max(1, (String(r.pergunta || '').match(/Dica\s*\d+\s*:/gi) || []).length);
             const dicas = Math.max(0, Math.min(total, Math.round(Number(info.dicas) || 0)));
             if (dicas) ed.dicas = Object.assign({}, ed.dicas, { [pi]: Object.assign({}, (ed.dicas || {})[pi], { [ri]: dicas }) });
-            ed.acertos[pi] = Object.assign({}, ed.acertos[pi], { [ri]: acerto(total) });
+            ed.acertos[pi] = Object.assign({}, ed.acertos[pi], { [ri]: acerto(total + 1) }); // 6.16.57: sem nenhuma dica dada, a rodada vale total + 1
             ed.reveladas = Object.assign({}, ed.reveladas, { [pi]: Object.assign({}, (ed.reveladas || {})[pi], { [ri]: respostas[ri] }) });
             const ref = String(((s.referencias[pi] || [])[ri]) || '');
             if (ref) ed.referenciasReveladas = Object.assign({}, ed.referenciasReveladas, { [pi]: Object.assign({}, (ed.referenciasReveladas || {})[pi], { [ri]: ref }) });

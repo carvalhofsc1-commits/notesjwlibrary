@@ -953,7 +953,7 @@ async function atender(req, res) {
             const total = Math.max(1, (String(r.pergunta || "").match(/Dica\s*\d+\s*:/gi) || []).length);
             const dicas = Math.max(0, Math.min(total, Math.round(Number(info.dicas) || 0)));
             if (dicas) e.dicas = { ...(e.dicas || {}), [parte]: { ...((e.dicas || {})[parte] || {}), [rodada]: dicas } };
-            e.acertos[parte] = { ...(e.acertos[parte] || {}), [rodada]: ninguem ? { nome: "", pts: 0, ninguem: true } : { nome, pts: ponto(total) } };
+            e.acertos[parte] = { ...(e.acertos[parte] || {}), [rodada]: ninguem ? { nome: "", pts: 0, ninguem: true } : { nome, pts: ponto(total + 1) } }; // 6.16.57: sem nenhuma dica dada, a rodada vale total + 1 (darPontos)
             e.reveladas = e.reveladas || {};
             e.reveladas[parte] = { ...(e.reveladas[parte] || {}), [rodada]: respostas[rodada] };
             revelarReferencia(e, parte, rodada);

@@ -191,7 +191,7 @@ teste("6.16.53: restaurar devolve as rodadas jogadas respondidas (respostas daqu
   assert.equal(pedir({ acao: "restaurar", sessao: p.sessao, rodadas: { 0: { 0: { pts: 1 } } } }).status, 403, "sem a chave");
   const r = pedir({ acao: "restaurar", sessao: p.sessao, chave: p.chave, nome: "Jogador", rodadas: { 0: { 0: { pts: 50, dicas: 2 }, 1: { ninguem: true }, 9: { pts: 1 } } } });
   assert.ok(r.ok);
-  igual(r.data.estado.acertos[0][0], { nome: "Jogador", pts: 3 });
+  igual(r.data.estado.acertos[0][0], { nome: "Jogador", pts: 4 }, "6.16.57: no máximo total de dicas + 1 (acertou sem dica)");
   assert.equal(r.data.estado.reveladas[0][0], "Davi");
   assert.equal(r.data.estado.referenciasReveladas[0][0], "1 Samuel 17:50");
   assert.equal(r.data.estado.dicas[0][0], 2);
@@ -206,6 +206,12 @@ teste("6.16.53: restaurar devolve as rodadas jogadas respondidas (respostas daqu
   assert.equal(ro.data.estado.acertos[0][0].pts, 2);
   assert.equal(pedir({ acao: "enviar-ordem", sessao: c.data.sessao, participanteId: pid, parte: 0, rodada: 0, ordem: ["A", "B"] }).status, 409, "a rodada restaurada não é jogada de novo");
   const rei = pedir({ acao: "reiniciar", sessao: c.data.sessao, chave: c.data.chave, parte: 0, rodada: 0 });
+  // 6.16.57: Verdadeiro ou falso acertado vale 2 pontos e volta com 2 (não com 1)
+  const vf = pedir({ acao: "criar", programa: { titulo: "V", emoji: "🎲", modo: "jogos", solo: true, partes: [{ nome: "J", jogo: { tipo: "Verdadeiro ou falso", idTipo: "verdadeiro_falso", comoJogar: "x", itens: [], rodadas: [{ pergunta: "Noé fez a arca.", resposta: "Verdadeiro." }] } }] } });
+  const pv = pedir({ acao: "entrar", sessao: vf.data.sessao, chave: vf.data.chave }).data.participanteId;
+  const jogado = pedir({ acao: "responder", sessao: vf.data.sessao, participanteId: pv, parte: 0, rodada: 0, texto: "verdadeiro" }).data.estado.acertos[0][0].pts;
+  const vf2 = pedir({ acao: "criar", programa: { titulo: "V", emoji: "🎲", modo: "jogos", solo: true, partes: [{ nome: "J", jogo: { tipo: "Verdadeiro ou falso", idTipo: "verdadeiro_falso", comoJogar: "x", itens: [], rodadas: [{ pergunta: "Noé fez a arca.", resposta: "Verdadeiro." }] } }] } });
+  assert.equal(pedir({ acao: "restaurar", sessao: vf2.data.sessao, chave: vf2.data.chave, rodadas: { 0: { 0: { pts: jogado } } } }).data.estado.acertos[0][0].pts, jogado);
   assert.equal((rei.data.estado.reveladas[0] || {})[0], undefined, "o Reiniciar libera");
 });
 

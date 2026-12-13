@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.57
+
+Jogos bíblicos, partida sozinho: a 🏆 Pontuação volta inteira ao abrir o mesmo jogo de novo. Correção da 6.16.53: ao devolver as rodadas jogadas ("restaurar", no servidor e no modo sem internet), o limite de pontos de cada rodada era o número de dicas, e uma rodada acertada sem dica (por exemplo, Verdadeiro ou falso, que vale 2) voltava com 1 ponto. Agora o limite é o mesmo da conta do jogo: total de dicas + 1. Vale também para os jogos com código da 6.16.54.
+
 ## 6.16.56
 
 Jogos com código (Adoração e jogo em grupo): o aparelho de quem preside guarda também os nomes do 🏆 Placar de cada programação (quem entrou, quem estava presente e quem pontuou, mesmo com 0 ponto), junto com as rodadas jogadas. Ao criar um código novo para a mesma programação, o placar volta com esses nomes e os pontos de cada um (ação "restaurar" recebe "jogadores"; o estado ganhou "nomesDoPlacar", que entra na lista do placar).
