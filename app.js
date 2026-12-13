@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.54'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.55'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -29764,8 +29764,8 @@ function saveTemplatesToStorage() {
       const andamento = familiaJogoLocalLer(chaveAndamento);
       const guardarAndamento = () => familiaJogoLocalGravar(chaveAndamento, andamento);
 
-      // Placar local (só na memória desta tela).
-      const placar = { jogadores: [], porQuestao: {} }; // porQuestao: { k: { jogador, pts } | { ninguem: true } }
+      // Placar local. 6.16.55: guardado neste aparelho junto com o andamento do jogo (volta ao abrir de novo).
+      const placar = andamento.p; // { jogadores, porQuestao: { k: { jogador, pts } | { ninguem: true } } }
       const bicho = nome => PLACAR_ANIMAIS[Math.max(0, placar.jogadores.indexOf(nome)) % PLACAR_ANIMAIS.length];
       const totais = () => {
         const t = {};
@@ -29776,11 +29776,12 @@ function saveTemplatesToStorage() {
       let pintarQuestao = () => {};
       let pintarOrdem = () => {};
       const detPlacar = el('details', 'fam-jogo-local-placar');
-      detPlacar.appendChild(el('summary', '', '🏆 Placar (opcional, não é salvo)'));
-      detPlacar.appendChild(el('p', 'fam-jogo-local-nota', 'Toque em quem vai jogar. Os nomes ficam só nesta tela e somem ao sair.'));
+      detPlacar.appendChild(el('summary', '', '🏆 Placar (opcional)'));
+      detPlacar.appendChild(el('p', 'fam-jogo-local-nota', 'Toque em quem vai jogar. Os nomes e os pontos ficam guardados só neste aparelho, junto com este jogo.'));
       const chips = el('div', 'fam-jogo-local-jogadores');
       const tabela = el('table', 'fam-jogo-local-tabela');
       const pintarPlacar = () => {
+        guardarAndamento(); // 6.16.55: toda mudança do placar passa por aqui
         const t = totais();
         tabela.hidden = !placar.jogadores.length;
         tabela.replaceChildren(...[...placar.jogadores].sort((a, b) => t[b] - t[a] || placar.jogadores.indexOf(a) - placar.jogadores.indexOf(b)).map(n => {
@@ -29814,12 +29815,14 @@ function saveTemplatesToStorage() {
         return b;
       };
       familiaJogadoresDoPerfil().forEach(chip);
+      placar.jogadores.forEach(chip); // 6.16.55: os jogadores guardados que não são do perfil
+      detPlacar.open = placar.jogadores.length > 0;
       const linhaAdd = el('div', 'fam-jogo-local-add');
       const campo = el('input');
       campo.type = 'text';
       campo.maxLength = 40;
       campo.placeholder = 'Outro jogador';
-      campo.setAttribute('aria-label', 'Nome ou apelido de outro jogador (não é salvo)');
+      campo.setAttribute('aria-label', 'Nome ou apelido de outro jogador');
       const adicionar = () => {
         const nome = campo.value.replace(/\s+/g, ' ').trim().slice(0, 40);
         if (!nome) { campo.focus(); return; }
@@ -31212,11 +31215,23 @@ function saveTemplatesToStorage() {
     }
     function familiaJogoLocalLer(chave) {
       const a = jogosAndamentoTodos()[chave];
-      return { q: Object.assign({}, a && a.q), o: Object.assign({}, a && a.o) };
+      // 6.16.55: também o placar (jogadores e quem pontuou em cada questão ou rodada)
+      const pl = a && a.p && typeof a.p === 'object' ? a.p : {};
+      const jogadores = (Array.isArray(pl.jogadores) ? pl.jogadores : []).map(n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40)).filter(Boolean).slice(0, 30);
+      const porQuestao = {};
+      Object.entries(pl.porQuestao && typeof pl.porQuestao === 'object' ? pl.porQuestao : {}).forEach(([k, v]) => {
+        if (v && v.ninguem) porQuestao[k] = { ninguem: true };
+        else if (v && jogadores.includes(v.jogador)) porQuestao[k] = { jogador: v.jogador, pts: Math.max(0, Math.round(Number(v.pts) || 0)) };
+      });
+      return { q: Object.assign({}, a && a.q), o: Object.assign({}, a && a.o), p: { jogadores, porQuestao } };
     }
     function familiaJogoLocalGravar(chave, dados) {
       const todos = jogosAndamentoTodos();
-      if (Object.keys(dados.q).length || Object.keys(dados.o).length) todos[chave] = { q: dados.q, o: dados.o, em: Date.now() };
+      const pl = dados.p || { jogadores: [], porQuestao: {} };
+      const temPlacar = pl.jogadores.length || Object.keys(pl.porQuestao).length;
+      if (Object.keys(dados.q).length || Object.keys(dados.o).length || temPlacar) {
+        todos[chave] = Object.assign({ q: dados.q, o: dados.o, em: Date.now() }, temPlacar ? { p: { jogadores: pl.jogadores, porQuestao: pl.porQuestao } } : {});
+      }
       else delete todos[chave];
       const ids = Object.keys(todos).sort((a, b) => (todos[b].em || 0) - (todos[a].em || 0));
       ids.slice(JOGOS_ANDAMENTO_MAX).forEach(id => delete todos[id]);

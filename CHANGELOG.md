@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.55
+
+Adoração em Família, jogo sem código: o 🏆 Placar também fica guardado neste aparelho, junto com o andamento do jogo (jogadores, quem pontuou em cada questão ou rodada e os pontos). Ao abrir o jogo de novo, o placar volta aberto e com os totais; o 🔄 Reiniciar da questão ou da rodada tira os pontos dela. O título virou "🏆 Placar (opcional)" e a nota diz que os nomes e os pontos ficam só neste aparelho.
+
 ## 6.16.54
 
 Adoração em Família: os jogos também guardam neste aparelho as rodadas já jogadas. No jogo dentro da programação (sem código), a questão com a resposta mostrada e a rodada do Ordem e data com a ordem certa aberta voltam assim ao abrir de novo; o "Esconder resposta" virou "🔄 Reiniciar questão" e a ordem aberta ganhou "🔄 Reiniciar rodada" (os dois pedem confirmação). Com o código (Adoração e jogo em grupo), o aparelho de quem preside guarda as rodadas jogadas de cada programação, com o nome de quem pontuou; ao criar um código novo para a mesma programação, elas voltam respondidas (ação "restaurar" do servidor, agora também fora da partida sozinho). O 🔄 Reiniciar e o "Jogar novamente" liberam as rodadas.

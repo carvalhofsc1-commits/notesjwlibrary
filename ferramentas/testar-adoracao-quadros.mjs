@@ -1358,10 +1358,10 @@ teste("6.12.77: telas dos jogos (uma questão por vez, Mostrar resposta, ordem r
   // 6.16.26: a referência (e a lição do Quem sou eu?, depois do "¦") sai de familiaRefELicao e só aparece junto da resposta
   assert.match(appJs, /'💡 Resposta: ' \+ r\.resposta \+ \(familiaRefELicao\(r\.referencia\)\.ref \? ' \(' \+ familiaRefELicao\(r\.referencia\)\.ref \+ '\)' : ''\)/, "a referência só aparece com a resposta");
   assert.match(appJs, /'🔑 ' \+ rodadaTexto \+ 'Ordem certa \(com as datas\)'/);
-  assert.match(appJs, /'🏆 Placar \(opcional, não é salvo\)'/);
+  assert.match(appJs, /'🏆 Placar \(opcional\)'/); // 6.16.55: o placar fica guardado no aparelho (familiaJogoLocalGravar)
   assert.match(appJs, /const bicho = nome => PLACAR_ANIMAIS\[/);
   assert.match(appJs, /'\+ jogador'/);
-  // O placar local não é salvo nem enviado: nada de localStorage, IndexedDB ou servidor dentro de familiaJogoLocalMontar.
+  // O placar local não é enviado: nada de servidor dentro de familiaJogoLocalMontar (6.16.55: guarda só no aparelho, por familiaJogoLocalGravar).
   const ini = appJs.indexOf("function familiaJogoLocalMontar(j)");
   const fim = appJs.indexOf("\n    }\n", ini);
   const corpo = appJs.slice(ini, fim);
@@ -2650,6 +2650,23 @@ teste("6.16.54: Adoração: o jogo na programação e a sessão com código guar
   assert.equal(chave(j), chave(JSON.parse(JSON.stringify(j))));
   assert.notEqual(chave(j), chave({ ...j, rodadas: [{ pergunta: "Dica 1: x", resposta: "Noé" }] }));
   assert.match(chave(j), /^local:/);
+});
+
+teste("6.16.55: o placar do jogo sem código fica guardado no aparelho e volta ao abrir (jogadores e pontos)", () => {
+  assert.match(appJs, /const placar = andamento\.p;/);
+  assert.match(appJs, /const pintarPlacar = \(\) => \{\n\s+guardarAndamento\(\);/);
+  assert.match(appJs, /placar\.jogadores\.forEach\(chip\);/);
+  const corpo = appJs.slice(appJs.indexOf("function familiaJogoLocalLer"), appJs.indexOf("function jogosAndamentoApagar"));
+  let guardado = {};
+  const [ler, gravar] = new Function("jogosAndamentoTodos", "localStorage", "JOGOS_ANDAMENTO_CHAVE", "JOGOS_ANDAMENTO_MAX", corpo + "; return [familiaJogoLocalLer, familiaJogoLocalGravar];")(
+    () => JSON.parse(JSON.stringify(guardado.k || {})), { setItem: (k, v) => { guardado[k] = JSON.parse(v); } }, "k", 80);
+  gravar("local:x", { q: {}, o: {}, p: { jogadores: ["Ana", "Beto"], porQuestao: { 0: { jogador: "Ana", pts: 3 }, ordem: { ninguem: true } } } });
+  const lido = ler("local:x");
+  assert.deepEqual(lido.p, { jogadores: ["Ana", "Beto"], porQuestao: { 0: { jogador: "Ana", pts: 3 }, ordem: { ninguem: true } } });
+  guardado.k["local:x"].p.porQuestao[1] = { jogador: "Intruso", pts: 9 };
+  assert.ok(!("1" in ler("local:x").p.porQuestao), "ponto de quem não está no placar é ignorado");
+  gravar("local:x", { q: {}, o: {}, p: { jogadores: [], porQuestao: {} } });
+  assert.ok(!("local:x" in guardado.k), "sem nada jogado e sem placar, o registro sai");
 });
 
 for (const [nome, fn] of testes) {
