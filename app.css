@@ -17738,6 +17738,8 @@ body.fam-tela-grande .fam-video-texto { font-size: 1.05em; max-height: 50vh; }
 .fam-jogo-questao-acerto > button, .fam-jogo-local-jogadores > button { flex: 1 1 120px; min-width: 0; margin: 0; }
 .fam-jogo-questao-acerto > button[aria-pressed="true"], .fam-jogo-local-jogadores > button[aria-pressed="true"] { border-color: color-mix(in srgb, #3b82f6 55%, var(--line, #cbd5e1)); background: color-mix(in srgb, #3b82f6 14%, var(--card, #fff)); font-weight: 700; }
 .fam-jogo-ordem-acerto { padding: 8px 10px; border: 1px solid var(--line, #cbd5e1); border-radius: 10px; background: var(--card, #fff); }
+/* 6.16.54: 🔄 Reiniciar rodada do Ordem e data (jogo na programação), na largura toda */
+.fam-jogo-local .fam-jogo-ordem-reiniciar { display: block; width: 100%; margin: 6px 0 0; box-sizing: border-box; }
 .fam-jogo-local-placar { display: grid; gap: 8px; min-width: 0; padding: 0 10px 10px; border: 1px solid color-mix(in srgb, #f59e0b 40%, var(--line, #cbd5e1)); border-radius: 10px; background: var(--card, #fff); box-sizing: border-box; }
 .fam-jogo-local-placar > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 600; }
 .fam-jogo-local-placar[open] > summary { margin-bottom: 4px; }

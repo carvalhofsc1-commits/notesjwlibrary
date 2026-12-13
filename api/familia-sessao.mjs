@@ -922,9 +922,10 @@ async function atender(req, res) {
     // As respostas, as referências e a ordem certa saem de respostas.json (nunca do pedido); os pontos ficam entre 0 e o máximo da rodada.
     // A rodada volta respondida e só é jogada de novo pelo 🔄 Reiniciar. -----
     if (acao === "restaurar") {
-      if (!programa || !programa.solo) return erro(res, 400, "Só a partida sozinho guarda as rodadas jogadas.");
+      // 6.16.54: também a sessão com código (Adoração e jogo em grupo): cada rodada pode trazer o nome de quem pontuou
+      if (!programa) return erro(res, 404, "Sessão não encontrada.");
       const pedidas = corpo.rodadas && typeof corpo.rodadas === "object" ? corpo.rodadas : {};
-      const nome = nomeLimpo(corpo.nome) || "Jogador";
+      const nomePadrao = nomeLimpo(corpo.nome) || "Jogador";
       return gravarEstado((e) => {
         for (const [p, rodadasDaParte] of Object.entries(pedidas).slice(0, 30)) {
           const parte = Number(p);
@@ -935,6 +936,7 @@ async function atender(req, res) {
             if (!Number.isInteger(rodada) || rodada < 0 || rodada >= respostas.length || !info || typeof info !== "object") continue;
             const ninguem = info.ninguem === true;
             const ponto = (max) => Math.max(0, Math.min(max, Math.round(Number(info.pts) || 0)));
+            const nome = (!programa.solo && nomeLimpo(info.nome)) || nomePadrao;
             e.acertos = e.acertos || {};
             if (rodadaDeOrdem(parte, rodada)) {
               const ordem = ((((segredo.extras || {}).ordens || {})[parte]) || [])[rodada];

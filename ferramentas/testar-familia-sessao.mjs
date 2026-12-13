@@ -331,7 +331,16 @@ try {
   assert.equal(entSolo.dados.programa.solo, true);
   assert.equal(entSolo.dados.nome, "Jogador");
   assert.ok(entSolo.dados.participanteId); passo("partida sozinho: solo guardado e o administrador entra jogando como Jogador");
-  assert.equal((await chamar({ acao: "restaurar", sessao: avulso.sessao, chave: avulso.chave, rodadas: { 0: { 0: { pts: 1 } } } })).status, 400); passo("6.16.53: restaurar só na partida sozinho");
+  { // 6.16.54: a sessão com código (jogo em grupo / Adoração) também recebe as rodadas jogadas, com o nome de quem pontuou em cada uma
+    const grupo = (await chamar({ acao: "criar", programa: { modo: "jogos", titulo: "Quem sou eu?", emoji: "🕵️", partes: [v2.partes[2]] }, codigo: "codigo-de-teste" })).dados;
+    const rg = await chamar({ acao: "restaurar", sessao: grupo.sessao, chave: grupo.chave, rodadas: { 0: { 0: { pts: 1, nome: "Beto" }, 1: { ninguem: true } } } });
+    assert.equal(rg.status, 200, JSON.stringify(rg.dados));
+    assert.equal(rg.dados.estado.acertos["0"]["0"].nome, "Beto");
+    assert.equal(rg.dados.estado.reveladas["0"]["0"], "ordem");
+    assert.ok(!("1" in rg.dados.estado.acertos["0"]), "rodada que não existe é ignorada");
+    passo("6.16.54: restaurar na sessão com código, com o nome de quem pontuou");
+    await chamar({ acao: "encerrar", sessao: grupo.sessao, chave: grupo.chave });
+  }
   const naoSolo = (await chamar({ acao: "criar", programa: { solo: true, titulo: "Adoração", partes: [v2.partes[2]] }, codigo: "codigo-de-teste" })).dados;
   assert.ok(!(await chamar({ acao: "entrar", sessao: naoSolo.sessao, chave: naoSolo.chave })).dados.programa.solo); passo("solo só vale no jogo avulso");
   assert.ok(!("modo" in prog2)); passo("programação da Adoração continua sem modo");

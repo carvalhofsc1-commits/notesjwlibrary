@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.54
+
+Adoração em Família: os jogos também guardam neste aparelho as rodadas já jogadas. No jogo dentro da programação (sem código), a questão com a resposta mostrada e a rodada do Ordem e data com a ordem certa aberta voltam assim ao abrir de novo; o "Esconder resposta" virou "🔄 Reiniciar questão" e a ordem aberta ganhou "🔄 Reiniciar rodada" (os dois pedem confirmação). Com o código (Adoração e jogo em grupo), o aparelho de quem preside guarda as rodadas jogadas de cada programação, com o nome de quem pontuou; ao criar um código novo para a mesma programação, elas voltam respondidas (ação "restaurar" do servidor, agora também fora da partida sozinho). O 🔄 Reiniciar e o "Jogar novamente" liberam as rodadas.
+
 ## 6.16.53
 
 Jogos bíblicos, partida sozinho (todos os jogos): as rodadas já jogadas de cada jogo preparado ficam guardadas neste aparelho (só quais terminaram e os pontos de cada uma; localStorage "notestyle-jogos-andamento", até 80 jogos). Ao abrir o mesmo jogo de novo, a partida começa com essas rodadas respondidas e com os pontos delas; uma rodada só volta a ser jogada pelo 🔄 Reiniciar (ou "Jogar novamente", no fim). Nova ação "restaurar" no servidor e no modo sem internet (jogo-local.js): só na partida sozinho e só para quem administra; as respostas, as referências e a ordem certa saem do servidor (nunca do pedido) e os pontos ficam entre 0 e o máximo da rodada. "Jogar com novas perguntas" começa do zero sem apagar o andamento do jogo anterior; apagar um jogo preparado apaga também o andamento dele.

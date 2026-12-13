@@ -2636,6 +2636,22 @@ teste("6.16.53: as rodadas jogadas de cada jogo preparado ficam guardadas no apa
   assert.ok(!("item1" in guardado.k), "sem rodadas jogadas (Jogar novamente), o andamento sai");
 });
 
+teste("6.16.54: Adoração: o jogo na programação e a sessão com código guardam as rodadas jogadas; só o Reiniciar libera", () => {
+  assert.match(appJs, /const chaveAndamento = familiaJogoLocalChave\(j\);/);
+  assert.match(appJs, /andamento\.q\[qual\] = s\.dadas;\n\s+guardarAndamento\(\);/);
+  assert.match(appJs, /'🔄 Reiniciar questão' : ICONE_OLHO \+ ' Mostrar resposta'/);
+  assert.match(appJs, /else if \(!det\.open && t in andamento\.o\) det\.open = true; \/\/ respondida: fica aberta/);
+  assert.match(appJs, /if \(chaveAnd\) jogosAndamentoGravar\(chaveAnd, d\.estado, '', \{ comNome: true, cod: participar\.cod \}\);/);
+  assert.equal((appJs.match(/await jogosAndamentoDevolver\(/g) || []).length, 2, "Adoração e jogo em grupo devolvem as rodadas ao criar o código");
+  // a chave do jogo local é a mesma para o mesmo jogo e muda quando as perguntas mudam
+  const corpo = appJs.slice(appJs.indexOf("function familiaJogoLocalChave"), appJs.indexOf("function familiaJogoLocalLer"));
+  const chave = new Function(corpo + "; return familiaJogoLocalChave;")();
+  const j = { nome: "Quem sou eu?", rodadas: [{ pergunta: "Dica 1: x", resposta: "Davi" }] };
+  assert.equal(chave(j), chave(JSON.parse(JSON.stringify(j))));
+  assert.notEqual(chave(j), chave({ ...j, rodadas: [{ pergunta: "Dica 1: x", resposta: "Noé" }] }));
+  assert.match(chave(j), /^local:/);
+});
+
 for (const [nome, fn] of testes) {
   try {
     await fn();

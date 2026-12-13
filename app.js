@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.53'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.54'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -29759,6 +29759,10 @@ function saveTemplatesToStorage() {
       if (j.material) caixa.appendChild(el('p', 'fam-parte-desc', '✏️ Material: ' + j.material));
       const c = familiaConteudoDoJogo(j);
       const ptsTexto = n => n + (n === 1 ? ' ponto' : ' pontos');
+      // 6.16.54: o que já foi jogado neste aparelho (resposta mostrada, ordem certa aberta) volta assim; só o 🔄 Reiniciar libera de novo
+      const chaveAndamento = familiaJogoLocalChave(j);
+      const andamento = familiaJogoLocalLer(chaveAndamento);
+      const guardarAndamento = () => familiaJogoLocalGravar(chaveAndamento, andamento);
 
       // Placar local (só na memória desta tela).
       const placar = { jogadores: [], porQuestao: {} }; // porQuestao: { k: { jogador, pts } | { ninguem: true } }
@@ -29831,7 +29835,10 @@ function saveTemplatesToStorage() {
 
       if (c.rodadas.length) {
         const rod = c.rodadas.map(r => Object.assign(familiaDicasDaRodada(r), { resposta: String(r.resposta || ''), referencia: String(r.referencia || '') }));
-        const estado = rod.map(r => ({ dadas: r.dicas.length ? 1 : 0, mostrada: false })); // a 1ª dica já aparece; o estado de cada questão fica guardado ao voltar
+        // a 1ª dica já aparece; o estado de cada questão fica guardado ao voltar (6.16.54: e neste aparelho, a questão já respondida)
+        const estado = rod.map((r, i) => (i in andamento.q
+          ? { dadas: Math.min(r.dicas.length, Math.max(r.dicas.length ? 1 : 0, Number(andamento.q[i]) || 0)), mostrada: true }
+          : { dadas: r.dicas.length ? 1 : 0, mostrada: false }));
         let k = 0;
         const area = el('div', 'fam-jogo-questao');
         const num = el('p', 'fam-jogo-questao-num');
@@ -29841,7 +29848,24 @@ function saveTemplatesToStorage() {
         const linha = el('div', 'fam-jogo-questao-botoes');
         const pontosAgora = () => Math.max(1, rod[k].dicas.length - estado[k].dadas + 1);
         const bDica = botao('fam-jogo-questao-dica', '', () => { if (estado[k].dadas < rod[k].dicas.length) { estado[k].dadas++; pintarQuestao(); } });
-        const bResp = botao('fam-jogo-questao-mostrar', '', () => { estado[k].mostrada = !estado[k].mostrada; pintarQuestao(); });
+        // 6.16.54: mostrada a resposta, a questão fica respondida (guardada); o botão vira 🔄 Reiniciar questão, que a deixa como no começo
+        const bResp = botao('fam-jogo-questao-mostrar', '', async () => {
+          const s = estado[k], qual = k;
+          if (!s.mostrada) {
+            s.mostrada = true;
+            andamento.q[qual] = s.dadas;
+            guardarAndamento();
+            pintarQuestao();
+            return;
+          }
+          if (!(await askConfirm('Reiniciar a questão ' + (qual + 1) + '? A resposta volta a ficar escondida, as dicas recomeçam e quem tinha pontuado nela perde esses pontos.', 'Reiniciar questão'))) return;
+          s.mostrada = false;
+          s.dadas = rod[qual].dicas.length ? 1 : 0;
+          delete placar.porQuestao[qual];
+          delete andamento.q[qual];
+          guardarAndamento();
+          pintarPlacar();
+        });
         linha.append(bDica, bResp);
         const acerto = el('div', 'fam-jogo-questao-acerto');
         const nav = el('div', 'fam-jogo-questao-nav');
@@ -29868,7 +29892,7 @@ function saveTemplatesToStorage() {
           resp.classList.toggle('revelada', s.mostrada);
           bDica.hidden = s.mostrada || s.dadas >= r.dicas.length;
           bDica.textContent = '💡 Próxima dica (vale ' + ptsTexto(Math.max(1, pontosAgora() - 1)) + ')';
-          bResp.innerHTML = s.mostrada ? ICONE_OLHO_FECHADO + ' Esconder resposta' : ICONE_OLHO + ' Mostrar resposta';
+          bResp.innerHTML = s.mostrada ? '🔄 Reiniciar questão' : ICONE_OLHO + ' Mostrar resposta';
           // Quem acertou? Só com jogadores no placar e com a resposta à mostra; tocar de novo no mesmo nome desfaz.
           acerto.hidden = !(s.mostrada && placar.jogadores.length);
           if (!acerto.hidden) {
@@ -29913,8 +29937,26 @@ function saveTemplatesToStorage() {
           det.appendChild(el('summary', '', '🔑 ' + rodadaTexto + 'Ordem certa (com as datas)'));
           const ol = el('ol', 'fam-lista');
           tabela.ordem.forEach(o => ol.appendChild(el('li', '', [o.data, o.evento].filter(Boolean).join(' — '))));
+          // 6.16.54: aberta a ordem certa, a rodada fica respondida (guardada neste aparelho) e não fecha mais; só o 🔄 Reiniciar rodada a esconde
+          const bReiniciarOrdem = botao('fam-jogo-ordem-reiniciar', '🔄 Reiniciar rodada', async () => {
+            if (!(await askConfirm('Reiniciar ' + (tabelas.length > 1 ? 'a rodada ' + (t + 1) : 'esta rodada') + '? A ordem certa volta a ficar escondida e quem tinha pontuado nela perde esses pontos.', 'Reiniciar rodada'))) return;
+            delete andamento.o[t];
+            guardarAndamento();
+            delete placar.porQuestao[chaveRodada];
+            det.open = false;
+            pintarPlacar();
+          });
+          const pintarRevelada = () => { bReiniciarOrdem.hidden = !(t in andamento.o); };
+          det.open = t in andamento.o;
+          det.addEventListener('toggle', () => {
+            if (det.open && !(t in andamento.o)) { andamento.o[t] = true; guardarAndamento(); }
+            else if (!det.open && t in andamento.o) det.open = true; // respondida: fica aberta
+            pintarRevelada();
+          });
           det.appendChild(ol);
           caixa.appendChild(det);
+          caixa.appendChild(bReiniciarOrdem);
+          pintarRevelada();
           // Placar local: quem acertou a ordem e quantos pontos (de 0 até o número de eventos + 2), escolhidos por quem dirige.
           const acertoOrdem = el('div', 'fam-jogo-questao-acerto fam-jogo-ordem-acerto');
           const selPts = el('select');
@@ -31116,8 +31158,11 @@ function saveTemplatesToStorage() {
       const a = itemId ? jogosAndamentoTodos()[itemId] : null;
       return a && a.rodadas && Object.keys(a.rodadas).length ? a : null;
     }
-    function jogosAndamentoGravar(itemId, estado, nome) {
+    // 6.16.54: também as sessões com código (Adoração e jogos em grupo), pela programação ("prog:" + id): cada rodada guarda o nome de quem
+    // pontuou, e o registro lembra de qual sessão veio (cod), para uma sessão nova só gravar depois de devolver as rodadas de antes.
+    function jogosAndamentoGravar(itemId, estado, nome, extra) {
       if (!itemId || !estado) return;
+      const comNome = Boolean(extra && extra.comNome);
       const reveladas = estado.reveladas || {};
       const rodadas = {};
       Object.keys(reveladas).forEach(p => {
@@ -31127,17 +31172,55 @@ function saveTemplatesToStorage() {
           const ac = ((estado.acertos || {})[p] || {})[r] || null;
           const info = { pts: ac && !ac.ninguem ? Number(ac.pts) || 0 : 0 };
           if (!ac || ac.ninguem) info.ninguem = true;
+          else if (comNome && ac.nome) info.nome = String(ac.nome);
           const dicas = Number(((estado.dicas || {})[p] || {})[r]) || 0;
           if (dicas) info.dicas = dicas;
           (rodadas[p] = rodadas[p] || {})[r] = info;
         });
       });
       const todos = jogosAndamentoTodos();
-      if (Object.keys(rodadas).length) todos[itemId] = { rodadas, nome: nome || '', em: Date.now() };
+      if (Object.keys(rodadas).length) todos[itemId] = Object.assign({ rodadas, nome: nome || '', em: Date.now() }, extra && extra.cod ? { cod: extra.cod } : {});
       else delete todos[itemId];
       const ids = Object.keys(todos).sort((a, b) => (todos[b].em || 0) - (todos[a].em || 0));
       ids.slice(JOGOS_ANDAMENTO_MAX).forEach(id => delete todos[id]);
       try { localStorage.setItem(JOGOS_ANDAMENTO_CHAVE, JSON.stringify(todos)); } catch (e) { /* sem espaço: segue sem guardar */ }
+    }
+    // 6.16.54: a sessão com código grava o andamento da programação dela? Sim se ainda não há registro ou se o registro é desta sessão.
+    function jogosAndamentoDaSessao(cod) {
+      const progId = String((familiaSessoesLer()[cod] || {}).progId || '');
+      if (!progId) return '';
+      const reg = jogosAndamentoTodos()['prog:' + progId];
+      return !reg || reg.cod === cod ? 'prog:' + progId : '';
+    }
+    // Depois de criar o código de uma programação: devolve as rodadas jogadas antes (ação "restaurar") e passa o registro para a sessão nova.
+    async function jogosAndamentoDevolver(progId, cod, chave) {
+      const andamento = progId ? jogosAndamentoLer('prog:' + progId) : null;
+      if (!andamento) return;
+      const rr = await familiaSessaoPedir({ acao: 'restaurar', sessao: cod, chave, rodadas: andamento.rodadas });
+      if (!rr || !rr.ok) return; // não deu: a sessão nova não grava (as rodadas de antes ficam guardadas)
+      const todos = jogosAndamentoTodos();
+      if (todos['prog:' + progId]) todos['prog:' + progId].cod = cod;
+      try { localStorage.setItem(JOGOS_ANDAMENTO_CHAVE, JSON.stringify(todos)); } catch (e) { /* segue */ }
+    }
+    // 6.16.54: o jogo na própria programação da Adoração (sem código): quais questões já tiveram a resposta mostrada (e com quantas dicas) e
+    // quais rodadas do "Ordem e data" tiveram a ordem certa aberta. A chave é tirada do conteúdo do jogo (o mesmo jogo, a mesma chave).
+    function familiaJogoLocalChave(j) {
+      const base = JSON.stringify([(j.rodadas || []).map(r => [r && r.pergunta, r && r.resposta]), (j.tabelas || []).map(t => t && t.ordem), j.ordem || null, j.nome || '']);
+      let h = 2166136261;
+      for (const c of base) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
+      return 'local:' + h.toString(36) + '.' + base.length.toString(36);
+    }
+    function familiaJogoLocalLer(chave) {
+      const a = jogosAndamentoTodos()[chave];
+      return { q: Object.assign({}, a && a.q), o: Object.assign({}, a && a.o) };
+    }
+    function familiaJogoLocalGravar(chave, dados) {
+      const todos = jogosAndamentoTodos();
+      if (Object.keys(dados.q).length || Object.keys(dados.o).length) todos[chave] = { q: dados.q, o: dados.o, em: Date.now() };
+      else delete todos[chave];
+      const ids = Object.keys(todos).sort((a, b) => (todos[b].em || 0) - (todos[a].em || 0));
+      ids.slice(JOGOS_ANDAMENTO_MAX).forEach(id => delete todos[id]);
+      try { localStorage.setItem(JOGOS_ANDAMENTO_CHAVE, JSON.stringify(todos)); } catch (e) { /* segue */ }
     }
     function jogosAndamentoApagar(itemId) {
       const todos = jogosAndamentoTodos();
@@ -31433,6 +31516,7 @@ function saveTemplatesToStorage() {
             return;
           }
           familiaSessaoGuardar(r.data.sessao, { chave: r.data.chave, titulo, progId: chave || '' });
+          await jogosAndamentoDevolver(chave || '', r.data.sessao, r.data.chave); // 6.16.54: as rodadas jogadas antes voltam respondidas
           desenharCodigo(r.data.sessao);
           familiaDirigindoPintar();
         });
@@ -32563,6 +32647,10 @@ function saveTemplatesToStorage() {
         // 6.16.53: a partida sozinho guarda as rodadas terminadas no jogo preparado (só depois de devolver as de antes, para não apagá-las)
         if (participar.programa && participar.programa.solo && familiaSolo && familiaSolo.cod === participar.cod && familiaSolo.itemId && familiaSolo.restaurado) {
           jogosAndamentoGravar(familiaSolo.itemId, d.estado, participar.nome);
+        } else if (participar.programa && !participar.programa.solo && participar.dirigente) {
+          // 6.16.54: a sessão com código (Adoração ou jogo em grupo) que este aparelho administra guarda as rodadas da programação
+          const chaveAnd = jogosAndamentoDaSessao(participar.cod);
+          if (chaveAnd) jogosAndamentoGravar(chaveAnd, d.estado, '', { comNome: true, cod: participar.cod });
         }
         participarEstadoPintar(antes);
       } else if (Array.isArray(d.participantes)) participarDirigentePintar();
@@ -35009,6 +35097,7 @@ function saveTemplatesToStorage() {
             return;
           }
           familiaSessaoGuardar(r.data.sessao, { chave: r.data.chave, titulo, progId, modo: 'jogos' });
+          await jogosAndamentoDevolver(progId, r.data.sessao, r.data.chave); // 6.16.54: as rodadas jogadas antes voltam respondidas
           try { familiaDirigindoPintar(); } catch (e) { /* a lista da Adoração se pinta depois */ }
           desenhar();
           jogosSalvosPintar();
