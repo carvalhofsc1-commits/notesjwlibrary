@@ -18359,6 +18359,9 @@ body[data-screen="jogos"] main { padding-top: 10px; padding-bottom: 6px; }
 #participarSessao .fam-ordem-acoes > button.fam-nao-sei { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.1; background: #dc2626; border-color: #b91c1c; color: #fff; }
 #participarSessao .fam-ordem-certa { display: grid; gap: 6px; margin: 0; padding: 0; list-style-position: inside; }
 #participarSessao .fam-ordem-certa > li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow-wrap: anywhere; line-height: 1.35; }
+/* 6.16.49: a referência bíblica do acontecimento (menor, cinza) com o 📖 Ler; o texto abre logo abaixo, dentro do mesmo item */
+#participarSessao .fam-ordem-certa .fam-ordem-ref { color: var(--muted, #6b7280); font-size: 0.85em; white-space: nowrap; }
+#participarSessao .fam-ordem-certa .fam-ref-texto { margin: 6px 0 0; }
 
 
 /* 6.14.21: os botoes do fim do jogo logo antes de Regras e Tela grande; o "Ordem e data" em rodadas */

@@ -3913,7 +3913,8 @@ const PREPARAR_QUADRO_FAMILIA = {
             const certa = porEpoca.filter((_, i) => i % quantas === t);
             let itens = embaralhar(certa, ctx.semente + t).map((e) => e.evento);
             if (itens.every((x, i) => x === certa[i].evento)) itens = itens.reverse();
-            return { itens, ordem: certa.map((e) => ({ data: e.data, evento: e.evento })) };
+            // 6.16.49: com a referência bíblica do acontecimento (quando há), para o 📖 Ler na ordem revelada
+            return { itens, ordem: certa.map((e) => ({ data: e.data, evento: e.evento, ...(e.referencia ? { referencia: e.referencia } : {}) })) };
           });
           const regras = limparTextoGerado(o.comoJogar, 600) || "Em cada rodada, ponham os acontecimentos na ordem em que aconteceram.";
           const respostasDasTabelas = tabelas.map((t, k) => `Rodada ${k + 1}: ${t.ordem.map((e, i) => `${i + 1}. ${e.data} — ${e.evento}`).join("; ")}`).join(" | ");
@@ -4200,16 +4201,24 @@ export async function montarPedidoQuadroFamilia(body, P) {
 // refazer), não refaz de novo: só avisa.
 // 6.16.42: "textoBiblico" em cada rodada com referência (sem a lição; não no "Fato conhecido"), da Bíblia do servidor, com o número dos versículos.
 // Até 1500 caracteres por rodada (o jogo salvo fica no armazenamento do aparelho). Sem a Bíblia no servidor, o jogo segue sem os textos.
+// 6.16.49: no "Ordem e data", cada acontecimento das tabelas com referência também (até 900 caracteres cada: são até 24 por jogo).
 export async function juntarTextosBiblicosAoJogo(jogo) {
-  if (!jogo || !Array.isArray(jogo.rodadas) || !fontesConfiguradas()) return jogo;
-  await Promise.all(
-    jogo.rodadas.map(async (r) => {
+  if (!jogo || !fontesConfiguradas()) return jogo;
+  const doOrdem = (Array.isArray(jogo.tabelas) ? jogo.tabelas : []).flatMap((t) => (t && Array.isArray(t.ordem) ? t.ordem : []));
+  await Promise.all([
+    ...(Array.isArray(jogo.rodadas) ? jogo.rodadas : []).map(async (r) => {
       const ref = semLicaoNaReferencia(r && r.referencia).trim();
       if (!ref || /fato conhecido/i.test(ref)) return;
       const achado = await textoBiblicoNumerado(ref, { maxVersiculos: 12, maxChars: 1500 }).catch(() => null);
       if (achado) r.textoBiblico = achado.texto;
-    })
-  );
+    }),
+    ...doOrdem.map(async (e) => {
+      const ref = String((e && e.referencia) || "").trim();
+      if (!ref) return;
+      const achado = await textoBiblicoNumerado(ref, { maxVersiculos: 8, maxChars: 900 }).catch(() => null);
+      if (achado) e.textoBiblico = achado.texto;
+    }),
+  ]);
   return jogo;
 }
 

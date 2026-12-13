@@ -424,6 +424,51 @@ export function nomeClaroDoAcontecimento(data, evento) {
   return NOMES_CLAROS_DOS_ACONTECIMENTOS.get(normalizarTexto(`${data}|${evento}`)) || NOMES_CLAROS_DOS_ACONTECIMENTOS.get(normalizarTexto(evento)) || evento;
 }
 
+// 6.16.49: a referência bíblica de cada acontecimento do Apêndice B (as do quadro "A mensagem da Bíblia" são as que o próprio Apêndice cita),
+// pelo nome claro, para o botão 📖 Ler na ordem revelada. Sem referência (ex.: a Potência Anglo-Americana), o acontecimento fica sem o botão.
+const REFERENCIAS_DO_APENDICE_B = new Map(
+  [
+    ["No Éden, Satanás, “a serpente”, questiona diante de Eva o direito e o modo de Jeová governar", "Gênesis 3:1-5, 15"],
+    ["Jeová revela a Abraão que o “descendente” prometido virá da sua linhagem", "Gênesis 22:18"],
+    ["Jeová garante ao rei Davi, e mais tarde a seu filho Salomão, que o “descendente” prometido virá da sua linhagem", "2 Samuel 7:12, 16"],
+    ["Jeová identifica Jesus como o “descendente” prometido e Herdeiro do trono de Davi", "Lucas 3:21, 22"],
+    ["A serpente, Satanás, fere o “descendente” prometido ao causar a morte de Jesus", "Atos 2:32-36"],
+    ["Jesus lança a serpente, Satanás, do céu para a Terra, restringindo-o à Terra por “pouco tempo”", "Apocalipse 12:7-9, 12"],
+    ["Jesus aprisiona Satanás por mil anos e então o destrói, simbolicamente esmagando a cabeça dele", "Apocalipse 20:1-3, 10"],
+    ["Criação de Adão", "Gênesis 2:7"],
+    ["Validação do pacto de Jeová com Abraão (pacto abraâmico)", "Gênesis 12:1-7"],
+    ["Morte de José, filho de Jacó, no Egito", "Gênesis 50:22-26"],
+    ["Israelitas saem do Egito, liderados por Moisés", "Êxodo 12:40-42"],
+    ["Pacto da Lei, dada a Israel por meio de Moisés", "Êxodo 24:3-8"],
+    ["Josué é designado sucessor de Moisés", "Números 27:18-23"],
+    ["Israel entra em Canaã, liderado por Josué", "Josué 3:14-17"],
+    ["Josué e Israel conquistam a maior parte da terra de Canaã", "Josué 11:23"],
+    ["Josué reparte a terra entre as doze tribos de Israel", "Josué 14:1, 2"],
+    ["Saul é ungido rei por Samuel", "1 Samuel 10:1"],
+    ["Reinado de Davi", "2 Samuel 5:4, 5"],
+    ["Pacto de Jeová com o rei Davi (pacto davídico)", "2 Samuel 7:12-16"],
+    ["Reinado de Salomão", "1 Reis 11:42"],
+    ["1ª destruição de Jerusalém, pelo rei Nabucodonosor, de Babilônia", "2 Reis 25:8-10"],
+    ["Medo-Pérsia: Ciro, o persa, e Dario, o medo, conquistam Babilônia", "Daniel 5:30, 31"],
+    ["Medo-Pérsia: Ciro decreta a volta dos judeus para Jerusalém", "Esdras 1:1-4"],
+    ["Grécia: Alexandre, o Grande, conquista a Pérsia", "Daniel 8:5-8, 21"],
+    ["2ª destruição de Jerusalém, pelos romanos, com o general Tito", "Lucas 21:20-24"],
+    ["Nascimento de Jesus", "Lucas 2:1-7"],
+    ["Morte de Jesus", "Lucas 23:44-46"],
+    ["1ª viagem missionária de Paulo, com Barnabé", "Atos 13:2-4"],
+    ["2ª viagem missionária de Paulo, com Silas", "Atos 15:36, 40, 41"],
+    ["3ª viagem missionária de Paulo", "Atos 18:23"],
+    ["Viagem de Paulo a Roma e 1ª prisão de Paulo em Roma", "Atos 28:16, 30, 31"],
+    ["Derramamento do espírito santo sobre os discípulos de Jesus, no Pentecostes", "Atos 2:1-4"],
+    ["Moisés monta o tabernáculo, que fica pronto", "Êxodo 40:17-19"],
+    ["Salomão inaugura o 1º templo, em Jerusalém", "1 Reis 8:1, 62, 63"],
+    ["Destruição do 1º templo (o de Salomão), por Babilônia", "2 Reis 25:9"],
+    ["Zorobabel lança o alicerce do 2º templo", "Esdras 3:8-10"],
+    ["Destruição do 2º templo, pelos romanos", "Mateus 24:1, 2"],
+  ].map(([k, v]) => [normalizarTexto(k), v])
+);
+export const referenciaDoApendiceB = (evento) => REFERENCIAS_DO_APENDICE_B.get(normalizarTexto(evento)) || "";
+
 export function eventosDoApendiceB(texto) {
   const linhas = String(texto || "").split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim());
   const eventos = [];
@@ -436,7 +481,8 @@ export function eventosDoApendiceB(texto) {
     const k = normalizarTexto(`${d} ${ev}`);
     if (vistos.has(k)) return;
     vistos.add(k);
-    eventos.push({ data: d, evento: ev });
+    const referencia = referenciaDoApendiceB(ev);
+    eventos.push({ data: d, evento: ev, ...(referencia ? { referencia } : {}) });
   };
   const soData = new RegExp(`^((?:Depois de |Antes de |c\\.\\s*)?${DATA_AC_DC}(?: ou um pouco depois)?|Futuro)$`);
   const dataNoComeco = new RegExp(`^(•\\s*)?((?:c\\.\\s*)?${DATA_AC_DC})\\s+(.{4,})$`);
@@ -482,7 +528,7 @@ export function acontecimentosDoJogo(doApendice, semente = 1, extras = ACONTECIM
     const k = normalizarTexto(e.evento);
     if (!e.data || !k || nomes.has(k) || Number.isNaN(valorDaData(e.data))) continue;
     nomes.add(k);
-    todos.push({ data: e.data, evento: e.evento });
+    todos.push({ data: e.data, evento: e.evento, ...(e.referencia ? { referencia: e.referencia } : {}) }); // 6.16.49: com a referência (📖 Ler)
   }
   return embaralhar(todos, semente + 3)
     .slice(0, ACONTECIMENTOS_POR_JOGO)

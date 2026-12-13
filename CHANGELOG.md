@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.49
+
+Ordem e data dos acontecimentos: na ordem revelada, cada acontecimento mostra a referência bíblica (menor, entre parênteses) com o botão 📖 Ler, como nos outros jogos; o texto abre logo abaixo. As referências dos 39 acontecimentos do Apêndice B ficam numa tabela fixa (REFERENCIAS_DO_APENDICE_B; as do quadro "A mensagem da Bíblia" são as que o próprio Apêndice cita); as das listas do livro "Toda a Escritura" e do Perspicaz já vinham com o acontecimento. Os de história fora da Bíblia (imperadores, batalhas) e os dos tempos modernos ficam sem o botão. O texto é guardado com o jogo ao preparar (até 900 caracteres por acontecimento) e, na partida, o servidor o entrega pela ação "versiculo" com "item", só depois de revelar a ordem (ou a quem dirige). Correção: desde a 6.16.47 a ordem certa podia aparecer no fim das Regras, porque o servidor da partida e o app só reconheciam "Ordem certa (datas do Apêndice B…"; agora reconhecem qualquer fonte das datas.
+
 ## 6.16.48
 
 Ordem e data dos acontecimentos: mais 86 acontecimentos bíblicos tirados do Estudo Perspicaz das Escrituras (verbetes Cronologia, César, Herodes, Ciro, Dario, Artaxerxes, Pérsia, Nabucodonosor, Babilônia, Assíria, Grécia, Roma, Paulo e Jesus Cristo) e da tabela dos livros da Bíblia do livro "Toda a Escritura" (agora 213 extras, além dos 39 do Apêndice B). Nova opção "Época dos acontecimentos" na preparação do Ordem e data: 📜 Tempos bíblicos (o padrão) ou 🏛️ Tempos modernos, um jogo só com 58 acontecimentos da história moderna das Testemunhas de Jeová (1870-1992), do quadro "Eventos notáveis" do livro "Testemunhas de Jeová — Proclamadores do Reino de Deus" (ACONTECIMENTOS_MODERNOS; ex.: 1931, o nome Testemunhas de Jeová; 1943, a 1ª turma de Gileade). Os modernos nunca entram nos jogos bíblicos. A época fica guardada com o jogo (título "· Tempos modernos") e vale em "Jogar com novas perguntas". O servidor lê o ano sozinho ("1931") como data.

@@ -377,7 +377,8 @@ export async function dadosDoCantico(numero) {
 // também do fim de "comoJogar", que é público. As programações antigas (sem esses campos) continuam iguais.
 const QUADRO_VALIDO = /^[a-z_]{2,40}$/;
 const ID_TIPO_VALIDO = /^[a-z_]{2,30}$/;
-const SUFIXO_ORDEM_CERTA = /\s*Ordem certa \(datas do Apêndice B[\s\S]*$/;
+// 6.16.49: qualquer fonte das datas ("do Apêndice B…", "da Bíblia de Estudo e do livro…", "do livro “Proclamadores…”")
+const SUFIXO_ORDEM_CERTA = /\s*Ordem certa \(datas [^)]*\)\s*:[\s\S]*$/;
 function limparPrograma(op) {
   const respostas = {};
   const referencias = {};
@@ -414,7 +415,8 @@ function limparPrograma(op) {
       if (rodadas.some((r) => r.referencia)) referencias[i] = rodadas.map((r) => r.referencia);
       // 6.14.21: "Ordem e data": cada rodada é uma tabela de acontecimentos (j.tabelas: [{ itens, ordem }]); os jogos preparados antes, com
       // uma ordem só, viram 1 rodada. A ordem certa de cada tabela é a resposta (respostas.json, extras.ordens).
-      const eventosDaOrdem = (v) => lista(v, 12, (o) => (o && typeof o === "object" && texto(o.evento, 300) ? { data: texto(o.data, 40), evento: texto(o.evento, 300) } : null));
+      // 6.16.49: com a referência bíblica do acontecimento (revelada junto com a ordem; o 📖 Ler pede o texto pela ação "versiculo" com "item")
+      const eventosDaOrdem = (v) => lista(v, 12, (o) => (o && typeof o === "object" && texto(o.evento, 300) ? { data: texto(o.data, 40), evento: texto(o.evento, 300), ...(texto(o.referencia, 120) ? { referencia: texto(o.referencia, 120) } : {}) } : null));
       const tabelas = (Array.isArray(j.tabelas) && j.tabelas.length ? j.tabelas : [{ itens: j.itens, ordem: j.ordem }])
         .slice(0, 5)
         .map((t) => ({ itens: lista(t && t.itens, 12, (x) => texto(x, 600)), ordem: eventosDaOrdem(t && t.ordem) }))
@@ -737,8 +739,18 @@ async function atender(req, res) {
       const parte = Number(corpo.parte);
       const rodada = Number(corpo.rodada);
       if (!Number.isInteger(parte) || !Number.isInteger(rodada) || parte < 0 || rodada < 0) return erro(res, 400, "Rodada inválida.");
-      let ref = String((((estado.referenciasReveladas || {})[parte] || {})[rodada]) || "");
-      if (!ref && (await ehDirigente())) ref = String((((segredo && segredo.referencias) || {})[parte] || [])[rodada] || "");
+      // 6.16.49: no "Ordem e data", "item" = o acontecimento da ordem certa (revelada, ou para quem dirige)
+      const item = corpo.item == null ? null : Number(corpo.item);
+      if (item != null && (!Number.isInteger(item) || item < 0)) return erro(res, 400, "Acontecimento inválido.");
+      let ref = "";
+      if (item != null) {
+        const revelada = ((estado.ordensReveladas || {})[parte] || {})[rodada];
+        ref = String((Array.isArray(revelada) && revelada[item] && revelada[item].referencia) || "");
+        if (!ref && (await ehDirigente())) ref = String((((((segredo && segredo.extras) || {}).ordens || {})[parte] || [])[rodada] || [])[item]?.referencia || "");
+      } else {
+        ref = String((((estado.referenciasReveladas || {})[parte] || {})[rodada]) || "");
+        if (!ref && (await ehDirigente())) ref = String((((segredo && segredo.referencias) || {})[parte] || [])[rodada] || "");
+      }
       ref = semLicaoNaReferencia(ref).trim();
       if (!ref) return erroNaSessao(403, "O texto aparece depois que a resposta é revelada.");
       const achado = await textoBiblicoNumerado(ref).catch(() => null);

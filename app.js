@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.48'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.49'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -29713,11 +29713,11 @@ function saveTemplatesToStorage() {
     // escondida até "Mostrar resposta" (olho), e com ela a referência. No "Ordem e data", a lista embaralhada fica à mostra e a ordem certa, com
     // as datas, fica recolhida (sai também do fim de "como jogar"). Placar local opcional: os apelidos do cadastro da família e "+ jogador", cada
     // um com um bichinho de PLACAR_ANIMAIS; vive só na memória da tela (nada é salvo nem enviado). O texto copiado e o Word continuam com as respostas.
-    const FAMILIA_SUFIXO_ORDEM = /\s*Ordem certa \(datas do Apêndice B[\s\S]*$/;
+    const FAMILIA_SUFIXO_ORDEM = /\s*Ordem certa \(datas [^)]*\)\s*:[\s\S]*$/; // 6.16.49: qualquer fonte das datas
     // A ordem certa do "Ordem e data": jogo.ordem (6.12.74) ou, se faltar, a lista do fim de "como jogar" ("1. data — evento; 2. …").
     function familiaOrdemDoJogo(j) {
       if (Array.isArray(j.ordem) && j.ordem.length) return j.ordem.filter(o => o && o.evento);
-      const m = String(j.comoJogar || '').match(/Ordem certa \(datas do Apêndice B[^)]*\)\s*:\s*([\s\S]+)$/);
+      const m = String(j.comoJogar || '').match(/Ordem certa \(datas [^)]*\)\s*:\s*([\s\S]+)$/);
       if (!m) return [];
       return m[1].replace(/\.\s*$/, '').split(/;\s*(?=\d+\.\s)/).map(t => {
         const x = t.replace(/^\d+\.\s*/, '').split(/\s+—\s+/);
@@ -32884,13 +32884,20 @@ function saveTemplatesToStorage() {
           for (const r of (p && p.jogo && Array.isArray(p.jogo.rodadas) ? p.jogo.rodadas : [])) {
             if (r && r.textoBiblico && familiaChaveTexto(familiaRefELicao(r.referencia).ref) === alvo) return String(r.textoBiblico);
           }
+          // 6.16.49: os acontecimentos do "Ordem e data" (tabelas[].ordem[], com a referência e o texto)
+          for (const t of (p && p.jogo && Array.isArray(p.jogo.tabelas) ? p.jogo.tabelas : [])) {
+            for (const e of (t && Array.isArray(t.ordem) ? t.ordem : [])) {
+              if (e && e.textoBiblico && familiaChaveTexto(e.referencia) === alvo) return String(e.textoBiblico);
+            }
+          }
         }
       }
       return '';
     }
     function participarVersiculoNos(onde, ref) {
       if (!onde || !participar.cod || !ref || /fato conhecido/i.test(ref)) return null;
-      const k = participar.cod + '|' + onde.parte + '|' + onde.rodada;
+      const comItem = Number.isInteger(onde.item); // 6.16.49: um acontecimento da ordem revelada do "Ordem e data"
+      const k = participar.cod + '|' + onde.parte + '|' + onde.rodada + (comItem ? '|' + onde.item : '');
       const st = participarVersiculos.get(k) || {};
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -32924,7 +32931,7 @@ function saveTemplatesToStorage() {
         a.carregando = true;
         a.erro = '';
         pintar();
-        const rr = await familiaSessaoPedir(Object.assign({ acao: 'versiculo', sessao: participar.cod, parte: onde.parte, rodada: onde.rodada }, participar.chave ? { chave: participar.chave } : {}));
+        const rr = await familiaSessaoPedir(Object.assign({ acao: 'versiculo', sessao: participar.cod, parte: onde.parte, rodada: onde.rodada }, comItem ? { item: onde.item } : {}, participar.chave ? { chave: participar.chave } : {}));
         a.carregando = false;
         if (rr && rr.ok && rr.data && rr.data.texto) a.texto = String(rr.data.texto);
         else a.erro = String((rr && rr.erro) || 'Não consegui abrir o texto agora. Tente de novo.'); // sem o texto, o próximo toque tenta de novo
@@ -33736,7 +33743,22 @@ function saveTemplatesToStorage() {
         return li;
       }));
       o.certa.hidden = !fim;
-      o.certa.replaceChildren(...(fim ? revelada : []).map(x => { const li = document.createElement('li'); li.textContent = [x && x.data, x && x.evento].filter(Boolean).join(' — '); return li; }));
+      // 6.16.49: a referência bíblica de cada acontecimento (quando há), menor, com o 📖 Ler, como nos outros jogos
+      o.certa.replaceChildren(...(fim ? revelada : []).map((x, n) => {
+        const li = document.createElement('li');
+        li.textContent = [x && x.data, x && x.evento].filter(Boolean).join(' — ');
+        const ref = String((x && x.referencia) || '').trim();
+        if (ref) {
+          const linhaRef = document.createElement('span');
+          linhaRef.className = 'fam-ordem-ref';
+          linhaRef.textContent = '(' + ref + ')';
+          const ler = participarVersiculoNos({ parte: i, rodada: k, item: n }, ref);
+          if (ler) linhaRef.append(' ', ler.btn);
+          li.append(' ', linhaRef);
+          if (ler) li.append(ler.caixa);
+        }
+        return li;
+      }));
       const acertei = solo ? Boolean(ganhador) : Boolean(minha && minha.certa);
       o.card.classList.toggle('fam-sessao-questao-certa', acertei);
       o.card.classList.toggle('fam-sessao-questao-errada', !acertei && (solo ? fim || erradas.length > 0 : Boolean(minha) || (fim && jogo)));

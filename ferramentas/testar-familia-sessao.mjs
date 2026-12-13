@@ -291,9 +291,9 @@ try {
       {
         quadro: "jogo", nome: "Ordem e data", minutos: 10,
         jogo: {
-          tipo: "Ordem e data", nome: "Ordem e data", comoJogar: "Coloquem os cartões em ordem. Ordem certa (datas do Apêndice B da Bíblia de Estudo): 1. " + DATA_SECRETA + " — Criação de Adão; 2. 2370 a.C. — Dilúvio.",
+          tipo: "Ordem e data", nome: "Ordem e data", comoJogar: "Coloquem os cartões em ordem. Ordem certa (datas da Bíblia de Estudo e do livro “Toda a Escritura”): 1. " + DATA_SECRETA + " — Criação de Adão; 2. 2370 a.C. — Dilúvio.",
           itens: ["Criação de Adão", "Dilúvio"],
-          ordem: [{ data: DATA_SECRETA, evento: "Criação de Adão" }, { data: "2370 a.C.", evento: "Dilúvio" }],
+          ordem: [{ data: DATA_SECRETA, evento: "Criação de Adão", referencia: "Gênesis 2:7" }, { data: "2370 a.C.", evento: "Dilúvio" }],
         },
       },
     ],
@@ -307,6 +307,7 @@ try {
   assert.equal(prog2.partes[2].jogo.comoJogar, "Coloquem os cartões em ordem."); passo("a ordem certa sai do programa.json e do fim de \"comoJogar\" (público)");
   const part2 = await chamar({ acao: "entrar", sessao: cv2.sessao, nome: "Ana" });
   assert.ok(!JSON.stringify(part2.dados).includes(DATA_SECRETA) && !("extras" in part2.dados)); passo("participante não recebe a ordem nem as datas");
+  assert.ok(!JSON.stringify(prog2).includes("Gênesis 2:7")); passo("6.16.49: a referência do acontecimento também fica escondida até revelar");
   const dir2 = await chamar({ acao: "entrar", sessao: cv2.sessao, chave: cv2.chave });
   assert.deepEqual(dir2.dados.extras.ordens["2"], [v2.partes[2].jogo.ordem]); passo("quem dirige recebe a ordem certa de cada rodada em extras.ordens[índice da parte]");
   // 6.13.36: jogo avulso (tela Jogos bíblicos): programa.modo = "jogos" e o jogo já começa liberado e aberto
@@ -339,6 +340,8 @@ try {
   // 6.14.21: "Ordem e data" em rodadas (tabelas): cada jogador envia a sua ordem; sozinho, dá para tentar de novo
   assert.deepEqual(part2.dados.estado.ordensReveladas, {});
   assert.deepEqual(part2.dados.programa.partes[2].jogo.rodadas, [{ pergunta: "Ordem 1", itens: ["Criação de Adão", "Dilúvio"] }]); passo("jogo antigo com uma ordem só vira 1 rodada, sem a ordem certa");
+  assert.equal((await chamar({ acao: "versiculo", sessao: cv2.sessao, parte: 2, rodada: 0, item: 0 })).status, 403); passo("6.16.49: texto do acontecimento recusado antes de revelar a ordem");
+  assert.notEqual((await chamar({ acao: "versiculo", sessao: cv2.sessao, chave: cv2.chave, parte: 2, rodada: 0, item: 0 })).status, 403); passo("6.16.49: quem dirige vê o texto do acontecimento antes de revelar");
   assert.equal((await chamar({ acao: "revelar-ordem", sessao: cv2.sessao, parte: 2, rodada: 0 })).status, 403); passo("revelar-ordem sem a chave do dirigente recusado");
   assert.equal((await chamar({ acao: "revelar-ordem", sessao: cv2.sessao, chave: cv2.chave, parte: 0, rodada: 0 })).status, 400);
   assert.equal((await chamar({ acao: "revelar-ordem", sessao: cv2.sessao, chave: cv2.chave, parte: 2, rodada: 3 })).status, 400); passo("revelar-ordem numa parte ou rodada sem ordem recusado");
@@ -346,6 +349,11 @@ try {
   assert.equal(ro.status, 200);
   assert.deepEqual(ro.dados.estado.ordensReveladas["2"]["0"], v2.partes[2].jogo.ordem);
   assert.equal(ro.dados.estado.reveladas["2"]["0"], "ordem"); passo("revelar-ordem mostra a todos a ordem certa da rodada, com as datas");
+  // 6.16.49: o 📖 Ler de cada acontecimento da ordem revelada ("item"); sem referência, recusado
+  const vItem = await chamar({ acao: "versiculo", sessao: cv2.sessao, parte: 2, rodada: 0, item: 0 });
+  assert.ok(vItem.status === 200 ? /^Gênesis 2:7/.test(vItem.dados.referencia) && vItem.dados.texto.length > 10 : vItem.status === 404, JSON.stringify(vItem)); passo("6.16.49: texto bíblico do acontecimento revelado: " + (vItem.status === 200 ? vItem.dados.texto.slice(0, 40) + "…" : "sem a Bíblia aqui (404)"));
+  assert.equal((await chamar({ acao: "versiculo", sessao: cv2.sessao, parte: 2, rodada: 0, item: 1 })).status, 403);
+  assert.equal((await chamar({ acao: "versiculo", sessao: cv2.sessao, parte: 2, rodada: 0, item: -1 })).status, 400); passo("6.16.49: acontecimento sem referência ou inválido recusado");
   assert.equal((await chamar({ acao: "revelar", sessao: cv2.sessao, chave: cv2.chave, parte: 2, rodada: 0 })).status, 400);
   assert.equal((await chamar({ acao: "pontuar", sessao: cv2.sessao, chave: cv2.chave, parte: 2, rodada: 0, nome: "Ana" })).status, 400); passo("rodada de ordem não aceita revelar nem pontuar de texto");
   await chamar({ acao: "encerrar", sessao: cv2.sessao, chave: cv2.chave });

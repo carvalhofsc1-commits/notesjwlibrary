@@ -2544,6 +2544,36 @@ teste("6.16.48: mais acontecimentos do Estudo Perspicaz e o Ordem e data dos tem
   assert.match(appJs, /titulo: j\.titulo \+ \(epoca \? ' · Tempos modernos' : ''\)/);
 });
 
+teste("6.16.49: referência bíblica (📖 Ler) em cada acontecimento do Ordem e data e a ordem certa fora das Regras com qualquer fonte das datas", async () => {
+  // o Apêndice B com a referência de cada acontecimento (menos os que não têm texto bíblico próprio)
+  assert.equal(ger.referenciaDoApendiceB("Criação de Adão"), "Gênesis 2:7");
+  assert.equal(ger.referenciaDoApendiceB("Israelitas saem do Egito, liderados por Moisés"), "Êxodo 12:40-42");
+  assert.equal(ger.referenciaDoApendiceB("Nada disso"), "");
+  const doApendice = ger.eventosDoApendiceB("1513 a.C.\n\nIsraelitas saem do Egito\n");
+  // a referência passa da lista para o jogo
+  const juntos = ger.acontecimentosDoJogo([{ data: "4026 a.C.", evento: "Criação de Adão", referencia: "Gênesis 2:7" }], 1, [{ data: "33 d.C.", evento: "Morte de Jesus", referencia: "" }]);
+  assert.deepEqual(juntos, [{ data: "4026 a.C.", evento: "Criação de Adão", referencia: "Gênesis 2:7" }, { data: "33 d.C.", evento: "Morte de Jesus" }]);
+  assert.ok(Array.isArray(doApendice));
+  // o servidor: a referência vai para cada acontecimento das tabelas; o texto bíblico é guardado com o jogo (até 900 caracteres)
+  assert.match(servidorJs, /ordem: certa\.map\(\(e\) => \(\{ data: e\.data, evento: e\.evento, \.\.\.\(e\.referencia \? \{ referencia: e\.referencia \} : \{\}\) \}\)\)/);
+  assert.match(servidorJs, /textoBiblicoNumerado\(ref, \{ maxVersiculos: 8, maxChars: 900 \}\)[\s\S]{0,80}e\.textoBiblico = achado\.texto/);
+  const { juntarTextosBiblicosAoJogo } = await import("../api/sugerir-formatacao.mjs");
+  const jogo = { rodadas: [], tabelas: [{ itens: [], ordem: [{ data: "4026 a.C.", evento: "Criação de Adão", referencia: "Gênesis 2:7" }, { data: "x", evento: "y" }] }] };
+  await juntarTextosBiblicosAoJogo(jogo);
+  if (process.env.FONTES_DIR) assert.match(jogo.tabelas[0].ordem[0].textoBiblico, /pó/);
+  assert.ok(!("textoBiblico" in jogo.tabelas[0].ordem[1]));
+  // a sessão e o app tiram a ordem certa do fim de "como jogar" com qualquer fonte das datas
+  for (const re of [/const SUFIXO_ORDEM_CERTA = \/\\s\*Ordem certa \\\(datas \[\^\)\]\*\\\)\\s\*:\[\\s\\S\]\*\$\/;/]) assert.match(sessaoJs, re);
+  const sufixo = /\s*Ordem certa \(datas [^)]*\)\s*:[\s\S]*$/;
+  for (const fonte of ["do Apêndice B da Bíblia de Estudo", "da Bíblia de Estudo e do livro “Toda a Escritura”", "do livro “Proclamadores do Reino de Deus”"])
+    assert.equal(`Ponham em ordem. Ordem certa (datas ${fonte}): Rodada 1: 1. 1931 — Nome.`.replace(sufixo, ""), "Ponham em ordem.");
+  assert.match(appJs, /const FAMILIA_SUFIXO_ORDEM = \/\\s\*Ordem certa \\\(datas \[\^\)\]\*\\\)\\s\*:\[\\s\\S\]\*\$\/;/);
+  // o app: a referência e o 📖 Ler em cada acontecimento da ordem revelada, pedindo o texto com "item"
+  assert.match(appJs, /participarVersiculoNos\(\{ parte: i, rodada: k, item: n \}, ref\)/);
+  assert.match(appJs, /comItem \? \{ item: onde\.item \} : \{\}/);
+  assert.match(appJs, /familiaChaveTexto\(e\.referencia\) === alvo\) return String\(e\.textoBiblico\)/);
+});
+
 for (const [nome, fn] of testes) {
   try {
     await fn();
