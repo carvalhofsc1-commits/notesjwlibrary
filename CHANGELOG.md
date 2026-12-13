@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.52
+
+Ordem e data dos acontecimentos: ao tocar em "Conferir a ordem" (ou "Enviar minha ordem"), o último acontecimento movido perde o realce laranja; ficam só os em roxo (no lugar certo).
+
 ## 6.16.51
 
 Ordem e data dos acontecimentos: o início de cada uma das 7 potências mundiais com o nome e o número da potência (ex.: "Babilônia, 3ª potência mundial: o rei Nabucodonosor faz a 1ª destruição de Jerusalém"). Novo: "Depois de 1600 a.C. — Egito, 1ª potência mundial: o Egito alcança preeminência" (Êxodo 1:8), do Calendário de eventos do livro "Toda a Escritura". A Assíria (sem data de início nas fontes) é marcada no acontecimento de 740 a.C. (conquista de Samaria); da 3ª à 7ª, os acontecimentos do quadro das potências do Apêndice B. Continuam sorteados como os outros.

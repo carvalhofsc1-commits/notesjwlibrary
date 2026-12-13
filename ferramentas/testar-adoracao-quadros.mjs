@@ -2613,6 +2613,10 @@ teste("6.16.51: o início das 7 potências mundiais com o nome e o número da po
   }
 });
 
+teste("6.16.52: ao conferir ou enviar a ordem, o último item movido perde o realce laranja", () => {
+  assert.match(appJs, /const ordem = o\.memoria\.arrumacao\.slice\(\);\n\s+o\.memoria\.movendo = null;/);
+});
+
 for (const [nome, fn] of testes) {
   try {
     await fn();
