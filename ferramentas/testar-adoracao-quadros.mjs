@@ -2617,6 +2617,25 @@ teste("6.16.52: ao conferir ou enviar a ordem, o último item movido perde o rea
   assert.match(appJs, /const ordem = o\.memoria\.arrumacao\.slice\(\);\n\s+o\.memoria\.movendo = null;/);
 });
 
+teste("6.16.53: as rodadas jogadas de cada jogo preparado ficam guardadas no aparelho e voltam respondidas na partida nova", () => {
+  assert.match(appJs, /const JOGOS_ANDAMENTO_CHAVE = 'notestyle-jogos-andamento';/);
+  assert.match(appJs, /familiaSolo\.itemId && familiaSolo\.restaurado\) \{\n\s+jogosAndamentoGravar\(familiaSolo\.itemId, d\.estado, participar\.nome\);/);
+  assert.match(appJs, /acao: 'restaurar', sessao: r\.data\.sessao, chave: r\.data\.chave, rodadas: andamento\.rodadas/);
+  assert.match(appJs, /familiaSolo\.restaurado = Boolean\(rr && rr\.ok\);\n\s+\} else familiaSolo\.restaurado = true;/);
+  assert.match(appJs, /if \(familiaSolo && familiaSolo\.cod === cod\) familiaSolo\.restaurado = false;\n\s+const aberto = await participarAcao\(\{ acao: 'novo-jogo'/);
+  assert.match(appJs, /jogosAndamentoApagar\(item\.id\);/);
+  assert.match(sessaoJs, /"enviar-ordem", "restaurar"\]\);/);
+  // a conta: só as rodadas reveladas, com os pontos (ou "ninguém") e as dicas dadas
+  const corpo = appJs.slice(appJs.indexOf("function jogosAndamentoGravar"), appJs.indexOf("function jogosAndamentoApagar"));
+  const guardado = {};
+  const fn = new Function("localStorage", "JOGOS_ANDAMENTO_CHAVE", "JOGOS_ANDAMENTO_MAX", "jogosAndamentoTodos", corpo + "; return jogosAndamentoGravar;")(
+    { setItem: (k, v) => { guardado[k] = JSON.parse(v); } }, "k", 80, () => ({}));
+  fn("item1", { reveladas: { 0: { 0: "Davi", 1: "", 2: "ordem" } }, acertos: { 0: { 0: { nome: "Jogador", pts: 2 }, 2: { nome: "", pts: 0, ninguem: true } } }, dicas: { 0: { 0: 2 } } }, "Jogador");
+  assert.deepEqual(guardado.k.item1.rodadas, { 0: { 0: { pts: 2, dicas: 2 }, 2: { pts: 0, ninguem: true } } });
+  fn("item1", { reveladas: {} }, "Jogador");
+  assert.ok(!("item1" in guardado.k), "sem rodadas jogadas (Jogar novamente), o andamento sai");
+});
+
 for (const [nome, fn] of testes) {
   try {
     await fn();

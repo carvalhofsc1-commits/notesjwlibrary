@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.52'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.53'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -31104,6 +31104,47 @@ function saveTemplatesToStorage() {
       if (familiaSolo && familiaSolo.cod === cod) familiaSolo = null;
       jogosContinuarPintar();
     }
+    // 6.16.53: o andamento de cada jogo preparado na partida sozinho (neste aparelho): só QUAIS rodadas terminaram e os pontos de cada uma
+    // ({ itemId: { rodadas: { parte: { rodada: { pts, ninguem, dicas } } }, nome, em } }). Ao abrir o mesmo jogo de novo, a partida nova começa
+    // com essas rodadas respondidas (ação "restaurar"); uma rodada só volta a ser jogada pelo 🔄 Reiniciar (ou "Jogar novamente", no fim).
+    const JOGOS_ANDAMENTO_CHAVE = 'notestyle-jogos-andamento';
+    const JOGOS_ANDAMENTO_MAX = 80;
+    function jogosAndamentoTodos() {
+      try { const v = JSON.parse(localStorage.getItem(JOGOS_ANDAMENTO_CHAVE) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
+    }
+    function jogosAndamentoLer(itemId) {
+      const a = itemId ? jogosAndamentoTodos()[itemId] : null;
+      return a && a.rodadas && Object.keys(a.rodadas).length ? a : null;
+    }
+    function jogosAndamentoGravar(itemId, estado, nome) {
+      if (!itemId || !estado) return;
+      const reveladas = estado.reveladas || {};
+      const rodadas = {};
+      Object.keys(reveladas).forEach(p => {
+        Object.keys(reveladas[p] || {}).forEach(r => {
+          const v = reveladas[p][r];
+          if (v == null || v === '') return;
+          const ac = ((estado.acertos || {})[p] || {})[r] || null;
+          const info = { pts: ac && !ac.ninguem ? Number(ac.pts) || 0 : 0 };
+          if (!ac || ac.ninguem) info.ninguem = true;
+          const dicas = Number(((estado.dicas || {})[p] || {})[r]) || 0;
+          if (dicas) info.dicas = dicas;
+          (rodadas[p] = rodadas[p] || {})[r] = info;
+        });
+      });
+      const todos = jogosAndamentoTodos();
+      if (Object.keys(rodadas).length) todos[itemId] = { rodadas, nome: nome || '', em: Date.now() };
+      else delete todos[itemId];
+      const ids = Object.keys(todos).sort((a, b) => (todos[b].em || 0) - (todos[a].em || 0));
+      ids.slice(JOGOS_ANDAMENTO_MAX).forEach(id => delete todos[id]);
+      try { localStorage.setItem(JOGOS_ANDAMENTO_CHAVE, JSON.stringify(todos)); } catch (e) { /* sem espaço: segue sem guardar */ }
+    }
+    function jogosAndamentoApagar(itemId) {
+      const todos = jogosAndamentoTodos();
+      if (!(itemId in todos)) return;
+      delete todos[itemId];
+      try { localStorage.setItem(JOGOS_ANDAMENTO_CHAVE, JSON.stringify(todos)); } catch (e) { /* segue */ }
+    }
     function jogosContinuarPintar() {
       const caixa = document.getElementById('jogosContinuar');
       if (!caixa) return;
@@ -32519,6 +32560,10 @@ function saveTemplatesToStorage() {
         else if (programaN !== participar.programaN) { participarRecarregarJogo(programaN); return; }
         const antes = participar.estado;
         participar.estado = d.estado;
+        // 6.16.53: a partida sozinho guarda as rodadas terminadas no jogo preparado (só depois de devolver as de antes, para não apagá-las)
+        if (participar.programa && participar.programa.solo && familiaSolo && familiaSolo.cod === participar.cod && familiaSolo.itemId && familiaSolo.restaurado) {
+          jogosAndamentoGravar(familiaSolo.itemId, d.estado, participar.nome);
+        }
         participarEstadoPintar(antes);
       } else if (Array.isArray(d.participantes)) participarDirigentePintar();
     }
@@ -34000,7 +34045,10 @@ function saveTemplatesToStorage() {
         if (familiaSolo && familiaSolo.cod === cod) Object.assign(familiaSolo, { titulo, posicoes: {}, jogo: { nome: g.item.nome, tema: g.item.tema, instrucao: g.item.instrucao, nivel: g.item.nivel, epoca: g.item.epoca || '' } });
         else familiaSessaoGuardar(cod, { jogoId: jogosIdDaPartida(cod), progId: 'jogo:' + g.item.id, titulo });
         avisar('⏳ Carregando o jogo novo…');
+        // 6.16.53: enquanto troca de jogo, nada é guardado (o estado zerado do jogo novo não apaga as rodadas jogadas do anterior)
+        if (familiaSolo && familiaSolo.cod === cod) familiaSolo.restaurado = false;
         const aberto = await participarAcao({ acao: 'novo-jogo', programa: familiaProgramaParaCompartilhar(g.item.op), codigo }, null);
+        if (familiaSolo && familiaSolo.cod === cod) familiaSolo.restaurado = Boolean(aberto);
         if (aberto) { // o andamento passa a contar para o jogo novo
           if (familiaSolo && familiaSolo.cod === cod) familiaSolo.itemId = g.item.id;
           else familiaSessaoGuardar(cod, { jogoId: g.item.id });
@@ -35004,6 +35052,16 @@ function saveTemplatesToStorage() {
         if (familiaSolo) familiaSoloEncerrar(familiaSolo.cod, familiaSolo.chave);
         const titulo = (item.op.emoji ? item.op.emoji + ' ' : '') + item.op.titulo;
         familiaSolo = { cod: r.data.sessao, chave: r.data.chave, titulo, itemId: item.id, posicoes: {}, jogo: { nome: item.nome, tema: item.tema || '', instrucao: item.instrucao || '', nivel: item.nivel || '', epoca: item.epoca || '' } };
+        // 6.16.53: as rodadas já jogadas deste jogo voltam respondidas. Se não der para devolvê-las, a partida segue sem guardar (não apaga as de antes).
+        const andamento = jogosAndamentoLer(item.id);
+        if (andamento) {
+          iniciar.disabled = true;
+          iniciar.textContent = '⏳ Abrindo as rodadas já jogadas…';
+          const rr = await familiaSessaoPedir({ acao: 'restaurar', sessao: r.data.sessao, chave: r.data.chave, rodadas: andamento.rodadas, nome: andamento.nome || '' });
+          iniciar.disabled = false;
+          iniciar.textContent = '▶️ Iniciar partida sozinho';
+          familiaSolo.restaurado = Boolean(rr && rr.ok);
+        } else familiaSolo.restaurado = true;
         participarAbrir(r.data.sessao);
       });
       acoes.appendChild(iniciar);
@@ -35068,6 +35126,7 @@ function saveTemplatesToStorage() {
         apagar.addEventListener('click', async () => {
           if (!(await askConfirm('Apagar o jogo “' + item.op.titulo + '” deste aparelho?' + (sessao ? ' O código ' + sessao.cod + ' continua valendo até você apagar o compartilhamento.' : ''), 'Apagar jogo'))) return;
           jogosSalvosGravar(jogosSalvosLer().filter(x => x.id !== item.id));
+          jogosAndamentoApagar(item.id); // 6.16.53: as rodadas jogadas dele também
           jogosFecharPainel();
           jogosSalvosPintar();
         });

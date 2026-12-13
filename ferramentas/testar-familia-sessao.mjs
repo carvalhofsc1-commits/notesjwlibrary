@@ -331,6 +331,7 @@ try {
   assert.equal(entSolo.dados.programa.solo, true);
   assert.equal(entSolo.dados.nome, "Jogador");
   assert.ok(entSolo.dados.participanteId); passo("partida sozinho: solo guardado e o administrador entra jogando como Jogador");
+  assert.equal((await chamar({ acao: "restaurar", sessao: avulso.sessao, chave: avulso.chave, rodadas: { 0: { 0: { pts: 1 } } } })).status, 400); passo("6.16.53: restaurar só na partida sozinho");
   const naoSolo = (await chamar({ acao: "criar", programa: { solo: true, titulo: "Adoração", partes: [v2.partes[2]] }, codigo: "codigo-de-teste" })).dados;
   assert.ok(!(await chamar({ acao: "entrar", sessao: naoSolo.sessao, chave: naoSolo.chave })).dados.programa.solo); passo("solo só vale no jogo avulso");
   assert.ok(!("modo" in prog2)); passo("programação da Adoração continua sem modo");
@@ -378,6 +379,22 @@ try {
     assert.equal((await enviarSo(0, errada)).status, 409); passo("a mesma ordem de novo não é conferida (não perde ponto à toa)");
     const c2 = await enviarSo(0, eventos[0]);
     assert.deepEqual(c2.dados.estado.acertos["0"]["0"], { nome: "Jogador", pts: 3 });
+    // 6.16.53: restaurar: a partida nova do mesmo jogo começa com as rodadas jogadas respondidas (a ordem certa sai do servidor, os pontos no limite)
+    const so2 = (await chamar({ acao: "criar", programa: { modo: "jogos", solo: true, titulo: "Ordem", partes: [parteOrdem] }, codigo: "codigo-de-teste" })).dados;
+    { const ipAntes = ipAtual; ipAtual = "203.0.113.88"; // outro ip: a tentativa sem chave conta no limite de erros
+      assert.equal((await chamar({ acao: "restaurar", sessao: so2.sessao, parte: 0, rodadas: { 0: { 0: { pts: 3 } } } })).status, 403); ipAtual = ipAntes; }
+    passo("6.16.53: restaurar sem a chave recusado");
+    const rest = await chamar({ acao: "restaurar", sessao: so2.sessao, chave: so2.chave, nome: "Jogador", rodadas: { 0: { 0: { pts: 99, ordem: "falsa" }, 1: { ninguem: true }, 7: { pts: 1 } }, 5: { 0: { pts: 1 } } } });
+    assert.equal(rest.status, 200, JSON.stringify(rest.dados));
+    assert.deepEqual(rest.dados.estado.acertos["0"]["0"], { nome: "Jogador", pts: 4 }, "os pontos ficam no máximo da rodada (4 acontecimentos)");
+    assert.equal(rest.dados.estado.ordensReveladas["0"]["0"][0].data, "100 AEC", "a ordem certa vem do servidor");
+    assert.deepEqual(rest.dados.estado.acertos["0"]["1"], { nome: "", pts: 0, ninguem: true });
+    assert.equal(rest.dados.estado.reveladas["0"]["1"], "ordem");
+    assert.ok(!("7" in rest.dados.estado.reveladas["0"]) && !("5" in rest.dados.estado.reveladas)); passo("6.16.53: restaurar devolve as rodadas jogadas respondidas (pontos no limite, rodadas e partes inválidas ignoradas)");
+    assert.equal((await chamar({ acao: "enviar-ordem", sessao: so2.sessao, participanteId: (await chamar({ acao: "entrar", sessao: so2.sessao, chave: so2.chave })).dados.participanteId, parte: 0, rodada: 0, ordem: eventos[0] })).status, 409); passo("6.16.53: a rodada restaurada não é jogada de novo");
+    const rei2 = await chamar({ acao: "reiniciar", sessao: so2.sessao, chave: so2.chave, parte: 0, rodada: 0 });
+    assert.ok(!(rei2.dados.estado.reveladas["0"] || {})["0"]); passo("6.16.53: só o Reiniciar libera a rodada de novo");
+    await chamar({ acao: "encerrar", sessao: so2.sessao, chave: so2.chave });
     assert.equal(c2.dados.estado.ordensReveladas["0"]["0"].length, 4);
     assert.ok(!JSON.stringify(c2.dados).includes("200 AEC")); passo("sozinho, ordem certa: 4 menos 1 erro = 3 pontos; só aquela rodada é revelada");
     assert.equal((await enviarSo(0, errada)).status, 409);

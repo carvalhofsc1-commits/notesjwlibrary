@@ -186,6 +186,29 @@ teste("Ordem e data: conferir a ordem (tentativas descontam), revelar a ordem ce
   assert.equal(pedir({ acao: "responder", sessao: ab.data.sessao, participanteId: pa, parte: 0, rodada: 0, texto: "genesis" }).data.estado.reveladas[0][0], "Gênesis");
 });
 
+teste("6.16.53: restaurar devolve as rodadas jogadas respondidas (respostas daqui de dentro, pontos no limite); só o Reiniciar as libera", () => {
+  const p = criarPartida();
+  assert.equal(pedir({ acao: "restaurar", sessao: p.sessao, rodadas: { 0: { 0: { pts: 1 } } } }).status, 403, "sem a chave");
+  const r = pedir({ acao: "restaurar", sessao: p.sessao, chave: p.chave, nome: "Jogador", rodadas: { 0: { 0: { pts: 50, dicas: 2 }, 1: { ninguem: true }, 9: { pts: 1 } } } });
+  assert.ok(r.ok);
+  igual(r.data.estado.acertos[0][0], { nome: "Jogador", pts: 3 });
+  assert.equal(r.data.estado.reveladas[0][0], "Davi");
+  assert.equal(r.data.estado.referenciasReveladas[0][0], "1 Samuel 17:50");
+  assert.equal(r.data.estado.dicas[0][0], 2);
+  igual(r.data.estado.acertos[0][1], { nome: "", pts: 0, ninguem: true });
+  assert.equal(r.data.estado.reveladas[0][1], "Noé");
+  assert.equal(r.data.estado.reveladas[0][9], undefined);
+  const ordem = [{ data: "1 AEC", evento: "A" }, { data: "2 AEC", evento: "B" }];
+  const c = pedir({ acao: "criar", programa: { titulo: "O", emoji: "🕰️", modo: "jogos", solo: true, partes: [{ nome: "J", jogo: { tipo: "Ordem e data", idTipo: "ordem_data", comoJogar: "x", rodadas: [], itens: [], tabelas: [{ itens: ["B", "A"], ordem }] } }] } });
+  const pid = pedir({ acao: "entrar", sessao: c.data.sessao, chave: c.data.chave }).data.participanteId;
+  const ro = pedir({ acao: "restaurar", sessao: c.data.sessao, chave: c.data.chave, rodadas: { 0: { 0: { pts: 9 } } } });
+  igual(ro.data.estado.ordensReveladas[0][0], ordem);
+  assert.equal(ro.data.estado.acertos[0][0].pts, 2);
+  assert.equal(pedir({ acao: "enviar-ordem", sessao: c.data.sessao, participanteId: pid, parte: 0, rodada: 0, ordem: ["A", "B"] }).status, 409, "a rodada restaurada não é jogada de novo");
+  const rei = pedir({ acao: "reiniciar", sessao: c.data.sessao, chave: c.data.chave, parte: 0, rodada: 0 });
+  assert.equal((rei.data.estado.reveladas[0] || {})[0], undefined, "o Reiniciar libera");
+});
+
 teste("6.16.27: jogo antigo (sem idTipo) tem as regras do tipo, sem resposta salva pede internet e Jogar novamente libera quem espiou", () => {
   const mk = (jogo) => ({ titulo: "J", emoji: "🎲", modo: "jogos", solo: true, partes: [{ nome: "Jogo", jogo: { comoJogar: "x", itens: [], ...jogo } }] });
   const entrar = (prog) => { const c = pedir({ acao: "criar", programa: prog }); const base = { sessao: c.data.sessao, chave: c.data.chave }; return { ...base, e: pedir({ acao: "entrar", ...base }).data }; };

@@ -103,7 +103,7 @@ async function limparVencidas() {
 // "fulano já respondeu"). Dentro da instância, as ações que gravam de uma mesma sessão também esperam a vez.
 const versoesDoEstado = new WeakMap();
 const gravarEstadoLido = (cod, estado) => put(caminho(cod, "estado.json"), JSON.stringify(estado), { contentType: "application/json; charset=utf-8", seVersao: versoesDoEstado.get(estado) });
-const ACOES_QUE_GRAVAM = new Set(["responder", "voltar-inicio", "liberar", "bloquear", "revelar", "revelar-ordem", "espiar", "dica", "modo-dicas", "sortear-dica", "pontuar", "reiniciar", "novo-jogo", "sortear", "limpar-sorteio", "sortear-questao", "julgar", "julgamento-ia", "foco", "cronometro", "assumir", "passar-direcao", "enviar-ordem"]);
+const ACOES_QUE_GRAVAM = new Set(["responder", "voltar-inicio", "liberar", "bloquear", "revelar", "revelar-ordem", "espiar", "dica", "modo-dicas", "sortear-dica", "pontuar", "reiniciar", "novo-jogo", "sortear", "limpar-sorteio", "sortear-questao", "julgar", "julgamento-ia", "foco", "cronometro", "assumir", "passar-direcao", "enviar-ordem", "restaurar"]);
 const TENTATIVAS_DE_GRAVAR = 12;
 const filasDasSessoes = new Map();
 function naVezDaSessao(cod, tarefa) {
@@ -898,7 +898,7 @@ async function atender(req, res) {
 
     // ----- Daqui em diante, só o dirigente -----
     if (!(await exigirDirigente())) return;
-    const programa = ["liberar", "bloquear", "revelar", "revelar-ordem", "dica", "pontuar", "reiniciar", "sortear", "sortear-questao", "limpar-sorteio", "cronometro", "julgar", "sortear-dica", "modo-dicas", "julgamento-ia", "foco"].includes(acao) ? await lerJson(caminho(cod, "programa.json")) : null;
+    const programa = ["liberar", "bloquear", "revelar", "revelar-ordem", "dica", "pontuar", "reiniciar", "sortear", "sortear-questao", "limpar-sorteio", "cronometro", "julgar", "sortear-dica", "modo-dicas", "julgamento-ia", "foco", "restaurar"].includes(acao) ? await lerJson(caminho(cod, "programa.json")) : null;
     const parteValida = (i) => programa && Number.isInteger(i) && i >= 0 && i < programa.partes.length;
     // 6.14.95: dar dica, revelar ou pontuar com o 👥 ligado ("levar") também leva todos para a questão, senão quem está em outra não vê
     const levarParaAQuestao = (e, parte, rodada) => {
@@ -916,6 +916,45 @@ async function atender(req, res) {
     };
     // 6.14.21: a rodada é do "Ordem e data" (uma tabela de acontecimentos)? Essas não têm "revelar", "pontuar" nem "julgar" de texto.
     const rodadaDeOrdem = (parte, rodada) => Boolean(((((((programa || {}).partes || [])[parte] || {}).jogo || {}).rodadas || [])[rodada] || {}).itens);
+
+    // ----- restaurar (6.16.53): só na partida sozinho. O app guarda neste aparelho as rodadas já jogadas de cada jogo preparado e, ao abrir o
+    // jogo de novo (partida nova), manda só QUAIS rodadas terminaram e os pontos de cada uma ({ parte: { rodada: { pts, ninguem, dicas } } }).
+    // As respostas, as referências e a ordem certa saem de respostas.json (nunca do pedido); os pontos ficam entre 0 e o máximo da rodada.
+    // A rodada volta respondida e só é jogada de novo pelo 🔄 Reiniciar. -----
+    if (acao === "restaurar") {
+      if (!programa || !programa.solo) return erro(res, 400, "Só a partida sozinho guarda as rodadas jogadas.");
+      const pedidas = corpo.rodadas && typeof corpo.rodadas === "object" ? corpo.rodadas : {};
+      const nome = nomeLimpo(corpo.nome) || "Jogador";
+      return gravarEstado((e) => {
+        for (const [p, rodadasDaParte] of Object.entries(pedidas).slice(0, 30)) {
+          const parte = Number(p);
+          if (!parteValida(parte) || !rodadasDaParte || typeof rodadasDaParte !== "object") continue;
+          const respostas = (segredo.respostas || {})[parte] || [];
+          for (const [k, info] of Object.entries(rodadasDaParte).slice(0, 80)) {
+            const rodada = Number(k);
+            if (!Number.isInteger(rodada) || rodada < 0 || rodada >= respostas.length || !info || typeof info !== "object") continue;
+            const ninguem = info.ninguem === true;
+            const ponto = (max) => Math.max(0, Math.min(max, Math.round(Number(info.pts) || 0)));
+            e.acertos = e.acertos || {};
+            if (rodadaDeOrdem(parte, rodada)) {
+              const ordem = ((((segredo.extras || {}).ordens || {})[parte]) || [])[rodada];
+              if (!Array.isArray(ordem)) continue;
+              revelarOrdemDaRodada(e, parte, rodada, ordem);
+              e.acertos[parte] = { ...(e.acertos[parte] || {}), [rodada]: ninguem ? { nome: "", pts: 0, ninguem: true } : { nome, pts: ponto(ordem.length) } };
+              continue;
+            }
+            const r = (programa.partes[parte].jogo && (programa.partes[parte].jogo.rodadas || [])[rodada]) || {};
+            const total = Math.max(1, (String(r.pergunta || "").match(/Dica\s*\d+\s*:/gi) || []).length);
+            const dicas = Math.max(0, Math.min(total, Math.round(Number(info.dicas) || 0)));
+            if (dicas) e.dicas = { ...(e.dicas || {}), [parte]: { ...((e.dicas || {})[parte] || {}), [rodada]: dicas } };
+            e.acertos[parte] = { ...(e.acertos[parte] || {}), [rodada]: ninguem ? { nome: "", pts: 0, ninguem: true } : { nome, pts: ponto(total) } };
+            e.reveladas = e.reveladas || {};
+            e.reveladas[parte] = { ...(e.reveladas[parte] || {}), [rodada]: respostas[rodada] };
+            revelarReferencia(e, parte, rodada);
+          }
+        }
+      });
+    }
 
     // ----- voltar-inicio (6.12.37): volta à tela de boas-vindas: nenhuma parte liberada e nenhuma atual -----
     if (acao === "voltar-inicio") {

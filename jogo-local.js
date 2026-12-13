@@ -297,6 +297,44 @@
       return gravar(s, ed => revelarOrdem(ed, certa));
     }
 
+    // 6.16.53: as rodadas já jogadas deste jogo (guardadas no aparelho) voltam respondidas: as respostas, as referências e a ordem certa saem
+    // daqui de dentro (nunca do pedido); os pontos ficam entre 0 e o máximo da rodada. As mesmas regras do servidor.
+    if (acao === 'restaurar') {
+      const pedidas = objeto(corpo.rodadas);
+      const nome = texto(corpo.nome, 40) || (s.participante && s.participante.nome) || 'Jogador';
+      return gravar(s, ed => {
+        Object.entries(pedidas).slice(0, 30).forEach(([p, daParte]) => {
+          const pi = Number(p);
+          const parteOk = Number.isInteger(pi) && pi >= 0 && pi < s.programa.partes.length;
+          if (!parteOk || !daParte || typeof daParte !== 'object') return;
+          const respostas = s.respostas[pi] || [];
+          Object.entries(daParte).slice(0, 80).forEach(([k, info]) => {
+            const ri = Number(k);
+            if (!Number.isInteger(ri) || ri < 0 || ri >= respostas.length || !info || typeof info !== 'object') return;
+            const ninguem = info.ninguem === true;
+            const ponto = max => Math.max(0, Math.min(max, Math.round(Number(info.pts) || 0)));
+            const acerto = max => (ninguem ? { nome: '', pts: 0, ninguem: true } : { nome, pts: ponto(max) });
+            ed.acertos = Object.assign({}, ed.acertos);
+            const ordem = (s.ordens[pi] || [])[ri];
+            if (Array.isArray(ordem)) {
+              ed.ordensReveladas = Object.assign({}, ed.ordensReveladas, { [pi]: Object.assign({}, (ed.ordensReveladas || {})[pi], { [ri]: ordem }) });
+              ed.reveladas = Object.assign({}, ed.reveladas, { [pi]: Object.assign({}, (ed.reveladas || {})[pi], { [ri]: 'ordem' }) });
+              ed.acertos[pi] = Object.assign({}, ed.acertos[pi], { [ri]: acerto(ordem.length) });
+              return;
+            }
+            const r = ((s.programa.partes[pi].jogo || {}).rodadas || [])[ri] || {};
+            const total = Math.max(1, (String(r.pergunta || '').match(/Dica\s*\d+\s*:/gi) || []).length);
+            const dicas = Math.max(0, Math.min(total, Math.round(Number(info.dicas) || 0)));
+            if (dicas) ed.dicas = Object.assign({}, ed.dicas, { [pi]: Object.assign({}, (ed.dicas || {})[pi], { [ri]: dicas }) });
+            ed.acertos[pi] = Object.assign({}, ed.acertos[pi], { [ri]: acerto(total) });
+            ed.reveladas = Object.assign({}, ed.reveladas, { [pi]: Object.assign({}, (ed.reveladas || {})[pi], { [ri]: respostas[ri] }) });
+            const ref = String(((s.referencias[pi] || [])[ri]) || '');
+            if (ref) ed.referenciasReveladas = Object.assign({}, ed.referenciasReveladas, { [pi]: Object.assign({}, (ed.referenciasReveladas || {})[pi], { [ri]: ref }) });
+          });
+        });
+      });
+    }
+
     if (acao === 'voltar-inicio') return gravar(s, ed => { ed.liberadas = []; ed.atual = null; });
     if (acao === 'liberar' || acao === 'bloquear') {
       if (!parteValida) return falha(400, 'Parte inválida.');
