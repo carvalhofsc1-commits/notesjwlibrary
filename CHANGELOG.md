@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.64
+
+IA: quando o Google recusa a conta escolhida por falta de permissão (erro 403), o aviso diz qual conta foi recusada (empresa ou pessoal), que tentar de novo não resolve e onde o administrador troca a conta (Ajustes → Modelos e agentes de IA → Contas). Antes aparecia só "Não foi possível obter sugestões agora". Vale também para o resumo e a correção do Áudio em texto. O aviso usa o mesmo quadro de destaque do teto de gastos.
+
 ## 6.16.63
 
 Jogos (Perfil bíblico): ao revelar a resposta, aparece a ficha da carta, como a do personagem no Quem sou eu?. Pessoa: quem foi, época, contemporâneos, bom ou mau exemplo e principais feitos, e a lição. Lugar, coisa e ano: o que era (ou o que aconteceu), época, por que é importante, o que aconteceu (ou antes e depois) e os personagens ligados, e a aplicação prática. A qualidade, ou a carta sem detalhes seguros, fica só com a aplicação. A IA escreve a ficha (das cartas do Perspicaz, só com o texto do verbete; também nas cartas prontas), e o servidor tira as datas fora do Apêndice B. O tipo da ficha vai num 8º pedaço da referência; os jogos de antes continuam iguais.

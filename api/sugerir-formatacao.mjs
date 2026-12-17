@@ -10,7 +10,7 @@ import { acessoDoDirigente, codigoValido, dirigenteValido, exigirAcesso, recusar
 import { MODELOS_IA, TAREFAS_DE_ESBOCOS, contaTextoAtual, iaDaTarefa, lerConfigIa, provedorAtual, provedorDoModelo } from "./_iaConfig.mjs";
 import { NOMES_CONTA } from "./_googleToken.mjs";
 import { apagarResultado, guardarResultado, idDePedidoValido, lerResultado, marcarRecebido, pedidosDisponiveis } from "./_pedidos.mjs";
-import { criarClienteIa, erroSemIa, iaDisponivel } from "./_clienteIa.mjs";
+import { criarClienteIa, erroSemIa, iaDisponivel, mensagemSemPermissao } from "./_clienteIa.mjs";
 import { blocoLicoesPara } from "./_memoria.mjs";
 import { aparelhoIdLimpo, registrarUsoIa } from "./_estatisticas.mjs";
 import { debitarCreditosUso, mensagemSeBloqueado, mensagemSeSemCredito, prepararCodigosPessoais } from "./_acessoSite.mjs";
@@ -1060,6 +1060,8 @@ function tratarErro(e, res) {
     );
   }
   console.error("Erro ao chamar a IA:", e?.status, e?.message);
+  const semPermissao = mensagemSemPermissao(e); // 6.16.64
+  if (semPermissao) return erro(res, 502, semPermissao);
   return erro(res, 502, "Não foi possível obter sugestões agora. Tente novamente.");
 }
 

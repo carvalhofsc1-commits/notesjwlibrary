@@ -122,7 +122,7 @@ function respostaDaAnthropic(d, formato) {
 }
 
 async function chamarGemini(p, { maxRetries = 0, timeout = 90_000 } = {}, comEsquema, contaPedida) {
-  const { token, projeto } = await acessoGoogle(contaPedida);
+  const { conta, token, projeto } = await acessoGoogle(contaPedida);
   const regiao = regiaoGemini();
   const host = regiao === "global" ? "aiplatform.googleapis.com" : `${regiao}-aiplatform.googleapis.com`;
   const url = `https://${host}/v1/projects/${projeto}/locations/${regiao}/publishers/google/models/${p.model}:generateContent`;
@@ -145,7 +145,7 @@ async function chamarGemini(p, { maxRetries = 0, timeout = 90_000 } = {}, comEsq
       }
       if (resp.ok && dados) return respostaDaAnthropic(dados, comEsquema);
       const mensagem = (dados && dados.error && dados.error.message) || texto.slice(0, 300) || `HTTP ${resp.status}`;
-      ultimo = Object.assign(new Error(`${resp.status} ${mensagem}`), { status: resp.status });
+      ultimo = Object.assign(new Error(`${resp.status} ${mensagem}`), { status: resp.status, contaGoogle: conta });
       // Alguns modelos não aceitam o nível de raciocínio pedido: tenta de novo sem ele.
       if (resp.status === 400 && /thinking/i.test(mensagem) && corpo.generationConfig.thinkingConfig) {
         const { thinkingConfig, ...resto } = corpo.generationConfig;
@@ -189,6 +189,16 @@ export const erroSemIa = () =>
   provedorAtual() === "anthropic"
     ? "O recurso de IA ainda não está configurado no servidor."
     : `A IA pelo Google Cloud ainda não está configurada no servidor (${NOMES_CONTA[contaTextoAtual()]} do Google).`;
+
+// 6.16.64: o Google recusou por falta de permissão (403; ex.: "Permission 'aiplatform.endpoints.predict' denied"): o aviso diz qual conta foi
+// recusada e onde trocar. "" = não é esse erro (o teto de gastos, também 403, tem o aviso dele).
+export function mensagemSemPermissao(e) {
+  const texto = String((e && e.message) || "");
+  if (!e || e.status !== 403 || /spend\s*cap/i.test(texto) || !/permission|denied|organization policy/i.test(texto)) return "";
+  if (!e.contaGoogle && !/aiplatform/i.test(texto)) return "";
+  const conta = NOMES_CONTA[e.contaGoogle || contaTextoAtual()];
+  return `A ${conta} do Google não tem permissão para usar a IA, por isso o pedido foi recusado. Tentar de novo não resolve: avise o administrador. Ele pode escolher outra conta em Ajustes → Modelos e agentes de IA → Contas, ou pedir a liberação ao responsável pela ${conta}.`;
+}
 
 // Quais modelos a conta ativa realmente consegue usar (6.11.14). Cada modelo recebe um pedido mínimo, pelo provedor que o atenderia:
 // o Gemini pela conta do Google; o Claude pela API da Anthropic ou, com o provedor "vertex", pelo Google Cloud. Só conta como indisponível

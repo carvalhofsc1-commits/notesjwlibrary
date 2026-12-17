@@ -10,7 +10,7 @@ import { debitarCreditosUso, mensagemSeBloqueado, mensagemSeSemCredito, preparar
 import { createHash, createSign, randomBytes } from "node:crypto";
 import { contaAtual, credenciais, prepararConta, tokenDeAcesso, variaveisDaConta } from "./_googleToken.mjs";
 import { iaDaTarefa, lerConfigIa } from "./_iaConfig.mjs";
-import { criarClienteIa, erroSemIa, iaDisponivel } from "./_clienteIa.mjs";
+import { criarClienteIa, erroSemIa, iaDisponivel, mensagemSemPermissao } from "./_clienteIa.mjs";
 import { registrarUsoIa } from "./_estatisticas.mjs";
 import { carregarPrompts } from "./_promptsArmazenados.mjs";
 import { IDENTIFICAR_PARTE, RESUMO_COMPLETO } from "./_prompts.mjs";
@@ -729,6 +729,8 @@ export default async function handler(req, res) {
     if (e && e.status === 400 && /usage limits/i.test(String(e.message))) {
       return erro(res, 429, "O teto de gastos da IA na conta atual (Anthropic · Claude) foi atingido. Você pode informar o administrador sobre a situação. Também há a opção de trocar para uma conta que ainda tenha limite de gastos (opção que só o administrador pode fazer).");
     }
+    const semPermissao = mensagemSemPermissao(e); // 6.16.64: a IA (Gemini), não a transcrição do Google
+    if (semPermissao) return erro(res, 502, semPermissao);
     if (e?.status === 403 || e?.status === 401) {
       return erro(res, 502, "O Google recusou o pedido: confira se a API Speech-to-Text está ativada e se a conta de serviço tem o papel Cliente do Cloud Speech (" + String(e.message).slice(0, 160) + ").");
     }
