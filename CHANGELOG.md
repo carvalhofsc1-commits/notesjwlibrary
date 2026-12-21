@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.65
+
+Formatar: o convite para o FunPlayB abre o novo endereço do jogo, www.funplayb.com.br.
+
 ## 6.16.64
 
 IA: quando o Google recusa a conta escolhida por falta de permissão (erro 403), o aviso diz qual conta foi recusada (empresa ou pessoal), que tentar de novo não resolve e onde o administrador troca a conta (Ajustes → Modelos e agentes de IA → Contas). Antes aparecia só "Não foi possível obter sugestões agora". Vale também para o resumo e a correção do Áudio em texto. O aviso usa o mesmo quadro de destaque do teto de gastos.
