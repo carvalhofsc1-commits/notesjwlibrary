@@ -229,8 +229,9 @@ export const MAX_CARACTERES_EVITAR = 120;
 // 6.12.76: "jogo_versiculos" (os versículos usados no Complete o versículo e no Quem disse isso?, para a próxima noite não repetir).
 // 6.16.36: "jogo_personagens" (os personagens do Quem sou eu?), guardados em maior número (uns 8 jogos), para não voltarem logo.
 // 6.16.38: o servidor não devolve mais essa lista na geração: o app guarda só os personagens REVELADOS (familiaPersonagemRevelado).
-export const CATEGORIAS_EVITAR = Object.freeze(["assuntos", "personagens", "principios", "jesus", "saiba", "ministerio", "criador", "artigos", "canticos", "jogos", "videos", "leituras", "relatos", "jogo_versiculos", "jogo_cartas", "jogo_personagens"]);
-export const MAX_EVITAR_DA_CATEGORIA = Object.freeze({ jogo_personagens: 100 });
+export const CATEGORIAS_EVITAR = Object.freeze(["assuntos", "personagens", "principios", "jesus", "saiba", "ministerio", "criador", "artigos", "canticos", "jogos", "videos", "leituras", "relatos", "jogo_versiculos", "jogo_cartas", "jogo_personagens", "jogo_enigmas"]);
+// 6.16.66: "jogo_enigmas" (as respostas dos Enigmas bíblicos): uns 8 jogos.
+export const MAX_EVITAR_DA_CATEGORIA = Object.freeze({ jogo_personagens: 100, jogo_enigmas: 100 });
 
 const listaCurta = (valor, max, maxChars = MAX_CARACTERES_EVITAR) => {
   const vistos = new Set();
@@ -768,6 +769,7 @@ export const ID_DOS_JOGOS = Object.freeze({
   "Complete o versículo": "complete_versiculo",
   "Abreviações bíblicas (ex.: Os 12 A de C)": "abreviacoes",
   "Perfil bíblico (dicas de pessoas, lugares, coisas e anos)": "perfil_biblico",
+  "Enigmas bíblicos (frases com sentido escondido)": "enigmas",
 });
 
 // 6.13.17: a resposta que o participante escreveu (ou escolheu) bate com a resposta certa? Sem acentos, maiúsculas, pontuação e palavrinhas
@@ -792,6 +794,15 @@ export function respostaConfere(texto, resposta, idTipo = "") {
     const num = nucleoDaResposta(r).replace(/\D/g, "");
     return t.replace(/\D/g, "") === num && !(/\b(?:ec|dc|d c)\b/.test(t) && /aec/.test(nucleoDaResposta(r)));
   }
+  // 6.16.66: nos Enigmas, basta o nome da coisa ("a vara" = "A vara de Arão") ou a resposta inteira com mais palavras ("a jumenta do profeta
+  // Balaão"). Nome próprio ("João Marcos") continua pedindo a resposta inteira.
+  if (idTipo === "enigmas") {
+    const certas = nucleoDaResposta(r).split(" ").filter(Boolean);
+    const ditas = t.split(" ");
+    const principal = r.split(/[^\p{L}\p{N}]+/u).find((w) => w && !PALAVRINHAS.has(normalizarTexto(w))) || "";
+    const nomeComum = /^\p{Ll}/u.test(principal);
+    return certas.length > 0 && ditas.length <= certas.length + 3 && (certas.every((w) => ditas.includes(w)) || (nomeComum && ditas.includes(certas[0]) && ditas.every((w) => certas.includes(w))));
+  }
   return t === nucleoDaResposta(r);
 }
 
@@ -805,6 +816,7 @@ export function idDoJogo(nome) {
   if (/^complete/.test(t)) return "complete_versiculo";
   if (/^abrevia/.test(t)) return "abreviacoes";
   if (/^perfil/.test(t)) return "perfil_biblico";
+  if (/^enigma/.test(t)) return "enigmas";
   return "";
 }
 
@@ -824,7 +836,95 @@ export const RODADAS_DO_JOGO = Object.freeze({
   // 6.13.22: Perfil bíblico: aqui "pedir", "min" e "max" contam só as cartas que a IA escreve a partir dos verbetes oferecidos; o servidor
   // completa com as cartas prontas até CARTAS_DO_PERFIL.
   perfil_biblico: Object.freeze({ pedir: 9, min: 7, max: 9 }),
+  // 6.16.66: a conferência dos enigmas é a mais exigente (tira também o que não faz sentido): pede-se bem mais do que ficam.
+  enigmas: Object.freeze({ pedir: 14, min: 8, max: 12 }),
 });
+
+// ---------- Enigmas bíblicos (6.16.66) ----------
+// Cada enigma é uma resposta (pessoa, objeto, animal, planta, lugar ou acontecimento) descrita por frases de sentido escondido. A IA manda cada
+// frase com a explicação e o versículo que a sustenta: a frase que não se explica com a Bíblia não entra. O servidor monta a pergunta
+// ("Enigma: “…” Dica 1: … Dica 2: … Dica 3: …"), sem nenhuma dica aberta no começo (valem 4 pontos sem dica), e a explicação de cada frase vai
+// na ficha da resposta (tipo "enigma"), mostrada na revelação.
+export const DICAS_DO_ENIGMA = 3;
+export const FRASES_DO_ENIGMA = Object.freeze({ facil: Object.freeze({ min: 2, max: 3 }), medio: Object.freeze({ min: 3, max: 4 }), dificil: Object.freeze({ min: 4, max: 5 }) });
+export const FINAIS_DO_ENIGMA = Object.freeze(["Quem sou eu?", "O que sou eu?", "Que lugar sou eu?", "Que acontecimento sou eu?", "Quem somos nós?", "O que somos nós?"]);
+export const REGRAS_DOS_ENIGMAS =
+  "Leiam o enigma com calma: cada frase tem um sentido escondido, e todas falam da mesma resposta, que está na Bíblia. Quem descobrir primeiro diz (ou envia pelo app) a resposta. Se ninguém souber, há 3 dicas. Quanto menos dicas, mais pontos: sem dica, 4 pontos; com 1 dica, 3; com 2, 2; com 3, 1. Cada resposta errada tira 1 ponto da questão em que foi dada (a questão nunca fica abaixo de zero, e o desconto não passa para as outras questões). Na resposta, o app explica o sentido de cada frase.";
+// Palavras que podem aparecer no enigma mesmo estando na resposta (não a entregam).
+const PALAVRAS_LIVRES_DO_ENIGMA = new Set("grande grandes primeiro primeira ultimo ultima povo homem mulher filho filha para pelo pela".split(" "));
+export const chaveDoEnigma = (resposta) => nucleoDaResposta(resposta);
+// "Josué 2:15, 6:22, 23" -> ["Josué 2:15", "Josué 6:22, 23"]; "Josué 2:1, Mateus 1:5" -> os dois: o servidor lê cada trecho em separado.
+export function referenciasSeparadas(ref) {
+  let livro = "";
+  return String(ref || "")
+    .split(/\s*;\s*|\s*,\s*(?=(?:\d\s+)?\p{Lu}|\d+:\d)/u)
+    .map((t) => {
+      const p = t.trim();
+      const m = p.match(/^((?:\d\s+)?\p{L}[\p{L}\s]*?)\s+\d/u);
+      if (m) livro = m[1];
+      return m || !livro ? p : `${livro} ${p}`;
+    })
+    .filter((p) => /\d/.test(p));
+}
+// Uma rodada da IA -> { rodada: { pergunta, resposta, referencia, licao, ficha, frases, refs } } ou { motivo } (por que não serve).
+// limpar(texto, max) é a limpeza do texto gerado.
+export function enigmaMontado(bruta, { nivel = "medio", limpar = (t, n) => String(t || "").trim().slice(0, n) } = {}) {
+  const b = bruta && typeof bruta === "object" ? bruta : {};
+  const curto = (t, n) => limpar(t, n).replace(/[“”"¦→]/g, "").replace(/Dica\s*\d+\s*:/gi, "").replace(/\s+/g, " ").trim();
+  const comPonto = (t) => (/[.!?…]$/.test(t) ? t : `${t.replace(/[,;:]+$/, "")}.`);
+  const resposta = curto(b.resposta, 80).replace(/[.!]+$/, "");
+  if (!resposta || resposta.split(" ").length > 7) return { motivo: "a resposta tem de ser curta (até 7 palavras)" };
+  const limites = FRASES_DO_ENIGMA[nivel] || FRASES_DO_ENIGMA.medio;
+  const frases = (Array.isArray(b.frases) ? b.frases : [])
+    .map((f) => ({ frase: curto(f && f.frase, 170), explicacao: curto(f && f.explicacao, 230), referencia: curto(f && f.referencia, 80) }))
+    .filter((f) => f.frase && !FINAIS_DO_ENIGMA.some((x) => normalizarTexto(x) === normalizarTexto(f.frase)));
+  if (frases.length < limites.min) return { motivo: `são de ${limites.min} a ${limites.max} frases neste nível` };
+  const usadas = frases.slice(0, limites.max);
+  if (usadas.some((f) => f.explicacao.length < 10 || !/\d/.test(f.referencia))) return { motivo: "toda frase precisa da explicação e do versículo" };
+  const dicas = (Array.isArray(b.dicas) ? b.dicas : []).map((d) => curto(d, 200)).filter((d) => d.length >= 8);
+  if (dicas.length < DICAS_DO_ENIGMA) return { motivo: `são ${DICAS_DO_ENIGMA} dicas` };
+  const proibidas = nucleoDaResposta(resposta).split(" ").filter((w) => w.length >= 3 && !PALAVRAS_LIVRES_DO_ENIGMA.has(w));
+  const entrega = (t) => {
+    const ws = nucleoDaResposta(t).split(" ");
+    return proibidas.some((p) => ws.some((w) => w === p || w === `${p}s` || `${w}s` === p));
+  };
+  if ([...usadas.map((f) => f.frase), ...dicas.slice(0, DICAS_DO_ENIGMA)].some(entrega)) return { motivo: "o enigma ou uma dica traz uma palavra da resposta" };
+  const final = FINAIS_DO_ENIGMA.find((x) => normalizarTexto(x) === normalizarTexto(b.final)) || "O que sou eu?";
+  const enigma = [...usadas.map((f) => comPonto(f.frase)), final].join(" ");
+  const partes = usadas.map((f) => `“${f.frase.replace(/[.;,]+$/, "")}” → ${comPonto(f.explicacao)} (${f.referencia})`);
+  return {
+    rodada: {
+      pergunta: `Enigma: “${enigma}” ${dicas.slice(0, DICAS_DO_ENIGMA).map((d, i) => `Dica ${i + 1}: ${comPonto(d)}`).join(" ")}`,
+      resposta,
+      referencia: curto(b.referencia, 120) || usadas[0].referencia,
+      licao: limpar(b.licao, 300),
+      ficha: { quem: partes[0] || "", epoca: partes[1] || "", carater: partes[2] || "", feitos: partes[3] || "", contemporaneos: partes[4] || "" },
+      frases: usadas,
+      refs: [...new Set([curto(b.referencia, 120), ...usadas.map((f) => f.referencia)].flatMap(referenciasSeparadas))],
+    },
+  };
+}
+// Os enigmas sem as respostas dos últimos jogos (memória "jogo_enigmas"); as repetidas só voltam se faltarem para o mínimo.
+export function semEnigmasRecentes(rodadas, recentes, min) {
+  const lista = Array.isArray(rodadas) ? rodadas : [];
+  const fora = new Set((Array.isArray(recentes) ? recentes : []).map(chaveDoEnigma));
+  const novas = lista.filter((r) => !fora.has(chaveDoEnigma(r.resposta)));
+  return novas.length >= min ? novas : [...novas, ...lista.filter((r) => fora.has(chaveDoEnigma(r.resposta))).slice(0, min - novas.length)];
+}
+// A mensagem da conferência dos enigmas: cada um com as frases explicadas, as dicas, a resposta e o texto da Bíblia das suas referências.
+export function mensagemDeConferenciaDosEnigmas(rodadas, textos = [], nivel = "medio") {
+  const blocos = (Array.isArray(rodadas) ? rodadas : []).map((r, i) => {
+    const [enigma, ...dicas] = String(r.pergunta || "").split(/\s*Dica\s*\d+\s*:\s*/i);
+    return (
+      `[${i + 1}] ${enigma.trim()}\n` +
+      `RESPOSTA DADA: ${r.resposta}\n` +
+      `FRASES E EXPLICAÇÕES:\n${(r.frases || []).map((f, k) => `  ${k + 1}) ${f.frase} — ${f.explicacao} (${f.referencia})`).join("\n")}\n` +
+      `DICAS: ${dicas.map((d, k) => `${k + 1}) ${d.trim()}`).join(" ")}\n` +
+      `TEXTO DA BÍBLIA: ${String(textos[i] || "").replace(/\s+/g, " ").trim()}`
+    );
+  });
+  return `NÍVEL: ${{ facil: "FÁCIL", dificil: "DIFÍCIL" }[nivel] || "MÉDIO"}\nENIGMAS A CONFERIR (${blocos.length}):\n\n${blocos.join("\n\n")}\n`;
+}
 
 // ---------- Perfil bíblico (6.13.22) ----------
 // Cada carta: a categoria (Pessoa, Lugar, Coisa, Qualidade ou Ano) e de 8 a 12 dicas, da mais difícil para a mais fácil, mostradas uma por vez
@@ -1002,6 +1102,7 @@ const SOMA_DO_TIPO = Object.freeze({
   quem_sou_eu: { semRepetirVersiculo: false, semRepetirResposta: true },
   verdadeiro_falso: { semRepetirVersiculo: false, semRepetirPergunta: true },
   abreviacoes: { semRepetirVersiculo: false, semRepetirResposta: true },
+  enigmas: { semRepetirVersiculo: false, semRepetirResposta: true },
 });
 // A tentativa escolhida recebe as rodadas válidas da outra. Cada tentativa é a de gerarQuadroFamilia:
 // { parte: { jogo }, memoria, falta, trocarTipo, contagens }.
@@ -1019,6 +1120,7 @@ export function somarTentativasDoJogo(escolhida, outra) {
   const memoria = { ...escolhida.memoria };
   if (a.idTipo === "complete_versiculo" || a.idTipo === "quem_disse") memoria.jogo_versiculos = rodadas.map((r) => r.referencia).filter(Boolean);
   if (a.idTipo === "abreviacoes") memoria.jogo_cartas = rodadas.map((r) => r.resposta);
+  if (a.idTipo === "enigmas") memoria.jogo_enigmas = rodadas.map((r) => r.resposta);
   // Verdadeiro ou falso: pelo menos 3 de cada continuam valendo para o jogo somado.
   const verdadeiras = a.idTipo === "verdadeiro_falso" ? rodadas.filter((r) => /^Verdadeiro\b/.test(r.resposta)).length : 0;
   const desequilibrio = a.idTipo === "verdadeiro_falso" && (verdadeiras < 3 || n - verdadeiras < 3) ? `vieram ${verdadeiras} verdadeiras e ${n - verdadeiras} falsas` : "";
@@ -1458,16 +1560,18 @@ export function quemFalaConfere(texto, resposta) {
 // erradas (uma afirmação verdadeira marcada "Falso"; dicas com quem fez e quem recebeu trocados). Por isso, depois da montagem, uma segunda
 // chamada curta à IA confere cada rodada com o TEXTO da referência, transcrito da Bíblia do servidor, e o servidor tira as que o texto contradiz.
 // Os outros 4 tipos já nascem do texto transcrito (ou de dados do servidor) e não precisam dela.
-export const JOGOS_CONFERIDOS_NA_BIBLIA = Object.freeze(["quem_sou_eu", "verdadeiro_falso"]);
+// 6.16.66: os Enigmas têm a conferência própria, que também tira o enigma que não faz sentido ("sem_sentido").
+export const JOGOS_CONFERIDOS_NA_BIBLIA = Object.freeze(["quem_sou_eu", "verdadeiro_falso", "enigmas"]);
 // "sem_texto" não vem da IA: é posto pelo servidor na rodada sem referência ou com referência que a Bíblia do servidor não achou (6.12.79),
 // porque uma rodada que não dá para conferir não pode passar como se tivesse sido conferida.
-export const TIPOS_DE_VEREDITO = Object.freeze(["confere", "contradiz", "nao_consta", "sem_texto"]);
+export const TIPOS_DE_VEREDITO = Object.freeze(["confere", "contradiz", "nao_consta", "sem_texto", "sem_sentido"]);
 
 // O veredito escrito pela IA vira um dos três (qualquer outra coisa, ou vazio, vale "nao_consta": só "contradiz" e "sem_texto" tiram a rodada).
 export function vereditoDaConferencia(valor) {
   const t = normalizarTexto(valor).replace(/\s+/g, "_");
   if (t.startsWith("contradiz") || t === "errada" || t === "errado") return "contradiz";
   if (t.startsWith("sem_texto")) return "sem_texto";
+  if (t.startsWith("sem_sentido")) return "sem_sentido";
   if (t.startsWith("confere")) return "confere";
   return "nao_consta";
 }
@@ -1520,7 +1624,7 @@ export function aplicarConferenciaDoJogo(rodadas, itens) {
   for (const it of itens) {
     const n = Math.round(Number(it && it.n));
     const veredito = vereditoDaConferencia(it && it.veredito);
-    if (n >= 1 && n <= lista.length && !fora.has(n) && (veredito === "contradiz" || veredito === "sem_texto")) fora.set(n, String(it.motivo || "").replace(/\s+/g, " ").trim().slice(0, 300));
+    if (n >= 1 && n <= lista.length && !fora.has(n) && (veredito === "contradiz" || veredito === "sem_texto" || veredito === "sem_sentido")) fora.set(n, String(it.motivo || "").replace(/\s+/g, " ").trim().slice(0, 300));
   }
   return { mantidas: lista.filter((_, i) => !fora.has(i + 1)), rejeitadas: [...fora].map(([n, motivo]) => ({ rodada: lista[n - 1], motivo })) };
 }

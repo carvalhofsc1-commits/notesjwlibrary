@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.65'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.66'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -29096,7 +29096,8 @@ function saveTemplatesToStorage() {
       'Quem disse isso? (frases da Bíblia)',
       'Complete o versículo',
       'Abreviações bíblicas (ex.: Os 12 A de C)',
-      'Perfil bíblico (dicas de pessoas, lugares, coisas e anos)'
+      'Perfil bíblico (dicas de pessoas, lugares, coisas e anos)',
+      'Enigmas bíblicos (frases com sentido escondido)'
     ]);
     const FAMILIA_NOMES_ANTIGOS_DOS_JOGOS = Object.freeze({ 'Ordem dos acontecimentos': 'Ordem e data dos acontecimentos' });
     // Os minutos dos quadros marcados (as orações não entram).
@@ -29125,6 +29126,8 @@ function saveTemplatesToStorage() {
       const jogosBrutos = (Array.isArray(b.jogos) ? b.jogos : []).map(j => FAMILIA_NOMES_ANTIGOS_DOS_JOGOS[j] || j);
       // 6.13.22: o perfil salvo com os 6 jogos de antes todos marcados ganha também o Perfil bíblico (o 7º, novo).
       if (FAMILIA_JOGOS.slice(0, 6).every(j => jogosBrutos.includes(j))) jogosBrutos.push(FAMILIA_JOGOS[6]);
+      // 6.16.66: e o que tinha os 7 ganha também os Enigmas bíblicos (o 8º), só até a escolha dele ser salva neste aparelho (jogosVistos).
+      if (b.jogosVistos === 7 && FAMILIA_JOGOS.slice(0, 7).every(j => jogosBrutos.includes(j))) jogosBrutos.push(FAMILIA_JOGOS[7]);
       let jogos = FAMILIA_JOGOS.filter(j => jogosBrutos.includes(j));
       if (!jogos.length) jogos = FAMILIA_JOGOS.slice();
       return { quadros, canticoInicial, canticoFinal, jogos };
@@ -29535,6 +29538,7 @@ function saveTemplatesToStorage() {
         canticoInicial: document.getElementById('familiaCanticoInicial').checked,
         canticoFinal: document.getElementById('familiaCanticoFinal').checked,
         jogos: familiaChecksLidos(familiaJogosEl),
+        jogosVistos: FAMILIA_JOGOS.length, // 6.16.66: quantos jogos havia ao salvar (um jogo novo entra marcado para quem tinha todos)
         assunto: (familiaAssuntoEl.value || '').trim().slice(0, 300)
       };
     }
@@ -29566,7 +29570,7 @@ function saveTemplatesToStorage() {
       document.querySelectorAll('#familiaCircunstancias details.fam-circ-secao').forEach(d => { d.open = Boolean(d.querySelector('input:checked')); });
       if (typeof salvo.outrasCircunstancias === 'string') familiaOutrasCircEl.value = salvo.outrasCircunstancias;
       // 6.12.70: quadros, cânticos e jogos; o perfil antigo (atividades, duracao, quantidade, jogoPapel) é convertido por familiaQuadrosMigrados.
-      familiaQuadrosAplicar(familiaQuadrosMigrados(salvo));
+      familiaQuadrosAplicar(familiaQuadrosMigrados(Object.assign({ jogosVistos: 7 }, salvo))); // 6.16.66: os perfis de antes conheciam 7 jogos
       if (typeof salvo.assunto === 'string') familiaAssuntoEl.value = salvo.assunto;
       familiaMembrosEl.innerHTML = '';
       const membros = Array.isArray(salvo.membros) && salvo.membros.length ? salvo.membros.slice(0, 12) : [{ papel: 'Pai' }, { papel: 'Mãe' }];
@@ -29636,7 +29640,7 @@ function saveTemplatesToStorage() {
     // As programações novas já vêm com "rodadas" do servidor; nas antigas (só "itens", pergunta e resposta no mesmo texto) a separação é feita
     // aqui, pelos mesmos sinais que o servidor usa: "Resposta:"/"R:", " = ", "(Verdadeiro — Gn 6:14)" ou o último travessão. Só nos jogos de
     // pergunta e resposta; memória, bingo, mímica e desenho continuam como itens. O que não der para separar continua em "itens".
-    const FAMILIA_JOGOS_COM_RESPOSTA = /quem sou|show do milh|abrevia|verdadeiro|quem disse|charada|adivinha|complete|torta/i;
+    const FAMILIA_JOGOS_COM_RESPOSTA = /quem sou|show do milh|abrevia|verdadeiro|quem disse|charada|enigma|adivinha|complete|torta/i;
     function familiaSepararRodada(texto) {
       const t = String(texto || '').replace(/\s+/g, ' ').trim();
       if (!t) return null;
@@ -29678,6 +29682,7 @@ function saveTemplatesToStorage() {
       lugar: ['📍 O que era e onde ficava', '🕰️ Época', '⭐ Por que é importante', '📜 O que aconteceu lá', '👥 Personagens ligados ao lugar'],
       coisa: ['📦 O que era', '🕰️ Época', '⭐ O que representava', '📜 O que aconteceu com ela', '👥 Personagens ligados a ela'],
       ano: ['📅 O que aconteceu', '🕰️ Época', '⭐ Por que é importante', '📜 Antes e depois', '👥 Personagens da época'],
+      enigma: ['🧩', '🧩', '🧩', '🧩', '🧩'] // 6.16.66: nos Enigmas, cada pedaço é "“frase” → explicação (versículo)"
     };
     const familiaRefELicao = ref => {
       const p = String(ref || '').split('¦').map(t => t.trim());
@@ -29686,6 +29691,12 @@ function saveTemplatesToStorage() {
       const historia = (tipo && tipo !== 'pessoa'
         ? [[r[0], p[2]], [r[1], p[3]], [r[2], p[4]], [r[3], p[5]], [r[4], p[6]]]
         : [[r[0], p[2]], [r[1], p[3]], [r[4], p[6]], [r[2], p[4]], [r[3], p[5]]]).filter(([, t]) => t);
+      if (tipo === 'enigma') { // 6.16.66: a frase do enigma vira o rótulo; ao lado, o que ela quer dizer
+        return { ref: p[0], licao: p[1] || '', tipo, historia: historia.map(([rotulo, t]) => {
+          const m = t.match(/^(“[^”]+”)\s*→\s*([\s\S]+)$/);
+          return m ? [rotulo + ' ' + m[1], m[2]] : [rotulo + ' Explicação', t];
+        }) };
+      }
       return { ref: p[0], licao: p[1] || '', historia, tipo };
     };
     const familiaRodadaTexto = r => {
@@ -29857,9 +29868,11 @@ function saveTemplatesToStorage() {
       if (c.rodadas.length) {
         const rod = c.rodadas.map(r => Object.assign(familiaDicasDaRodada(r), { resposta: String(r.resposta || ''), referencia: String(r.referencia || '') }));
         // a 1ª dica já aparece; o estado de cada questão fica guardado ao voltar (6.16.54: e neste aparelho, a questão já respondida)
+        // 6.16.66: nos Enigmas, a questão começa sem nenhuma dica (vale 4 pontos)
+        const noComeco = r => (r.dicas.length && j.idTipo !== 'enigmas' ? 1 : 0);
         const estado = rod.map((r, i) => (i in andamento.q
-          ? { dadas: Math.min(r.dicas.length, Math.max(r.dicas.length ? 1 : 0, Number(andamento.q[i]) || 0)), mostrada: true }
-          : { dadas: r.dicas.length ? 1 : 0, mostrada: false }));
+          ? { dadas: Math.min(r.dicas.length, Math.max(noComeco(r), Number(andamento.q[i]) || 0)), mostrada: true }
+          : { dadas: noComeco(r), mostrada: false }));
         let k = 0;
         const area = el('div', 'fam-jogo-questao');
         const num = el('p', 'fam-jogo-questao-num');
@@ -29881,7 +29894,7 @@ function saveTemplatesToStorage() {
           }
           if (!(await askConfirm('Reiniciar a questão ' + (qual + 1) + '? A resposta volta a ficar escondida, as dicas recomeçam e quem tinha pontuado nela perde esses pontos.', 'Reiniciar questão'))) return;
           s.mostrada = false;
-          s.dadas = rod[qual].dicas.length ? 1 : 0;
+          s.dadas = noComeco(rod[qual]);
           delete placar.porQuestao[qual];
           delete andamento.q[qual];
           guardarAndamento();
@@ -29912,7 +29925,7 @@ function saveTemplatesToStorage() {
           else resp.innerHTML = ICONE_OLHO_FECHADO + ' Resposta escondida';
           resp.classList.toggle('revelada', s.mostrada);
           bDica.hidden = s.mostrada || s.dadas >= r.dicas.length;
-          bDica.textContent = '💡 Próxima dica (vale ' + ptsTexto(Math.max(1, pontosAgora() - 1)) + ')';
+          bDica.textContent = (s.dadas ? '💡 Próxima dica (vale ' : '💡 Dar a 1ª dica (vale ') + ptsTexto(Math.max(1, pontosAgora() - 1)) + ')';
           bResp.innerHTML = s.mostrada ? '🔄 Reiniciar questão' : ICONE_OLHO + ' Mostrar resposta';
           // Quem acertou? Só com jogadores no placar e com a resposta à mostra; tocar de novo no mesmo nome desfaz.
           acerto.hidden = !(s.mostrada && placar.jogadores.length);
@@ -31702,7 +31715,8 @@ function saveTemplatesToStorage() {
       quem_disse: Object.freeze({ nome: 'Quem disse isso?', emoji: '💬', cor: '#db2777' }),
       complete_versiculo: Object.freeze({ nome: 'Complete o versículo', emoji: '📖', cor: '#0891b2' }),
       abreviacoes: Object.freeze({ nome: 'Abreviações bíblicas', emoji: '🔤', cor: '#dc2626' }),
-      perfil_biblico: Object.freeze({ nome: 'Perfil bíblico', emoji: '🃏', cor: '#4f46e5' })
+      perfil_biblico: Object.freeze({ nome: 'Perfil bíblico', emoji: '🃏', cor: '#4f46e5' }),
+      enigmas: Object.freeze({ nome: 'Enigmas bíblicos', emoji: '🧩', cor: '#c026d3' })
     });
     // 6.14.71: o ícone de um jogo dentro do elemento: o desenho próprio, quando houver, ou o emoji.
     function jogoIconePor(el, j) {
@@ -33015,7 +33029,8 @@ function saveTemplatesToStorage() {
       const nome = (m ? m[1] : (String((parte.jogo && parte.jogo.tipo) || '').trim() || semPrefixo)).trim();
       const titulo = m ? m[2].trim() : (nome === semPrefixo ? '' : semPrefixo);
       const chave = (nome + ' ' + String((parte.jogo && parte.jogo.tipo) || '')).toLowerCase();
-      const emojis = /quem sou eu/.test(chave) ? '🧑❓'
+      const emojis = /enigma/.test(chave) ? '🧩❓'
+        : /quem sou eu/.test(chave) ? '🧑❓'
         : /verdadeiro|falso/.test(chave) ? '✅❌'
         : /dica/.test(chave) ? '💡❓'
         : /m[ií]mica|mimica/.test(chave) ? '🎭🤫'
@@ -33157,7 +33172,9 @@ function saveTemplatesToStorage() {
           ? 'Leia a afirmação e toque em Verdadeiro ou Falso. Acertando, você ganha o ponto; errando, a resposta aparece e a questão termina sem pontos.'
           : (dicas
             ? 'Descubra a resposta pelas dicas. ' + (j.idTipo === 'quem_sou_eu' ? 'A 1ª dica já aparece; se precisar, peça a seguinte' : 'Toque em “Dar a 1ª dica” para começar') + ': quanto menos dicas você usar, mais pontos a questão vale (a etiqueta “vale N pontos” mostra o valor de agora). Escreva a resposta (ou segure o 🎤 enquanto fala) e envie.'
-            : 'Leia a questão e escreva a resposta (ou segure o 🎤 enquanto fala), depois envie.');
+            : j.idTipo === 'enigmas' // 6.16.66
+              ? 'Leia o enigma com calma: cada frase tem um sentido escondido, e todas falam da mesma resposta, que está na Bíblia. Se precisar, peça até 3 dicas: sem dica, a questão vale 4 pontos; com 1, vale 3; com 2, vale 2; com 3, vale 1. Escreva a resposta (ou segure o 🎤 enquanto fala) e envie. Na resposta, o app explica o sentido de cada frase.'
+              : 'Leia a questão e escreva a resposta (ou segure o 🎤 enquanto fala), depois envie.');
         const fim = j.idTipo === 'verdadeiro_falso' ? '' : ' Se errar, tente de novo ou toque em “Apelar para a IA”, que confere se a essência da resposta está certa (um erro de grafia ou um conectivo não muda o sentido). “Não sei” mostra a resposta e a questão não pontua.';
         return base + fim + (j.idTipo === 'verdadeiro_falso' ? '' : ' Cada resposta errada tira 1 ponto daquela questão (que nunca fica abaixo de zero).') + ' Use as setas para trocar de questão; sua pontuação aparece no placar.';
       })();
@@ -33374,6 +33391,25 @@ function saveTemplatesToStorage() {
               perg.replaceChildren(rotulo, frase);
             }
           }
+          // 6.16.66: nos Enigmas, o enigma no mesmo destaque, uma frase por linha
+          if (j.idTipo === 'enigmas' && comDicas) {
+            const me = String(intro || '').match(/^Enigma\s*:\s*[“"]([\s\S]+)[”"]\s*$/i);
+            if (me) {
+              perg.classList.add('fam-frase', 'fam-enigma');
+              const rotulo = document.createElement('span');
+              rotulo.className = 'fam-frase-rotulo';
+              rotulo.textContent = '🧩 Decifre o enigma';
+              const texto = document.createElement('strong');
+              texto.className = 'fam-frase-texto';
+              me[1].trim().split(/(?<=[.!?…])\s+/).forEach(f => {
+                const linha = document.createElement('span');
+                linha.className = 'fam-enigma-linha';
+                linha.textContent = f + ' ';
+                texto.appendChild(linha);
+              });
+              perg.replaceChildren(rotulo, texto);
+            }
+          }
           // 6.14.08: nas Abreviações, só "Sigla:" e a sigla, grande e em negrito (vale também para os jogos já preparados)
           if (j.idTipo === 'abreviacoes') {
             const ms = String(comDicas ? intro : r.pergunta || '').match(/^O que significa a sigla\s*[“"](.+?)[”"]\s*\??$/i);
@@ -33483,7 +33519,7 @@ function saveTemplatesToStorage() {
               campoResp.autocomplete = 'off';
               // 6.13.93: gerenciadores de senha (extensões do navegador) não devem tratar a resposta como campo de login
               campoResp.setAttribute('data-lpignore', 'true'); campoResp.setAttribute('data-1p-ignore', 'true'); campoResp.setAttribute('data-form-type', 'other'); campoResp.setAttribute('data-bwignore', 'true');
-              campoResp.placeholder = j.idTipo === 'quem_sou_eu' ? 'Quem é? Escreva o nome' : j.idTipo === 'complete_versiculo' ? 'Qual palavra falta?' : j.idTipo === 'quem_disse' ? 'Quem disse?' : j.idTipo === 'perfil_biblico' ? 'Quem ou o que é?' : 'Sua resposta';
+              campoResp.placeholder = j.idTipo === 'quem_sou_eu' ? 'Quem é? Escreva o nome' : j.idTipo === 'complete_versiculo' ? 'Qual palavra falta?' : j.idTipo === 'quem_disse' ? 'Quem disse?' : j.idTipo === 'perfil_biblico' || j.idTipo === 'enigmas' ? 'Quem ou o que é?' : 'Sua resposta';
               campoResp.setAttribute('aria-label', 'Sua resposta para a questão ' + (k + 1));
               const b = document.createElement('button');
               b.type = 'button';
@@ -33658,7 +33694,7 @@ function saveTemplatesToStorage() {
           });
           // 6.13.98: o botão ▾ de recolher a questão respondida saiu da tela (desnecessário); o objeto continua para o resto do código
           btnRecolher.remove();
-          ref.rodadas.push({ btnRecolher, recolhida: false, li, respBox, ctrlBox, linhaAcerto, sel, btnPontuar, btnEspiar, btnReiniciar, espiada, sig: null, resp, btn: btn || btnRevelarSolo, campoResp, btnEnviar, sincEnviar, btnDica, dicasEls, aguarda, pontos, total: dicas.length, referencia: r.referencia || '', envioEl, area, areaNota, julgarEl, temIntro: Boolean(intro) });
+          ref.rodadas.push({ btnRecolher, recolhida: false, li, respBox, ctrlBox, linhaAcerto, sel, btnPontuar, btnEspiar, btnReiniciar, espiada, sig: null, resp, btn: btn || btnRevelarSolo, campoResp, btnEnviar, sincEnviar, btnDica, dicasEls, aguarda, pontos, total: dicas.length, semDicaNoComeco: j.idTipo === 'enigmas', referencia: r.referencia || '', envioEl, area, areaNota, julgarEl, temIntro: Boolean(intro) });
           ol.appendChild(li);
         });
         // 6.13.62: uma questão por vez: ◀ ▶ trocam de questão; as bolinhas mostram onde está (a atual) e quais já foram respondidas
@@ -34141,7 +34177,7 @@ function saveTemplatesToStorage() {
       const item = solo && solo.jogo ? solo.jogo : jogosSalvosLer().find(x => 'jogo:' + x.id === progId);
       const parte = participar.programa && participar.programa.partes && participar.programa.partes[0];
       const idTipo = parte && parte.jogo ? parte.jogo.idTipo : '';
-      const j = (item && jogosDoNome(item.nome)) || JOGOS_BIBLICOS[['quem_sou_eu', 'verdadeiro_falso', 'ordem_data', 'quem_disse', 'complete_versiculo', 'abreviacoes', 'perfil_biblico'].indexOf(idTipo)];
+      const j = (item && jogosDoNome(item.nome)) || JOGOS_BIBLICOS[['quem_sou_eu', 'verdadeiro_falso', 'ordem_data', 'quem_disse', 'complete_versiculo', 'abreviacoes', 'perfil_biblico', 'enigmas'].indexOf(idTipo)];
       return j ? { j, tema: (item && item.tema) || '', instrucao: (item && item.instrucao) || '', nivel: jogosNivel(item && item.nivel), epoca: jogosEpoca(item && item.epoca) } : null;
     }
     function participarFimMontar() {
@@ -34452,9 +34488,12 @@ function saveTemplatesToStorage() {
         // 6.13.62: os pontos em destaque desde o começo (antes da 1ª dica vale o máximo)
         // 6.13.98: cada resposta errada tira 1 ponto desta questão (de quem errou; nunca abaixo de zero)
         const errosMeus = (erradas[k] || []).filter(x => soloJogo || !participar.nome || x.nome === participar.nome).length;
-        const ptsAgora = Math.max(0, Math.max(1, r.total - Math.max(n, 1) + 1) - errosMeus);
+        // 6.16.66: no Enigma, a questão começa sem dica (vale total + 1), e já dá para responder, ver, revelar e pontuar
+        const semDica = r.semDicaNoComeco;
+        const ptsAgora = Math.max(0, Math.max(1, r.total - (semDica ? n : Math.max(n, 1)) + 1) - errosMeus);
         r.pontos.textContent = comDicas && !revelada ? '⭐ vale ' + ptsAgora + (ptsAgora === 1 ? ' ponto' : ' pontos') + (errosMeus ? ' · −' + errosMeus + (errosMeus === 1 ? ' por erro' : ' por erros') : '') : '';
-        r.resp.hidden = comDicas && n === 0 && !revelada;
+        const naoComecou = comDicas && n === 0 && !semDica;
+        r.resp.hidden = naoComecou && !revelada;
         r.resp.classList.toggle('escondida', !revelada);
         r.resp.classList.toggle('revelada', revelada);
         const acerto = acertos[k];
@@ -34463,7 +34502,7 @@ function saveTemplatesToStorage() {
         if (revelada) participarRespostaPintar(r.resp, String(txt), refRev, { parte: i, rodada: k });
         else r.resp.innerHTML = ICONE_OLHO_FECHADO + ' Resposta escondida'; // olho só de linhas
         if (r.linhaAcerto) {
-          r.linhaAcerto.hidden = Boolean(acerto) || n === 0; // 6.12.04: segue à mostra depois de revelar a resposta, até alguém pontuar
+          r.linhaAcerto.hidden = Boolean(acerto) || (n === 0 && !semDica); // 6.12.04: segue à mostra depois de revelar a resposta, até alguém pontuar
           const sig = nomes.join('|');
           if (r.sig !== sig) { // refaz a lista de nomes só quando ela muda (para não perder a escolha)
             const atual = r.sel.value;
@@ -34476,12 +34515,12 @@ function saveTemplatesToStorage() {
         }
         if (r.btnDica) {
           r.btnDica.hidden = revelada || n >= r.total;
-          r.btnDica.textContent = (modoSorteio ? '🎲 Sortear a ' : '💡 Dar a ') + (n + 1) + 'ª dica' + (n === 0 ? '' : ' (vale ' + Math.max(1, r.total - n) + ')');
+          r.btnDica.textContent = (modoSorteio ? '🎲 Sortear a ' : '💡 Dar a ') + (n + 1) + 'ª dica' + (n === 0 && !semDica ? '' : ' (vale ' + Math.max(1, r.total - n) + ')');
           r.btnDica.disabled = r.animandoDica != null;
         }
-        if (r.btn) r.btn.hidden = revelada || (!soloJogo && comDicas && n === 0); // sozinho, o "Não sei" fica sempre à vista (desabilitado até a 1ª dica)
+        if (r.btn) r.btn.hidden = revelada || (!soloJogo && naoComecou); // sozinho, o "Não sei" fica sempre à vista (desabilitado até a 1ª dica)
         if (r.btnEspiar) { // 6.12.06: "Ver só para mim" some quando a resposta já foi revelada a todos
-          r.btnEspiar.hidden = revelada || (comDicas && n === 0);
+          r.btnEspiar.hidden = revelada || naoComecou;
           if (revelada) r.espiada.hidden = true;
         }
         // 6.13.27: os quadros "Sua resposta" e "Controles" somem quando não têm nada à mostra
@@ -34670,7 +34709,7 @@ function saveTemplatesToStorage() {
     document.getElementById('adoracaoVoltar').addEventListener('click', () => showScreen('inicio'));
 
     // ---- 6.13.45: 🎲 Jogos bíblicos ----
-    // Os mesmos 7 jogos da Adoração em Família, avulsos. O servidor prepara o jogo pela MESMA fase "quadro" (quadro "jogo", só com o tipo
+    // Os mesmos 8 jogos da Adoração em Família, avulsos. O servidor prepara o jogo pela MESMA fase "quadro" (quadro "jogo", só com o tipo
     // escolhido em "jogos"), e a partida em grupo usa a MESMA sessão compartilhada e a MESMA tela ao vivo (programa.modo = 'jogos': o jogo já
     // começa liberado e quem cria o código é o "administrador do jogo"). Assim, o que mudar nos jogos (geração, conferência, respostas, placar,
     // bichinhos, controles do administrador) vale nos dois lugares. A memória do que já saiu (para não repetir) também é a mesma.
@@ -34681,10 +34720,11 @@ function saveTemplatesToStorage() {
       { nome: FAMILIA_JOGOS[3], titulo: 'Quem disse isso?', emoji: '💬', desc: 'Descubra quem disse a frase da Bíblia.' },
       { nome: FAMILIA_JOGOS[4], titulo: 'Complete o versículo', emoji: '📖', desc: 'Diga a palavra que falta no versículo.' },
       { nome: FAMILIA_JOGOS[5], titulo: 'Abreviações bíblicas', emoji: '🔤', desc: 'Decifre siglas como “os 12 A de C”.' },
-      { nome: FAMILIA_JOGOS[6], titulo: 'Perfil bíblico', emoji: '🃏', desc: 'Acerte o nome de pessoas, lugares, coisas e anos' }
+      { nome: FAMILIA_JOGOS[6], titulo: 'Perfil bíblico', emoji: '🃏', desc: 'Acerte o nome de pessoas, lugares, coisas e anos' },
+      { nome: FAMILIA_JOGOS[7], titulo: 'Enigmas bíblicos', emoji: '🧩', desc: 'Decifre frases de sentido escondido.' }
     ];
     // 6.13.62: cada jogo com a sua cor (JOGOS_VISUAL, na mesma ordem dos tipos)
-    ['quem_sou_eu', 'verdadeiro_falso', 'ordem_data', 'quem_disse', 'complete_versiculo', 'abreviacoes', 'perfil_biblico'].forEach((id, i) => {
+    ['quem_sou_eu', 'verdadeiro_falso', 'ordem_data', 'quem_disse', 'complete_versiculo', 'abreviacoes', 'perfil_biblico', 'enigmas'].forEach((id, i) => {
       if (JOGOS_BIBLICOS[i]) { JOGOS_BIBLICOS[i].id = id; JOGOS_BIBLICOS[i].cor = JOGOS_VISUAL[id].cor; JOGOS_BIBLICOS[i].emoji = JOGOS_VISUAL[id].emoji; JOGOS_BIBLICOS[i].imagem = JOGOS_VISUAL[id].imagem; }
     });
     // 6.13.90: o Perfil bíblico é o primeiro da lista dos jogos (a ordem só vale para a tela; cada jogo continua com o seu nome e id)
@@ -35431,8 +35471,8 @@ function saveTemplatesToStorage() {
     const FAMILIA_EVITAR_TIPO = 'familia-evitar';
     const FAMILIA_EVITAR_MAX = 40;
     // 6.16.36: 'jogo_personagens' (os personagens do Quem sou eu?) guarda até 100 (uns 8 jogos), para não voltarem logo.
-    const FAMILIA_EVITAR_CATEGORIAS = ['assuntos', 'personagens', 'principios', 'jesus', 'saiba', 'ministerio', 'criador', 'artigos', 'canticos', 'jogos', 'videos', 'leituras', 'relatos', 'jogo_versiculos', 'jogo_cartas', 'jogo_personagens'];
-    const FAMILIA_EVITAR_MAX_DA = { jogo_personagens: 100 };
+    const FAMILIA_EVITAR_CATEGORIAS = ['assuntos', 'personagens', 'principios', 'jesus', 'saiba', 'ministerio', 'criador', 'artigos', 'canticos', 'jogos', 'videos', 'leituras', 'relatos', 'jogo_versiculos', 'jogo_cartas', 'jogo_personagens', 'jogo_enigmas'];
+    const FAMILIA_EVITAR_MAX_DA = { jogo_personagens: 100, jogo_enigmas: 100 }; // 6.16.66: as respostas dos Enigmas também
     const familiaEvitarMax = cat => FAMILIA_EVITAR_MAX_DA[cat] || FAMILIA_EVITAR_MAX;
     const FAMILIA_USADOS_CHAVES = ['referencias', 'versiculos', 'personagens', 'videos', 'canticos'];
     const familiaChaveTexto = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();

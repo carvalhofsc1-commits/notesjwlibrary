@@ -232,6 +232,23 @@ teste("6.16.27: jogo antigo (sem idTipo) tem as regras do tipo, sem resposta sal
   assert.equal(pedir({ acao: "responder", sessao: p.sessao, participanteId: p.pid, parte: 0, rodada: 0, texto: "Davi" }).ok, true);
 });
 
+teste("6.16.66: Enigmas: abre sem dica valendo 4, cada dica tira 1, basta o nome da coisa e a explicação vem na resposta", () => {
+  const rod = { pergunta: "Enigma: “Não tenho raiz. O que sou eu?” Dica 1: a. Dica 2: b. Dica 3: c.", resposta: "A vara de Arão", referencia: "Números 17:8 ¦ L ¦ “Não tenho raiz” → x ¦  ¦  ¦  ¦  ¦ enigma" };
+  const c = pedir({ acao: "criar", programa: { titulo: "E", emoji: "🧩", modo: "jogos", solo: true, partes: [{ nome: "J", jogo: { tipo: "Enigmas bíblicos (frases com sentido escondido)", comoJogar: "x", itens: [], rodadas: [rod, rod, rod] } }] } }).data;
+  const e = pedir({ acao: "entrar", ...c }).data;
+  assert.equal(e.programa.partes[0].jogo.idTipo, "enigmas");
+  igual(e.estado.dicas, {});
+  const resp = (rodada, texto) => pedir({ acao: "responder", sessao: c.sessao, participanteId: e.participanteId, parte: 0, rodada, texto }).data.estado;
+  const r0 = resp(0, "a vara");
+  assert.equal(r0.acertos[0][0].pts, 4);
+  assert.match(r0.referenciasReveladas[0][0], /enigma$/);
+  pedir({ acao: "dica", ...c, parte: 0, rodada: 1 });
+  resp(1, "Moisés");
+  assert.equal(resp(1, "vara de arao").acertos[0][1].pts, 2, "1 dica e 1 erro");
+  assert.equal(pedir({ acao: "pontuar", ...c, parte: 0, rodada: 2, nome: "Ana" }).data.estado.acertos[0][2].pts, 4, "pontuar sem dica");
+  igual(pedir({ acao: "reiniciar", ...c, parte: 0, rodada: "tudo" }).data.estado.dicas, {});
+});
+
 teste("o que depende de internet responde com um aviso claro", () => {
   const { sessao, chave } = criarPartida();
   const r = pedir({ acao: "novo-jogo", sessao, chave });

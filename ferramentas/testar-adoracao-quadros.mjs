@@ -160,7 +160,7 @@ teste("catálogo dos quadros: 12 na ordem fixa, obrigatórios, minutos (mínimo 
   assert.ok(QUADROS_FAMILIA.every((q) => q.nome && q.emoji && (q.minutos === null) === q.id.startsWith("oracao")));
   for (const q of QUADROS_FAMILIA) for (const chave of q.fontes.livros) assert.ok(nomeDoLivro(chave), `${q.id}: livro "${chave}" não existe em LIVROS`);
   assert.deepEqual(QUADROS_FAMILIA.find((q) => q.id === "principio").perguntasPadrao, ["Que princípio podemos extrair do(s) texto(s) acima?", "Em que situações práticas esse princípio pode nos orientar?"]);
-  assert.equal(JOGOS_FAMILIA.length, 7); // 6.13.22: + Perfil bíblico
+  assert.equal(JOGOS_FAMILIA.length, 8); // 6.13.22: + Perfil bíblico; 6.16.66: + Enigmas bíblicos
   assert.ok(QUADROS_FAMILIA.every((q) => !/culto/i.test(q.nome + q.saida)));
 });
 
@@ -432,7 +432,7 @@ teste("prompts dos quadros: partes editáveis na categoria, sem \"culto\", siste
   const fontes = /FONTES: PRIORIDADE E ATUALIDADE/;
   assert.match(montados.sistemaFamiliaPlano, vocab);
   assert.match(montados.sistemaFamiliaPlano, fontes);
-  assert.deepEqual(Object.keys(montados.sistemaFamiliaQuadro).sort(), ["abertura", "canticos", "criador", "jesus", "jogo", "ministerio", "personagem", "principio", "saiba", "video"]);
+  assert.deepEqual(Object.keys(montados.sistemaFamiliaQuadro).sort(), ["abertura", "canticos", "criador", "enigmas", "jesus", "jogo", "ministerio", "personagem", "principio", "saiba", "video"]);
   for (const [id, s] of Object.entries(montados.sistemaFamiliaQuadro)) {
     assert.match(s, vocab, id);
     assert.match(s, fontes, id);
@@ -505,7 +505,7 @@ teste("Apêndice B: acontecimentos (4 formatos), valor das datas, datas permitid
 
 teste("memória evitar: categorias conhecidas, até 40 por categoria e 120 caracteres, sem repetir", () => {
   assert.equal(ger.MAX_EVITAR_POR_CATEGORIA, 40);
-  assert.deepEqual([...ger.CATEGORIAS_EVITAR], ["assuntos", "personagens", "principios", "jesus", "saiba", "ministerio", "criador", "artigos", "canticos", "jogos", "videos", "leituras", "relatos", "jogo_versiculos", "jogo_cartas", "jogo_personagens"]);
+  assert.deepEqual([...ger.CATEGORIAS_EVITAR], ["assuntos", "personagens", "principios", "jesus", "saiba", "ministerio", "criador", "artigos", "canticos", "jogos", "videos", "leituras", "relatos", "jogo_versiculos", "jogo_cartas", "jogo_personagens", "jogo_enigmas"]);
   const muitos = Array.from({ length: 60 }, (_, i) => "Personagem " + i);
   const e = ger.normalizarEvitar({ personagens: [...muitos, "personagem 0"], assuntos: ["x".repeat(300)], intruso: ["a"], canticos: [12, "12", { n: 1 }] });
   assert.equal(e.personagens.length, 40);
@@ -1065,7 +1065,7 @@ teste("6.12.76: idTipo dos 6 jogos, quantidade de rodadas por tipo e categoria j
   assert.equal(ger.idDoJogo("Mímica"), "");
   assert.deepEqual(Object.keys(ger.RODADAS_DO_JOGO).sort(), Object.values(ger.ID_DOS_JOGOS).sort());
   for (const [id, l] of Object.entries(ger.RODADAS_DO_JOGO)) assert.ok(l.min <= l.pedir && l.min <= l.max && l.max <= 12, id);
-  for (const id of Object.keys(ger.RODADAS_DO_JOGO).filter((x) => x !== "ordem_data" && x !== "perfil_biblico")) assert.equal(ger.RODADAS_DO_JOGO[id].min, 10, "no mínimo 10 rodadas: " + id);
+  for (const id of Object.keys(ger.RODADAS_DO_JOGO).filter((x) => x !== "ordem_data" && x !== "perfil_biblico")) assert.equal(ger.RODADAS_DO_JOGO[id].min, id === "enigmas" ? 8 : 10, "no mínimo 10 rodadas (8 nos Enigmas): " + id);
   assert.equal(ger.CARTAS_DO_PERFIL, 10);
   assert.equal(ger.MIN_RODADAS_PARA_MANTER_O_TIPO, 6);
   assert.ok(ger.CATEGORIAS_EVITAR.includes("jogo_versiculos"));
@@ -1389,7 +1389,7 @@ teste("6.12.77: telas dos jogos (uma questão por vez, Mostrar resposta, ordem r
 // ---------- Patch 6.12.78: conferência dos jogos escritos pela IA com o texto da Bíblia ----------
 
 teste("6.12.78: funções puras da conferência (veredito, mensagem, o que sai e o que volta no pedido de novo)", () => {
-  assert.deepEqual([...ger.JOGOS_CONFERIDOS_NA_BIBLIA], ["quem_sou_eu", "verdadeiro_falso"]);
+  assert.deepEqual([...ger.JOGOS_CONFERIDOS_NA_BIBLIA], ["quem_sou_eu", "verdadeiro_falso", "enigmas"]);
   assert.equal(ger.vereditoDaConferencia("contradiz"), "contradiz");
   assert.equal(ger.vereditoDaConferencia("Contradiz"), "contradiz");
   assert.equal(ger.vereditoDaConferencia("errada"), "contradiz");
@@ -1492,11 +1492,11 @@ teste("6.12.78: prompt da conferência (editável), formato travado, sistema mon
 
 teste("6.12.78: servidor liga a conferência ao jogo (só os 2 tipos, com a Bíblia, tokens contados, falha não tira rodadas)", () => {
   assert.match(servidorJs, /export const SaidaConferenciaJogo = z\.object\(/);
-  assert.match(servidorJs, /const conferirJogoFamilia = async \(idTipo, rodadas\) => \{/);
+  assert.match(servidorJs, /const conferirJogoFamilia = async \(idTipo, rodadas, nivel\) => \{/);
   assert.match(servidorJs, /pd\.ctx\.conferirJogo = conferirJogoFamilia;/);
   assert.match(servidorJs, /id === "jogo" \? 14000 : 6000, system: pd\.sistema/, "o jogo tem teto de saída maior (a saída chegou a ser cortada com 6000)");
   assert.match(servidorJs, /ctx\.conferirJogo && comBiblia && JOGOS_CONFERIDOS_NA_BIBLIA\.includes\(idTipo\) && conferidas\.length/);
-  assert.match(servidorJs, /system: P\.sistemaFamiliaConferir/);
+  assert.match(servidorJs, /P\.sistemaFamiliaConferirEnigmas : P\.sistemaFamiliaConferir;[\s\S]+system: sistema/);
   // Os tokens da conferência entram na conta do quadro (entrada e saída) e uma falha devolve null (as rodadas ficam).
   const ini = servidorJs.indexOf("const conferirJogoFamilia = async");
   const fim = servidorJs.indexOf("const gerarUma = async", ini);
@@ -1603,7 +1603,7 @@ teste("6.12.79 (1): entre duas tentativas, vale a que tem menos problemas e, emp
 teste("6.12.79 (2): rodada sem texto conferível sai (separarPorTexto, sem_texto) e a conferência só roda com a Bíblia respondendo", () => {
   assert.equal(ger.vereditoDaConferencia("sem_texto"), "sem_texto");
   assert.equal(ger.vereditoDaConferencia("Sem texto"), "sem_texto");
-  assert.deepEqual([...ger.TIPOS_DE_VEREDITO], ["confere", "contradiz", "nao_consta", "sem_texto"]);
+  assert.deepEqual([...ger.TIPOS_DE_VEREDITO], ["confere", "contradiz", "nao_consta", "sem_texto", "sem_sentido"]);
   const rodadas = [
     { pergunta: "A", resposta: "Verdadeiro.", referencia: "Atos 7:59, 60" },
     { pergunta: "B", resposta: "Falso.", referencia: "" },
@@ -1689,7 +1689,7 @@ teste("6.12.79 (4): prazo total do quadro (270 s): cada chamada com o tempo que 
   assert.ok(ini > 0 && fim > ini);
   assert.ok(!/criarClienteIa\(\{ maxRetries: 0, timeout: 120_000 \}/.test(corpo), "sem cliente de 120 s fixo");
   assert.equal((corpo.match(/chamarIa\(\r?\n\s+clienteComPrazo\(\),/g) || []).length, 3, "geração, conferência e revisão da leitura");
-  assert.match(corpo, /if \(!fontesConfiguradas\(\) \|\| !P\.sistemaFamiliaConferir \|\| !comTempo\(\)\) return null;/);
+  assert.match(corpo, /if \(!fontesConfiguradas\(\) \|\| !sistema \|\| !comTempo\(\)\) return null;/);
   assert.match(corpo, /if \(problemas\(r\)\.length && body\.refazerRepetido !== true && comTempo\(\)\) \{/);
   assert.match(corpo, /if \(id === "jogo" && r\.trocarTipo && body\.refazerRepetido !== true && comTempo\(\)\) \{/);
   assert.match(corpo, /tipoNovo && idDoJogo\(tipoNovo\) !== idDoJogo\(r\.trocarTipo\) && comTempo\(\)/);
@@ -2314,8 +2314,8 @@ teste("6.16.36: Quem sou eu? com 5 dicas e sem os personagens dos últimos jogos
   // as instruções pedem 5 dicas; o aparelho guarda até 100 personagens
   assert.match(montados.sistemaFamiliaQuadro.jogo, /exatamente 4 dicas, no formato "Dica 1: … Dica 2: … Dica 3: … Dica 4: …"/);
   assert.match(montados.sistemaFamiliaQuadro.jogo, /Quem sou eu\? com exatamente 4 dicas da IA e sem o nome da resposta/);
-  assert.match(appJs, /'jogo_cartas', 'jogo_personagens'\]/);
-  assert.match(appJs, /const FAMILIA_EVITAR_MAX_DA = \{ jogo_personagens: 100 \}/);
+  assert.match(appJs, /'jogo_cartas', 'jogo_personagens', 'jogo_enigmas'\]/);
+  assert.match(appJs, /const FAMILIA_EVITAR_MAX_DA = \{ jogo_personagens: 100, jogo_enigmas: 100 \}/);
 });
 
 teste("6.16.37: Quem sou eu? com a Dica 5 do servidor (sexo e letras do nome) e a lição dentro da carta do personagem", async () => {
@@ -2393,7 +2393,7 @@ teste("6.16.42: o texto bíblico de cada rodada vai junto do jogo (📖 Ler sem 
   assert.match(appJs, /if \(a\.aberto && !a\.texto\) a\.texto = textoPronto \|\| familiaTextoBiblicoGuardado\(ref\);/);
   // a sessão (servidor e partida no aparelho) não mostra o texto antes da revelação: só pergunta (e resposta/referência no segredo)
   const sessaoJs = await readFile(new URL("../api/familia-sessao.mjs", import.meta.url), "utf8");
-  assert.match(sessaoJs, /\? \{ pergunta: texto\(r\.pergunta, 1800\), resposta: texto\(r\.resposta, 600\), referencia: texto\(r\.referencia, 2500\) \} : null/);
+  assert.match(sessaoJs, /\? \{ pergunta: texto\(r\.pergunta, 1800\), resposta: texto\(r\.resposta, 600\), referencia: texto\(r\.referencia, 3200\) \} : null/);
   const localJs = await readFile(new URL("../jogo-local.js", import.meta.url), "utf8");
   assert.match(localJs, /p\.jogo\.rodadas = rodadas\.map\(r => \(\{ pergunta: texto\(r\.pergunta, 1800\) \}\)\)/);
 });
@@ -2721,6 +2721,120 @@ teste("6.16.56: o placar dos jogos com código guarda também quem jogou com 0 p
   gravar("prog:p1", { reveladas: {} }, "", { comNome: true, cod: "ABC", jogadores: ["Ana", "Ana", " Beto ", null] });
   assert.deepEqual(guardado.k["prog:p1"].jogadores, ["Ana", "Beto"]);
   assert.deepEqual(ler("prog:p1").rodadas, {}, "só com os nomes, o registro vale (sem rodadas)");
+});
+
+// ---------- Patch 6.16.66: Enigmas bíblicos ----------
+const enigmaDaVara = () => ({
+  resposta: "A vara de Arão",
+  referencia: "Números 17:7, 8",
+  frases: [
+    { frase: "Não tenho raiz nem terra", explicacao: "Era uma vara cortada, deixada dentro da tenda.", referencia: "Números 17:7" },
+    { frase: "Numa só noite dei flores", explicacao: "No dia seguinte ela já tinha brotado e florescido.", referencia: "Números 17:8" },
+    { frase: "Meu fruto amadureceu dentro de uma tenda", explicacao: "Ela deu amêndoas maduras na tenda do Testemunho.", referencia: "Números 17:8" },
+  ],
+  final: "O que sou eu?",
+  dicas: ["Sou um objeto de madeira, do tempo do deserto.", "Doze como eu passaram a noite diante de Jeová.", "Mostrei quem Jeová tinha escolhido para o sacerdócio."],
+  licao: "Respeitar quem Jeová escolhe é respeitar o próprio Jeová.",
+});
+
+teste("6.16.66: enigma montado (questão, ficha com a explicação de cada frase) e o que não serve", () => {
+  const m = ger.enigmaMontado(enigmaDaVara(), { nivel: "medio" });
+  assert.ok(m.rodada, m.motivo);
+  assert.match(m.rodada.pergunta, /^Enigma: “Não tenho raiz nem terra\. Numa só noite dei flores\. Meu fruto amadureceu dentro de uma tenda\. O que sou eu\?” Dica 1: .+ Dica 2: .+ Dica 3: .+\.$/);
+  assert.deepEqual(m.rodada.refs, ["Números 17:7, 8", "Números 17:7", "Números 17:8"]);
+  const ref = ger.referenciaComLicao(m.rodada.referencia, m.rodada.licao, m.rodada.ficha, "enigma").split(" ¦ ");
+  assert.equal(ref.length, 8);
+  assert.equal(ref[0], "Números 17:7, 8");
+  assert.equal(ref[2], "“Não tenho raiz nem terra” → Era uma vara cortada, deixada dentro da tenda. (Números 17:7)");
+  assert.equal(ref[7], "enigma");
+  const ruim = (mudar, nivel = "medio") => { const e = enigmaDaVara(); mudar(e); return ger.enigmaMontado(e, { nivel }).motivo || ""; };
+  assert.match(ruim(() => {}, "dificil"), /de 4 a 5 frases/, "difícil pede mais frases");
+  assert.match(ruim((e) => { e.frases[0].explicacao = ""; }), /explicação/);
+  assert.match(ruim((e) => { e.frases[1].referencia = ""; }), /versículo/);
+  assert.match(ruim((e) => { e.frases[1].frase = "Uma vara que floresceu"; }), /palavra da resposta/);
+  assert.match(ruim((e) => { e.dicas[2] = "Arão me usava."; }), /palavra da resposta/);
+  assert.match(ruim((e) => { e.dicas.pop(); }), /3 dicas/);
+  assert.match(ruim((e) => { e.resposta = "A vara que o irmão mais velho de Moisés deixou na tenda"; }), /curta/);
+  assert.match(ruim((e) => { e.resposta = ""; }), /curta/);
+  assert.equal(ger.enigmaMontado(null).rodada, undefined);
+  assert.deepEqual(ger.referenciasSeparadas("Josué 2:15, 6:22, 23"), ["Josué 2:15", "Josué 6:22, 23"]);
+  assert.deepEqual(ger.referenciasSeparadas("Josué 2:1, Mateus 1:5; 1 Reis 17:4"), ["Josué 2:1", "Mateus 1:5", "1 Reis 17:4"]);
+  assert.deepEqual(ger.referenciasSeparadas("Números 17:7, 8"), ["Números 17:7, 8"]);
+  const facil = enigmaDaVara();
+  assert.ok(ger.enigmaMontado(facil, { nivel: "facil" }).rodada, "no fácil, até 3 frases");
+});
+
+teste("6.16.66: resposta dos enigmas (coisa: basta o nome; pessoa: a resposta inteira), níveis, memória e conferência", () => {
+  const ok = (t, r) => ger.respostaConfere(t, r, "enigmas");
+  assert.ok(ok("a vara", "A vara de Arão") && ok("Vara de arao", "A vara de Arão") && ok("a jumenta do profeta Balaão", "A jumenta de Balaão"));
+  assert.ok(!ok("Arão", "A vara de Arão") && !ok("vara de Moisés", "A vara de Arão") && !ok("jumento", "A jumenta de Balaão"));
+  assert.ok(ok("a rainha Ester", "Ester") && !ok("João", "João Marcos") && !ok("Davi Saul Moisés Ester Noé", "Ester"), "uma lista de nomes não vale");
+  assert.ok(!ok("", "Ester"));
+  assert.equal(ger.idDoJogo("Enigmas bíblicos (frases com sentido escondido)"), "enigmas");
+  assert.deepEqual({ ...ger.FRASES_DO_ENIGMA.dificil }, { min: 4, max: 5 });
+  const r = (resposta) => ({ resposta });
+  assert.deepEqual(ger.semEnigmasRecentes([r("A vara de Arão"), r("Ester")], ["vara de arao"], 1).map((x) => x.resposta), ["Ester"]);
+  assert.equal(ger.semEnigmasRecentes([r("A vara de Arão"), r("Ester")], ["vara de arao"], 2).length, 2, "volta se faltar para o mínimo");
+  const vara = ger.enigmaMontado(enigmaDaVara()).rodada;
+  const msg = ger.mensagemDeConferenciaDosEnigmas([vara], ["Números 17:8: No dia seguinte"], "dificil");
+  assert.match(msg, /^NÍVEL: DIFÍCIL\nENIGMAS A CONFERIR \(1\)/);
+  assert.match(msg, /RESPOSTA DADA: A vara de Arão/);
+  assert.match(msg, /2\) Numa só noite dei flores — No dia seguinte ela já tinha brotado e florescido\. \(Números 17:8\)/);
+  assert.match(msg, /DICAS: 1\) .+ 2\) .+ 3\) /);
+  const c = ger.aplicarConferenciaDoJogo([r("A"), r("B"), r("C")], [{ n: 1, veredito: "sem_sentido", motivo: "vago" }, { n: 2, veredito: "confere" }, { n: 3, veredito: "contradiz" }]);
+  assert.deepEqual(c.mantidas.map((x) => x.resposta), ["B"]);
+});
+
+teste("6.16.66: instruções próprias (3 níveis, tudo com sentido), na tela de prompts e sem a frase do nível dos outros jogos", async () => {
+  const cat = prompts.PARTES.find((x) => x.id === "adoracao_q_enigmas");
+  for (const n of ["- FÁCIL: 2 ou 3 frases", "- MÉDIO: 3 ou 4 frases", "- DIFÍCIL: 4 ou 5 frases", "TODA FRASE TEM DE FAZER SENTIDO", "nunca o texto: nada de frase confusa", "Recontar o relato não é enigma"]) assert.ok(cat.padrao.includes(n), n);
+  assert.ok(prompts.PARTES.some((x) => x.id === "adoracao_q_conferir_enigmas"));
+  for (const id of ["adoracao_q_enigmas", "adoracao_q_conferir_enigmas"]) assert.ok(!/culto/i.test(prompts.PARTES.find((x) => x.id === id).padrao));
+  const travados = prompts.travadosDe({}).map((t) => t.id);
+  assert.ok(travados.includes("formato_familia_quadro_enigmas") && travados.includes("formato_familia_conferir_enigmas"));
+  const P = prompts.montarPrompts({});
+  const pedir = (nivel, evitar) => montarPedidoQuadroFamilia({ quadro: "jogo", quadros: ["jogo"], formacao: "Casal", jogos: [JOGOS_FAMILIA[7]], nivel, evitar, semente: 5 }, P);
+  const d = await pedir("dificil", { jogo_enigmas: ["A vara de Arão"] });
+  assert.equal(d.sistema, P.sistemaFamiliaQuadro.enigmas);
+  assert.match(d.mensagem, /NÍVEL DESTE JOGO: DIFÍCIL \(4 a 5 frases em cada enigma\)/);
+  assert.match(d.mensagem, /EVITAR \(respostas dos últimos jogos de enigmas[^)]*\): A vara de Arão/);
+  assert.ok(!/NÍVEL DE DIFICULDADE DESTE JOGO/.test(d.mensagem));
+  assert.match((await pedir("medio")).mensagem, /NÍVEL DESTE JOGO: MÉDIO \(3 a 4/);
+  assert.match((await pedir("facil")).mensagem, /NÍVEL DESTE JOGO: FÁCIL \(2 a 3/);
+  // o jogo montado: 12 enigmas, um sem sentido (sai na conferência), um repetido e um sem explicação
+  const nomes = ["mesa", "pedra", "espada", "rede", "cama", "porta", "coroa", "harpa", "lança", "cesta", "tocha", "corda"];
+  const rodadas = nomes.map((x) => ({ ...enigmaDaVara(), resposta: `A ${x}` }));
+  rodadas.push({ ...rodadas[0] }, { ...enigmaDaVara(), resposta: "O poço", frases: enigmaDaVara().frases.map((f) => ({ ...f, explicacao: "" })) });
+  const p = await pedir("medio");
+  let recebidas = 0;
+  p.ctx.conferirJogo = async (id, lista, nivel) => { recebidas = lista.length; assert.equal(id, "enigmas"); assert.equal(nivel, "medio"); return [{ n: 2, veredito: "sem_sentido", motivo: "vago" }]; };
+  const m = await p.prep.montar({ descricao: "x", nome: "Enigmas bíblicos", rodadas });
+  assert.equal(recebidas, 12);
+  assert.equal(m.jogo.rodadas.length, 11);
+  assert.equal(m.jogo.idTipo, "enigmas");
+  assert.equal(m.falta, "");
+  assert.deepEqual(m.memoria.jogo_enigmas.slice(0, 2), ["A mesa", "A espada"]);
+  assert.match(m.jogo.rodadas[0].referencia, /¦ enigma$/);
+  assert.match(m.jogo.comoJogar, /sem dica, 4 pontos/);
+  const pouco = await p.prep.montar({ descricao: "x", nome: "E", rodadas: rodadas.slice(0, 4) });
+  assert.match(pouco.falta, /^vieram 3 rodadas válidas; desta vez mande só 12 enigmas NOVOS/);
+  assert.match(pouco.falta, /A pedra: vago/);
+});
+
+teste("6.16.66: app: o jogo na lista, o enigma em destaque, a explicação por frase e os pontos sem dica", () => {
+  assert.match(appJs, /enigmas: Object\.freeze\(\{ nome: 'Enigmas bíblicos', emoji: '🧩'/);
+  assert.match(appJs, /semDicaNoComeco: j\.idTipo === 'enigmas'/);
+  const bloco = appJs.slice(appJs.indexOf("const FAMILIA_ROTULOS_DA_FICHA = {"), appJs.indexOf("const familiaRodadaTexto ="));
+  const { f, pers } = new Function(bloco + "\nreturn { f: familiaRefELicao, pers: rl => rl.historia.length > 0 && (!rl.tipo || rl.tipo === 'pessoa') };")();
+  const v = ger.enigmaMontado(enigmaDaVara()).rodada;
+  const rl = f(ger.referenciaComLicao(v.referencia, v.licao, v.ficha, "enigma"));
+  assert.equal(rl.tipo, "enigma");
+  assert.deepEqual(rl.historia[1], ["🧩 “Numa só noite dei flores”", "No dia seguinte ela já tinha brotado e florescido. (Números 17:8)"]);
+  assert.equal(rl.historia.length, 3);
+  assert.equal(pers(rl), false, "a resposta de um enigma não entra na memória dos personagens");
+  const app = blocoDoApp();
+  assert.equal(app.familiaQuadrosMigrados({ jogos: JOGOS_FAMILIA.slice(0, 7), jogosVistos: 7 }).jogos.length, 8, "quem tinha todos ganha o novo");
+  assert.equal(app.familiaQuadrosMigrados({ jogos: JOGOS_FAMILIA.slice(0, 7), jogosVistos: 8 }).jogos.length, 7, "quem o desmarcou fica sem ele");
 });
 
 for (const [nome, fn] of testes) {

@@ -119,7 +119,7 @@ function naVezDaSessao(cod, tarefa) {
 function abrirComPrimeiraDica(e, programa, so = null) {
   (programa && Array.isArray(programa.partes) ? programa.partes : []).forEach((p, parte) => {
     const jogo = p && p.jogo;
-    if (!jogo || (so && so.parte !== parte)) return;
+    if (!jogo || (so && so.parte !== parte) || jogo.idTipo === "enigmas") return; // 6.16.66: o enigma abre sozinho, sem nenhuma dica (vale 4 pontos)
     (jogo.rodadas || []).forEach((r, rodada) => {
       if ((so && so.rodada !== undefined && so.rodada !== rodada) || !/Dica\s*1\s*:/i.test(String((r && r.pergunta) || ""))) return;
       e.dicas = { ...(e.dicas || {}) };
@@ -410,7 +410,7 @@ function limparPrograma(op) {
     if (QUADRO_VALIDO.test(String(p.quadro || ""))) parte.quadro = String(p.quadro);
     const j = p.jogo;
     if (j && typeof j === "object") {
-      const rodadas = lista(j.rodadas, 60, (r) => (r && typeof r === "object" && texto(r.pergunta, 1800) ? { pergunta: texto(r.pergunta, 1800), resposta: texto(r.resposta, 600), referencia: texto(r.referencia, 2500) } : null));
+      const rodadas = lista(j.rodadas, 60, (r) => (r && typeof r === "object" && texto(r.pergunta, 1800) ? { pergunta: texto(r.pergunta, 1800), resposta: texto(r.resposta, 600), referencia: texto(r.referencia, 3200) } : null));
       if (rodadas.length) respostas[i] = rodadas.map((r) => r.resposta);
       // 6.12.76: a referência de cada rodada também é resposta (no Complete o versículo e no Quem disse isso? ela entrega a resposta): vai
       // para respostas.json e só chega a todos quando quem dirige revela a rodada (estado.referenciasReveladas).
@@ -1113,7 +1113,7 @@ async function atender(req, res) {
       if (!nome && !ninguem) return erro(res, 400, "Escolha quem acertou.");
       const total = Math.max(1, (String(r.pergunta).match(/Dica\s*\d+\s*:/gi) || []).length);
       const dadas = Math.min(total, Number(((estado.dicas || {})[parte] || {})[rodada]) || 0);
-      if (!dadas && !ninguem) return erro(res, 400, "Dê ao menos a primeira dica antes de pontuar.");
+      if (!dadas && !ninguem && (programa.partes[parte].jogo || {}).idTipo !== "enigmas") return erro(res, 400, "Dê ao menos a primeira dica antes de pontuar.");
       // 6.13.98: o mesmo desconto de 1 ponto por resposta errada de quem acertou, nesta questão (nunca abaixo de zero)
       const errosDoNome = ((((estado.erradas || {})[parte] || {})[rodada]) || []).filter((x) => x && x.nome === nome).length;
       const pts = ninguem ? 0 : Math.max(0, Math.max(1, total - dadas + 1) - errosDoNome);

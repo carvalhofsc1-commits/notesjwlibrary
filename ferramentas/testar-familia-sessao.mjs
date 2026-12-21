@@ -677,6 +677,23 @@ try {
     await chamar({ acao: "encerrar", sessao: s4.sessao, chave: s4.chave });
   }
 
+  // 6.16.66: Enigmas bíblicos: abre sem dica (vale 4), e quem administra já pode pontuar
+  {
+    const enigma = { pergunta: "Enigma: “Não tenho raiz. O que sou eu?” Dica 1: a. Dica 2: b. Dica 3: c.", resposta: "A vara de Arão", referencia: "Números 17:8 ¦ L ¦ “Não tenho raiz” → x ¦  ¦  ¦  ¦  ¦ enigma" };
+    const en = (await chamar({ acao: "criar", codigo: "codigo-de-teste", programa: { titulo: "E", modo: "jogos", partes: [{ nome: "Jogo", jogo: { tipo: "Enigmas bíblicos (frases com sentido escondido)", idTipo: "enigmas", nome: "Enigmas", comoJogar: "x", itens: [], rodadas: [enigma, enigma, enigma] } }] } })).dados;
+    const ana = (await chamar({ acao: "entrar", sessao: en.sessao, nome: "Ana" })).dados;
+    assert.deepEqual(ana.estado.dicas || {}, {});
+    assert.ok(!JSON.stringify(ana.programa).includes("Arão")); passo("enigma: abre sem dica e sem a resposta na tela");
+    const e1 = (await chamar({ acao: "responder", sessao: en.sessao, participanteId: ana.participanteId, parte: 0, rodada: 0, texto: "a vara" })).dados.estado;
+    assert.equal(e1.acertos[0][0].pts, 4);
+    assert.match(e1.referenciasReveladas[0][0], /enigma$/); passo("enigma: sem dica vale 4 e a explicação vem na resposta");
+    await chamar({ acao: "dica", sessao: en.sessao, chave: en.chave, parte: 0, rodada: 1 });
+    assert.equal((await chamar({ acao: "pontuar", sessao: en.sessao, chave: en.chave, parte: 0, rodada: 1, nome: "Ana" })).dados.estado.acertos[0][1].pts, 3);
+    assert.equal((await chamar({ acao: "pontuar", sessao: en.sessao, chave: en.chave, parte: 0, rodada: 2, nome: "Ana" })).dados.estado.acertos[0][2].pts, 4);
+    const re = (await chamar({ acao: "reiniciar", sessao: en.sessao, chave: en.chave, parte: 0, rodada: 1 })).dados.estado;
+    assert.ok(!(re.dicas[0] || {})[1]); passo("enigma: com 1 dica vale 3, dá para pontuar sem dica e reiniciar volta sem dica");
+  }
+
   // Encerrar
   const outra = (await chamar({ acao: "criar", programa, codigo: "codigo-de-teste" })).dados;
   assert.equal((await chamar({ acao: "encerrar", sessao: outra.sessao, chave: outra.chave })).status, 200);

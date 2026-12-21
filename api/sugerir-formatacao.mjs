@@ -45,6 +45,12 @@ import { capaPeloLinkDoJw } from "./_wol.mjs";
 import { artigosDoTopicoDoGuia, buscarNosLivros, buscarVerbete, buscarVersiculos, versiculosDoCapitulo, fontesConfiguradas, textoBiblicoNumerado, lerCanticos, lerEnsinosBiblicos, lerPrincipios, lerTextoDoLivro, lerVerbeteCompleto, localDoTrecho, materiaDoTrecho, nomeDoLivro, siglaDoLivro, precarregarFontes, referenciaPadrao, referenciasNoTexto, resolvedorDeLivros, textoDeGruposBiblicos, paragrafosDoS38 } from "./_fontes.mjs";
 import { JOGOS_FAMILIA, QUADROS_FAMILIA, minutosDosQuadros, quadrosDoPedido } from "./_familiaQuadros.mjs";
 import {
+  FRASES_DO_ENIGMA,
+  REGRAS_DOS_ENIGMAS,
+  chaveDoEnigma,
+  enigmaMontado,
+  mensagemDeConferenciaDosEnigmas,
+  semEnigmasRecentes,
   JOGOS_CONFERIDOS_NA_BIBLIA,
   MIN_CARACTERES_ARTIGO,
   MIN_RODADAS_PARA_MANTER_O_TIPO,
@@ -2777,11 +2783,11 @@ async function responderPesquisa(res, body, P) {
 
 // ---------- Adoração em Família (6.11.02) ----------
 
-// Os 6 tipos de jogo aceitos (6.12.70) vêm de _familiaQuadros.mjs (JOGOS_FAMILIA), com o catálogo dos quadros.
+// Os 8 tipos de jogo aceitos (6.12.70; o 8º, Enigmas bíblicos, na 6.16.66) vêm de _familiaQuadros.mjs (JOGOS_FAMILIA), com o catálogo dos quadros.
 
 // Jogos de pergunta e resposta (as rodadas podem esconder a resposta); memória, bingo, mímica e desenho não entram.
 // A mesma regra e a mesma separação estão no app (familiaConteudoDoJogo), para as programações salvas antes da 6.11.46.
-const JOGOS_COM_RESPOSTA = /quem sou|show do milh|abrevia|verdadeiro|quem disse|charada|adivinha|complete|torta/i;
+const JOGOS_COM_RESPOSTA = /quem sou|show do milh|abrevia|verdadeiro|quem disse|charada|enigma|adivinha|complete|torta/i;
 // "Os 12 A de C = Os doze apóstolos de Cristo" -> { pergunta: "Os 12 A de C", resposta: "Os doze apóstolos de Cristo", referencia: "" }.
 // null = o texto não traz uma resposta separável.
 export function separarRodada(texto) {
@@ -3000,7 +3006,7 @@ function jogoDaFamilia(jogos, j) {
   // Rodadas (pergunta, resposta e referência separadas). Se a IA não as separou num jogo de pergunta e resposta, o servidor separa os
   // itens pelos sinais de sempre ("Resposta:", " = ", "(Verdadeiro — …)", travessão); o que não der para separar continua em "itens".
   const rodadas = (Array.isArray(j.rodadas) ? j.rodadas : [])
-    .map((r) => (r && typeof r === "object" ? { pergunta: limparTextoGerado(r.pergunta, 1800), resposta: limparTextoGerado(r.resposta, 300), referencia: linhaFamilia(r.referencia, 2500) } : null))
+    .map((r) => (r && typeof r === "object" ? { pergunta: limparTextoGerado(r.pergunta, 1800), resposta: limparTextoGerado(r.resposta, 300), referencia: linhaFamilia(r.referencia, 3200) } : null))
     .filter((r) => r && r.pergunta && r.resposta)
     .slice(0, 25);
   if (!rodadas.length && JOGOS_COM_RESPOSTA.test(`${j.tipo || ""} ${j.nome || ""}`)) {
@@ -3093,6 +3099,21 @@ export const SAIDAS_QUADRO_FAMILIA = {
   }),
   canticos: z.object({ numero: z.number().nullable(), descricao: z.string() }),
 };
+// 6.16.66: o jogo Enigmas bíblicos tem a sua saída: cada frase do enigma vem com a explicação e o versículo que a sustenta.
+export const SaidaEnigmas = z.object({
+  descricao: z.string(),
+  nome: z.string(),
+  rodadas: z.array(
+    z.object({
+      resposta: z.string(),
+      referencia: z.string(),
+      frases: z.array(z.object({ frase: z.string(), explicacao: z.string(), referencia: z.string() })),
+      final: z.string(),
+      dicas: z.array(z.string()),
+      licao: z.string(),
+    })
+  ),
+});
 
 // 6.12.78: a conferência dos jogos escritos pela IA (Verdadeiro ou falso e Quem sou eu?) com o texto da Bíblia: uma entrada por rodada
 // ("n" a partir de 1). O veredito é texto livre (confere, contradiz ou nao_consta; o servidor normaliza): só "contradiz" tira a rodada.
@@ -3807,6 +3828,8 @@ const PREPARAR_QUADRO_FAMILIA = {
     // verbete do Perspicaz. Os dois guardam o que saiu na memória "jogo_cartas" (as respostas), para as próximas semanas não repetirem.
     const abrev = idTipo === "abreviacoes";
     const perfil = idTipo === "perfil_biblico";
+    const enigmas = idTipo === "enigmas"; // 6.16.66
+    const nivelDosEnigmas = ctx.nivel || "medio";
     const cartasFora = new Set((ctx.evitar.jogo_cartas || []).map((x) => normalizarTexto(x)));
     const siglasDoBanco = abrev ? embaralhar(SIGLAS_BANCO.filter((s) => !cartasFora.has(normalizarTexto(s[1]))), ctx.semente + 11).slice(0, SIGLAS_DO_BANCO_POR_JOGO) : [];
     const pedir = abrev ? Math.max(4, limite.pedir - siglasDoBanco.length) : limite.pedir;
@@ -3841,12 +3864,15 @@ const PREPARAR_QUADRO_FAMILIA = {
           : `QUANTIDADE: mande ${pedir} rodadas (no mínimo ${minDaIa}; ficam até ${limite.max - siglasDoBanco.length}).\n` +
             (montadoPeloServidor ? listaEvitar("versículos dos jogos", ctx.evitar.jogo_versiculos) : "") +
             (idTipo === "quem_sou_eu" ? listaEvitar("personagens dos últimos jogos Quem sou eu?", ctx.evitar.jogo_personagens) : "") +
+            (enigmas
+              ? `NÍVEL DESTE JOGO: ${{ facil: "FÁCIL", dificil: "DIFÍCIL" }[ctx.nivel] || "MÉDIO"} (${FRASES_DO_ENIGMA[nivelDosEnigmas].min} a ${FRASES_DO_ENIGMA[nivelDosEnigmas].max} frases em cada enigma)\n` + listaEvitar("respostas dos últimos jogos de enigmas", ctx.evitar.jogo_enigmas)
+              : "") +
             (abrev ? listaEvitar("siglas dos jogos", ctx.evitar.jogo_cartas) + (siglasDoBanco.length ? `JÁ NESTE JOGO (siglas que o servidor põe; não repita): ${siglasDoBanco.map((s) => `${s[0]} = ${s[1]}`).join("; ")}\n` : "") : "")) +
       prontasNaMensagem;
     return {
-      sistema: "jogo",
+      sistema: enigmas ? "enigmas" : "jogo",
       tipo,
-      schema: SAIDAS_QUADRO_FAMILIA.jogo,
+      schema: enigmas ? SaidaEnigmas : SAIDAS_QUADRO_FAMILIA.jogo,
       listas,
       contagens: { eventos: eventos.length, ...(perfil ? { candidatosPerfil: candidatos.length } : {}), ...(abrev ? { siglasDoBanco: siglasDoBanco.length } : {}) },
       async montar(o) {
@@ -3858,6 +3884,7 @@ const PREPARAR_QUADRO_FAMILIA = {
         let trocarTipo = "";
         let versiculosDoJogo = [];
         let cartasDoJogo = [];
+        let enigmasDoJogo = [];
         if (perfil) {
           // 6.13.22: cada rodada da IA é uma carta [C#]: as dicas tiradas do verbete (8 a 12, sem a resposta); a resposta e a referência são as do
           // candidato (postas pelo servidor). Com uma carta pronta (um ano, de preferência) na frente, as cartas da IA e as prontas
@@ -3944,6 +3971,62 @@ const PREPARAR_QUADRO_FAMILIA = {
             ordem: tabelas[0].ordem,
             tabelas,
           };
+        } else if (enigmas) {
+          // 6.16.66: cada enigma é montado pelo servidor (enigmaMontado: frases explicadas, 3 dicas, sem palavra da resposta) e conferido com a
+          // Bíblia, frase por frase; sai o que o texto contradiz e o que não faz sentido.
+          const brutas = (Array.isArray(o.rodadas) ? o.rodadas : []).filter((r) => r && typeof r === "object").slice(0, 25);
+          const recusadas = [];
+          let conferidas = [];
+          const vistas = new Set();
+          for (const b of brutas) {
+            const padrao = (r) => referenciaPadrao(linhaFamilia(r, 120));
+            const m = enigmaMontado({ ...b, referencia: padrao(b.referencia), frases: (Array.isArray(b.frases) ? b.frases : []).map((f) => ({ ...f, referencia: padrao(f && f.referencia) })) }, { nivel: nivelDosEnigmas, limpar: limparTextoGerado });
+            const chave = m.rodada && chaveDoEnigma(m.rodada.resposta);
+            if (!m.rodada || !chave || vistas.has(chave)) {
+              recusadas.push({ resposta: linhaFamilia(b.resposta, 80), motivo: m.motivo || "resposta repetida" });
+              continue;
+            }
+            vistas.add(chave);
+            conferidas.push(m.rodada);
+          }
+          conferidas = semDatasForaDoApendice(conferidas, (r) => r.pergunta, permitidas);
+          if (comBiblia) {
+            // A referência da resposta (a do 📖 Ler) tem de existir na Bíblia: senão, vale a da 1ª frase que existir.
+            conferidas = await Promise.all(
+              conferidas.map(async (r) => {
+                for (const ref of r.refs) if ((await buscarVersiculos([ref], 1).catch(() => [])).length) return { ...r, referencia: ref };
+                return r;
+              })
+            );
+          }
+          let rejeitadas = [];
+          let conferidasNaBiblia = 0;
+          if (ctx.conferirJogo && comBiblia && conferidas.length) {
+            const itens = await ctx.conferirJogo(idTipo, conferidas, nivelDosEnigmas).catch(() => null);
+            if (Array.isArray(itens)) {
+              const aplicado = aplicarConferenciaDoJogo(conferidas, itens);
+              conferidas = aplicado.mantidas;
+              rejeitadas = aplicado.rejeitadas;
+              conferidasNaBiblia = 1;
+            }
+          }
+          conferidas = semEnigmasRecentes(conferidas, ctx.evitar.jogo_enigmas, limite.min).slice(0, limite.max);
+          enigmasDoJogo = conferidas.map((r) => r.resposta);
+          jogo = jogoDaFamilia([tipo], { tipo, nome, comoJogar: REGRAS_DOS_ENIGMAS, itens: [], rodadas: conferidas.map((r) => ({ pergunta: r.pergunta, resposta: r.resposta, referencia: referenciaComLicao(r.referencia, r.licao, r.ficha, "enigma") })) });
+          if (jogo) jogo.idTipo = idTipo;
+          tiradas = brutas.length - conferidas.length;
+          contagensDaConferencia = { conferenciaNaBiblia: conferidasNaBiblia, rejeitadasNaBiblia: rejeitadas.length, ...(recusadas.length ? { recusas: recusadas.length } : {}), nivel: nivelDosEnigmas };
+          const validas = jogo ? jogo.rodadas.length : 0;
+          if (validas < limite.min) {
+            const motivos = [
+              ...recusadas.slice(0, 5).map((r) => `${r.resposta || "sem resposta"}: ${r.motivo}`),
+              ...rejeitadas.slice(0, 6).map((x) => `${x.rodada.resposta}: ${x.motivo || "não faz sentido com o texto"}`),
+            ];
+            falta =
+              `vieram ${validas} rodadas válidas; desta vez mande só ${Math.min(limite.pedir, (limite.min - validas) * 2 + 2)} enigmas NOVOS, com outras respostas` +
+              (enigmasDoJogo.length ? ` (já temos: ${enigmasDoJogo.join("; ")})` : "") +
+              (motivos.length ? `; os que saíram: ${motivos.join(" | ")}` : "");
+          }
         } else {
           const brutas = (Array.isArray(o.rodadas) ? o.rodadas : []).filter((r) => r && typeof r === "object").slice(0, 25);
           // Os versículos que não podem voltar: os dos jogos das últimas semanas (memória "jogo_versiculos"), os dos outros quadros desta noite
@@ -4123,7 +4206,7 @@ const PREPARAR_QUADRO_FAMILIA = {
           descricao: descricaoFamilia(o.descricao),
           jogo,
           perguntas: [],
-          memoria: { jogos: [tipo], ...(versiculosDoJogo.length ? { jogo_versiculos: versiculosDoJogo } : {}), ...(cartasDoJogo.length ? { jogo_cartas: cartasDoJogo } : {}) },
+          memoria: { jogos: [tipo], ...(versiculosDoJogo.length ? { jogo_versiculos: versiculosDoJogo } : {}), ...(cartasDoJogo.length ? { jogo_cartas: cartasDoJogo } : {}), ...(enigmasDoJogo.length ? { jogo_enigmas: enigmasDoJogo } : {}) },
           falta,
           trocarTipo,
           contagens: { tiradas, rodadas: jogo ? (ordem ? jogo.tabelas.length : jogo.rodadas.length) : 0, idTipo, ...contagensDaConferencia, ...(perfil ? { cartasDaIa: jogo.rodadas.filter((r) => candidatos.some((c) => c.resposta === r.resposta)).length } : {}) },
@@ -4187,6 +4270,7 @@ export async function montarPedidoQuadroFamilia(body, P) {
   };
   const fraseDoNivel = ctx.nivel ? P.frases?.jogos?.[ctx.nivel === "facil" ? "Dificuldade: Fácil" : "Dificuldade: Difícil"] || "" : "";
   const prep = await PREPARAR_QUADRO_FAMILIA[id](ctx);
+  const comFraseDoNivel = fraseDoNivel && prep.sistema !== "enigmas"; // 6.16.66: os Enigmas têm os três níveis nas próprias instruções
   const tituloPlano = textoLivre(plano.titulo, 120);
   const objetivoPlano = textoLivre(plano.objetivo, 400);
   ctx.plano = { titulo: tituloPlano, objetivo: objetivoPlano }; // 6.13.10: para o objetivo da matéria
@@ -4205,7 +4289,7 @@ export async function montarPedidoQuadroFamilia(body, P) {
     blocoJaUsados(ctx.jaUsados) +
     (trocaDoQuadro ? `TROCA DESTE QUADRO: quem dirige pediu outro no lugar do anterior; faça um quadro diferente (o que o anterior usou está entre os já usados acima).\n` : "") +
     (instrucao ? `INSTRUÇÃO DE QUEM DIRIGE PARA ESTE QUADRO (siga se não contrariar as regras): ${instrucao}\n` : "") +
-    (fraseDoNivel ? `${fraseDoNivel}\n` : "") +
+    (comFraseDoNivel ? `${fraseDoNivel}\n` : "") +
     prep.listas;
   return { ctx, quadro, perfil, prep, mensagem, sistema: P.sistemaFamiliaQuadro[prep.sistema] };
 }
@@ -4264,11 +4348,18 @@ async function gerarQuadroFamilia(res, body, P) {
     // conta do quadro. 6.12.79: a rodada sem referência, ou com referência que a Bíblia do servidor não achou, não pode ser conferida e SAI (veredito
     // "sem_texto", posto pelo servidor, sem gastar a IA), para não passar como se tivesse sido conferida. Devolve [{ n, veredito, motivo }] ou null
     // (sem a Bíblia no servidor, sem tempo, recusa ou erro da IA: as rodadas ficam como estão).
-    const conferirJogoFamilia = async (idTipo, rodadas) => {
+    // 6.16.66: os Enigmas têm as instruções próprias (cada frase e cada dica, com o texto de todos os versículos citados).
+    const conferirJogoFamilia = async (idTipo, rodadas, nivel) => {
+      const enigmas = idTipo === "enigmas";
+      const sistema = enigmas ? P.sistemaFamiliaConferirEnigmas : P.sistemaFamiliaConferir;
       try {
-        if (!fontesConfiguradas() || !P.sistemaFamiliaConferir || !comTempo()) return null;
+        if (!fontesConfiguradas() || !sistema || !comTempo()) return null;
         const textos = await Promise.all(
           rodadas.map(async (r) => {
+            if (enigmas) {
+              const lidos = await Promise.all((r.refs || []).slice(0, 9).map(async (ref) => ({ ref, v: (await buscarVersiculos([ref], 1, { maxVersiculos: 8, maxChars: 1100 }).catch(() => []))[0] })));
+              return lidos.some((x) => x.v && x.v.texto) ? lidos.map((x) => `${x.ref}: ${(x.v && x.v.texto) || "(não achado na Bíblia)"}`).join(" | ") : "";
+            }
             if (!r.referencia) return "";
             const v = (await buscarVersiculos([r.referencia], 1, { maxVersiculos: 8, maxChars: 1800 }).catch(() => []))[0];
             return (v && v.texto) || "";
@@ -4283,7 +4374,7 @@ async function gerarQuadroFamilia(res, body, P) {
         const resposta = await chamarIa(
           clienteComPrazo(),
           P,
-          { max_tokens: P.ia.provedorTarefa === "gemini" ? 16000 : 4000, system: P.sistemaFamiliaConferir, messages: [{ role: "user", content: mensagemDeConferenciaDoJogo(idTipo, aConferir.map((x) => x.rodada), aConferir.map((x) => x.texto)) }] },
+          { max_tokens: P.ia.provedorTarefa === "gemini" ? 16000 : enigmas ? 10000 : 4000, system: sistema, messages: [{ role: "user", content: enigmas ? mensagemDeConferenciaDosEnigmas(aConferir.map((x) => x.rodada), aConferir.map((x) => x.texto), nivel) : mensagemDeConferenciaDoJogo(idTipo, aConferir.map((x) => x.rodada), aConferir.map((x) => x.texto)) }] },
           { schema: SaidaConferenciaJogo, tarefa: "adoracao-familia" }
         );
         entrada += resposta.usage?.input_tokens || 0;
@@ -4333,7 +4424,8 @@ async function gerarQuadroFamilia(res, body, P) {
         P,
         // 6.12.78: o jogo (Quem sou eu? com 10 rodadas de 3 dicas, Verdadeiro ou falso com 14) escreve bastante: com 6000 a saída chegou a ser cortada
         // no meio do JSON; o limite é só um teto (o custo é o que a IA realmente escreve).
-        { max_tokens: P.ia.provedorTarefa === "gemini" ? (id === "jogo" ? 24000 : 16000) : id === "jogo" ? 14000 : 6000, system: pd.sistema, messages: [{ role: "user", content: mensagem }] },
+        // 6.16.66: os Enigmas (até 5 frases explicadas em cada um) escrevem mais que os outros jogos.
+        { max_tokens: pd.sistema === P.sistemaFamiliaQuadro.enigmas ? 32000 : P.ia.provedorTarefa === "gemini" ? (id === "jogo" ? 24000 : 16000) : id === "jogo" ? 14000 : 6000, system: pd.sistema, messages: [{ role: "user", content: mensagem }] },
         { schema: pd.prep.schema, semPensar: pd.prep.semPensar === true, tarefa: "adoracao-familia" }
       );
       entrada += resposta.usage?.input_tokens || 0;

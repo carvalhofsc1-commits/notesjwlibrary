@@ -164,7 +164,7 @@ export const QUADROS_FAMILIA = Object.freeze(
 export const IDS_QUADROS = Object.freeze(QUADROS_FAMILIA.map((q) => q.id));
 export const QUADROS_OBRIGATORIOS = Object.freeze(QUADROS_FAMILIA.filter((q) => q.obrigatorio).map((q) => q.id));
 
-// Os 7 tipos de jogo aceitos (6.13.22: + Perfil bíblico) (os mesmos textos da tela). Os nomes antigos que mudaram ficam em NOMES_ANTIGOS_DOS_JOGOS (migração).
+// Os 8 tipos de jogo aceitos (6.13.22: + Perfil bíblico; 6.16.66: + Enigmas bíblicos) (os mesmos textos da tela). Os nomes antigos que mudaram ficam em NOMES_ANTIGOS_DOS_JOGOS (migração).
 export const JOGOS_FAMILIA = Object.freeze([
   "Quem sou eu? (personagens bíblicos)",
   "Verdadeiro ou falso",
@@ -173,6 +173,7 @@ export const JOGOS_FAMILIA = Object.freeze([
   "Complete o versículo",
   "Abreviações bíblicas (ex.: Os 12 A de C)",
   "Perfil bíblico (dicas de pessoas, lugares, coisas e anos)",
+  "Enigmas bíblicos (frases com sentido escondido)",
 ]);
 export const NOMES_ANTIGOS_DOS_JOGOS = Object.freeze({ "Ordem dos acontecimentos": "Ordem e data dos acontecimentos" });
 

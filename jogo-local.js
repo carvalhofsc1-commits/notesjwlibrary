@@ -1,5 +1,5 @@
 /*
-  6.16.18 — Jogos bíblicos sem internet: a partida SOZINHO roda aqui, no aparelho (desde a 6.16.22, os 7 jogos).
+  6.16.18 — Jogos bíblicos sem internet: a partida SOZINHO roda aqui, no aparelho (desde a 6.16.22, os 8 jogos).
 
   A tela do jogo (app.js) sempre conversa com o servidor (api/familia-sessao.mjs). Este arquivo faz o papel do servidor para a partida sozinho: guarda a
   sessão na memória do aparelho e responde aos mesmos pedidos, com as mesmas regras de pontos (total de dicas − dicas dadas + 1, menos 1 por erro).
@@ -43,11 +43,19 @@
       const num = nucleo(r).replace(/\D/g, '');
       return t.replace(/\D/g, '') === num && !(/\b(?:ec|dc|d c)\b/.test(t) && /aec/.test(nucleo(r)));
     }
+    // 6.16.66: nos Enigmas, basta o nome da coisa ("a vara" = "A vara de Arão") ou a resposta inteira com até 3 palavras a mais.
+    if (idTipo === 'enigmas') {
+      const certas = nucleo(r).split(' ').filter(Boolean);
+      const ditas = t.split(' ');
+      const principal = r.split(/[^\p{L}\p{N}]+/u).find(w => w && !PALAVRINHAS.has(normalizar(w))) || '';
+      const nomeComum = /^\p{Ll}/u.test(principal);
+      return certas.length > 0 && ditas.length <= certas.length + 3 && (certas.every(w => ditas.includes(w)) || (nomeComum && ditas.includes(certas[0]) && ditas.every(w => certas.includes(w))));
+    }
     return t === nucleo(r);
   }
 
   // O tipo do jogo: o idTipo salvo ou, num jogo antigo (sem idTipo), o que o nome diz. 6.16.27: um só lugar para isso.
-  const TIPOS = [['quem_sou_eu', /^quem sou/], ['perfil_biblico', /^perfil/], ['verdadeiro_falso', /^verdadeiro/], ['complete_versiculo', /^complete/], ['quem_disse', /^quem disse/], ['abreviacoes', /^abrevia/], ['ordem_data', /^ordem/]];
+  const TIPOS = [['quem_sou_eu', /^quem sou/], ['perfil_biblico', /^perfil/], ['verdadeiro_falso', /^verdadeiro/], ['complete_versiculo', /^complete/], ['quem_disse', /^quem disse/], ['abreviacoes', /^abrevia/], ['ordem_data', /^ordem/], ['enigmas', /^enigma/]];
   function tipoDoJogo(jogo) {
     if (!jogo) return '';
     if (TIPOS.some(([id]) => id === jogo.idTipo)) return jogo.idTipo;
@@ -82,7 +90,7 @@
   function abrirComPrimeiraDica(e, programa, so) {
     (programa.partes || []).forEach((p, parte) => {
       const jogo = p && p.jogo;
-      if (!jogo || (so && so.parte !== parte)) return;
+      if (!jogo || (so && so.parte !== parte) || jogo.idTipo === 'enigmas') return; // 6.16.66: o enigma abre sozinho, sem nenhuma dica (vale 4 pontos)
       (jogo.rodadas || []).forEach((r, rodada) => {
         if ((so && so.rodada !== undefined && so.rodada !== rodada) || !/Dica\s*1\s*:/i.test(String((r && r.pergunta) || ''))) return;
         e.dicas = Object.assign({}, e.dicas);
@@ -163,7 +171,7 @@
       }
       const rodadas = (p.jogo && Array.isArray(p.jogo.rodadas) ? p.jogo.rodadas : []).filter(r => r && texto(r.pergunta, 1800));
       respostas[i] = rodadas.map(r => texto(r.resposta, 600));
-      if (rodadas.some(r => r.referencia)) referencias[i] = rodadas.map(r => texto(r.referencia, 2500));
+      if (rodadas.some(r => r.referencia)) referencias[i] = rodadas.map(r => texto(r.referencia, 3200));
       p.jogo.rodadas = rodadas.map(r => ({ pergunta: texto(r.pergunta, 1800) })); // só a pergunta vai para a tela
     });
     programa.modo = 'jogos';
@@ -427,7 +435,7 @@
       if (!nome && !ninguem) return falha(400, 'Escolha quem acertou.');
       const total = totalDicas(r);
       const dadas = Math.min(total, Number(((e.dicas || {})[parte] || {})[rodada]) || 0);
-      if (!dadas && !ninguem) return falha(400, 'Dê ao menos a primeira dica antes de pontuar.');
+      if (!dadas && !ninguem && (s.programa.partes[parte].jogo || {}).idTipo !== 'enigmas') return falha(400, 'Dê ao menos a primeira dica antes de pontuar.');
       const errosDoNome = ((((e.erradas || {})[parte] || {})[rodada]) || []).filter(x => x && x.nome === nome).length;
       const pts = ninguem ? 0 : Math.max(0, Math.max(1, total - dadas + 1) - errosDoNome);
       return gravar(s, ed => {

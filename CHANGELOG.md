@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.66
+
+Jogos bíblicos e Adoração em Família: novo jogo 🧩 Enigmas bíblicos (o 8º). Cada enigma traz frases de sentido escondido sobre uma pessoa, um objeto, um animal, um lugar ou um acontecimento da Bíblia. São três níveis: Fácil (2 ou 3 frases), Médio (3 ou 4) e Difícil (4 ou 5, com mais camadas). A questão começa sem dica e vale 4 pontos; cada uma das 3 dicas tira 1 ponto. Na resposta, o app explica o sentido de cada frase com o versículo, e traz a aplicação prática. A IA escreve cada frase com a explicação e o versículo; o servidor recusa o enigma sem explicação ou que entrega a resposta, e uma segunda chamada confere tudo com o texto da Bíblia e tira o que está errado ou não faz sentido. As respostas dos últimos jogos não se repetem. As instruções (jogo e conferência) aparecem na tela de prompts. Quem tinha todos os jogos marcados na Adoração ganha o novo já marcado.
+
 ## 6.16.65
 
 Formatar: o convite para o FunPlayB abre o novo endereço do jogo, www.funplayb.com.br.
