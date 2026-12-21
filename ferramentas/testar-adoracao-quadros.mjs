@@ -2780,6 +2780,7 @@ teste("6.16.66: resposta dos enigmas (coisa: basta o nome; pessoa: a resposta in
   assert.ok(!ok("Arão", "A vara de Arão") && !ok("vara de Moisés", "A vara de Arão") && !ok("jumento", "A jumenta de Balaão"));
   assert.ok(ok("a rainha Ester", "Ester") && !ok("João", "João Marcos") && !ok("Davi Saul Moisés Ester Noé", "Ester"), "uma lista de nomes não vale");
   assert.ok(!ok("", "Ester"));
+  assert.ok(ok("a esposa de Ló", "A mulher de Ló") && ok("mulher de Ló", "A mulher de Ló") && !ok("Ló", "A mulher de Ló"));
   const mar = "A travessia do Mar Vermelho"; // 6.16.69: no acontecimento vale o que ele tem de próprio
   assert.ok(ok("Mar Vermelho", mar) && ok("a passagem pelo mar vermelho", mar) && ok("Jordão", "A travessia do rio Jordão"));
   assert.ok(!ok("a travessia do rio Jordão", mar) && !ok("mar", mar));
@@ -2824,11 +2825,19 @@ teste("6.16.66: instruções próprias (3 níveis, tudo com sentido), na tela de
   const m = await p.prep.montar({ descricao: "x", nome: "Enigmas bíblicos", rodadas });
   assert.equal(recebidas, 12);
   assert.equal(m.jogo.rodadas.length, 12, "os 11 conferidos e o pronto");
-  assert.equal(m.jogo.rodadas.filter((r) => r.resposta === "A travessia do Mar Vermelho").length, 1);
-  const semMar = await pedir("medio", { jogo_enigmas: ["A travessia do Mar Vermelho"] });
+  assert.equal(m.jogo.rodadas.filter((r) => r.resposta === "A escrita na parede").length, 1);
+  // 6.16.70: o Mar Vermelho e a mulher de Ló são só do nível fácil
+  for (const x of ["A travessia do Mar Vermelho", "A mulher de Ló"]) assert.deepEqual([...ger.ENIGMAS_PRONTOS.find((e) => e.resposta === x).niveis], ["facil"]);
+  for (const [nivel, tem] of [["facil", true], ["medio", false], ["dificil", false]]) {
+    const pn = await pedir(nivel);
+    const mn = await pn.prep.montar({ descricao: "x", nome: "E", rodadas: [...rodadas, { ...enigmaDaVara(), resposta: "A mulher de Ló" }, { ...enigmaDaVara(), resposta: "A travessia do Mar Vermelho" }] });
+    assert.equal(mn.jogo.rodadas.some((r) => /Vermelho/.test(r.resposta)), tem, nivel);
+    assert.ok(!mn.jogo.rodadas.some((r) => /Ló$/.test(r.resposta)), "a versão da IA não entra");
+  }
+  const semMar = await pedir("medio", { jogo_enigmas: ["A escrita na parede", "O bastão de Arão"] });
   assert.match(semMar.mensagem, /JÁ PRONTOS \([^)]*\): A travessia do Mar Vermelho; /);
   const m2 = await semMar.prep.montar({ descricao: "x", nome: "E", rodadas: [...rodadas, { ...enigmaDaVara(), resposta: "A arca de Noé" }] });
-  assert.ok(m2.jogo.rodadas.some((r) => r.resposta === "O bastão de Arão"), "o pronto que saiu há pouco dá lugar ao seguinte do nível");
+  assert.ok(m2.jogo.rodadas.some((r) => r.resposta === "A serpente de cobre"), "o pronto que saiu há pouco dá lugar ao seguinte do nível");
   assert.ok(!m2.jogo.rodadas.some((r) => /arca|Vermelho/.test(r.resposta)), "a versão da IA para um pronto não entra");
   assert.equal(m.jogo.idTipo, "enigmas");
   assert.equal(m.falta, "");

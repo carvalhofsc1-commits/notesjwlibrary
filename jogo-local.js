@@ -46,8 +46,9 @@
     }
     // 6.16.66: nos Enigmas, basta o nome da coisa ("a vara" = "A vara de Arão") ou a resposta inteira com até 3 palavras a mais.
     if (idTipo === 'enigmas') {
-      const certas = nucleo(r).split(' ').filter(Boolean);
-      const ditas = t.split(' ');
+      const mesma = w => (w === 'esposa' ? 'mulher' : w); // "a esposa de Ló" = "A mulher de Ló"
+      const certas = nucleo(r).split(' ').filter(Boolean).map(mesma);
+      const ditas = t.split(' ').map(mesma);
       const principal = r.split(/[^\p{L}\p{N}]+/u).find(w => w && !PALAVRINHAS.has(normalizar(w))) || '';
       const nomeComum = /^\p{Ll}/u.test(principal);
       // 6.16.69: num acontecimento vale o que ele tem de próprio ("o mar vermelho" = "A travessia do Mar Vermelho"); a mesma regra do servidor

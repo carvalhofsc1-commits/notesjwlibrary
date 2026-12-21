@@ -798,8 +798,9 @@ export function respostaConfere(texto, resposta, idTipo = "") {
   // 6.16.66: nos Enigmas, basta o nome da coisa ("a vara" = "A vara de Arão") ou a resposta inteira com mais palavras ("a jumenta do profeta
   // Balaão"). Nome próprio ("João Marcos") continua pedindo a resposta inteira.
   if (idTipo === "enigmas") {
-    const certas = nucleoDaResposta(r).split(" ").filter(Boolean);
-    const ditas = t.split(" ");
+    const mesma = (w) => (w === "esposa" ? "mulher" : w); // "a esposa de Ló" = "A mulher de Ló"
+    const certas = nucleoDaResposta(r).split(" ").filter(Boolean).map(mesma);
+    const ditas = t.split(" ").map(mesma);
     const principal = r.split(/[^\p{L}\p{N}]+/u).find((w) => w && !PALAVRINHAS.has(normalizarTexto(w))) || "";
     const nomeComum = /^\p{Ll}/u.test(principal);
     // 6.16.69: num acontecimento vale o que ele tem de próprio: "o mar vermelho" e "a passagem pelo mar vermelho" = "A travessia do Mar Vermelho".
@@ -879,7 +880,26 @@ export const ENIGMAS_PRONTOS = Object.freeze([
       "Do outro lado, Moisés e os israelitas cantaram a Jeová.",
     ],
     licao: "Quando parece que não há saída, vale fazer a nossa parte e confiar: Jeová sabe abrir o caminho.",
-    niveis: ["facil", "medio", "dificil"],
+    niveis: ["facil"], // 6.16.70 (pedido do usuário): este e o da mulher de Ló são do nível fácil, só dele
+  }),
+  Object.freeze({
+    resposta: "A mulher de Ló",
+    referencia: "Gênesis 19:15-26",
+    enigma: "Olhou para trás e virou tempero.",
+    frases: [
+      { frase: "Olhou para trás", explicacao: "Ela desobedeceu à ordem do anjo e olhou para trás durante a fuga.", referencia: "Gênesis 19:17, 26" },
+      { frase: "virou tempero", explicacao: "Ela se tornou uma coluna de sal, e o sal é um tempero.", referencia: "Gênesis 19:26" },
+    ],
+    final: "Quem é?",
+    dicas: [
+      "Saiu de casa às pressas, ao amanhecer.",
+      "Foi levada pela mão para fora da cidade.",
+      "O aviso era claro: fugir sem parar.",
+      "Jesus disse para nos lembrarmos dela.",
+      "A cidade de onde ela fugia era Sodoma.",
+    ],
+    licao: "Quem decide servir a Jeová olha para a frente, sem saudade do que deixou para trás.",
+    niveis: ["facil"],
   }),
   Object.freeze({
     resposta: "A arca de Noé",
@@ -899,6 +919,25 @@ export const ENIGMAS_PRONTOS = Object.freeze([
     ],
     licao: "Obedecer a Jeová, mesmo quando ninguém em volta entende, protege a família.",
     niveis: ["facil"],
+  }),
+  Object.freeze({
+    resposta: "A escrita na parede",
+    referencia: "Daniel 5:1-8",
+    enigma: "Mão sem corpo, recado no reboco.",
+    frases: [
+      { frase: "Mão sem corpo", explicacao: "Apareceram só os dedos de uma mão, e o rei viu a mão que escrevia.", referencia: "Daniel 5:5" },
+      { frase: "recado no reboco", explicacao: "Ela escreveu no reboco da parede do palácio uma mensagem de Deus para o rei.", referencia: "Daniel 5:5, 25" },
+    ],
+    final: "Que acontecimento é?",
+    dicas: [
+      "Uma festa parou de repente.",
+      "Quem viu ficou pálido, e os joelhos batiam um no outro.",
+      "Os sábios do rei não souberam explicar nada.",
+      "Na festa, tinham bebido nas taças do templo de Jeová.",
+      "Daniel explicou tudo ao rei Belsazar.",
+    ],
+    licao: "O que é de Jeová merece respeito, e o que ele diz sempre se cumpre.",
+    niveis: ["medio"], // 6.16.70: a versão do usuário (o rei de joelhos tremendo virou dica)
   }),
   Object.freeze({
     resposta: "O bastão de Arão",

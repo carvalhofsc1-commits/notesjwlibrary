@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.70
+
+Enigmas bíblicos: o enigma da travessia do Mar Vermelho e o da mulher de Ló ("Olhou para trás e virou tempero") são só do nível Fácil; o segundo passa a ser um dos prontos. Os dois viram a régua dos níveis: o Médio e o Difícil têm de ser mais escondidos do que eles, e a conferência recusa neles o que qualquer pessoa acerta na hora. "A esposa de Ló" vale por "A mulher de Ló". O Médio ganha o enigma pronto "Mão sem corpo, recado no reboco" (a escrita na parede), com o rei de joelhos tremendo numa das dicas.
+
 ## 6.16.69
 
 Enigmas bíblicos: enigmas curtos e mais inteligentes. O enunciado passa a ter 1 frase (no máximo 2) e até 12 palavras, em todos os níveis, no estilo "Porta de água, chave de madeira, caçador virou caça"; difícil é a ideia, não o tamanho. O que ficava no enunciado vai para as dicas, que passam de 3 para 5 (sem dica, a questão vale 6 pontos; cada dica tira 1). A IA rascunha três versões de cada enigma e escolhe a melhor; o servidor recusa o enigma comprido, e a conferência recusa o que só conta o relato ao pé da letra. Cada jogo ganha um enigma pronto, já conferido com a Bíblia (o primeiro é o da travessia do Mar Vermelho). Num acontecimento, basta a parte principal da resposta ("Mar Vermelho" vale por "A travessia do Mar Vermelho"). Os jogos já preparados continuam como estavam, com 3 dicas.
