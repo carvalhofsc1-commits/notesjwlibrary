@@ -45,7 +45,8 @@ import { capaPeloLinkDoJw } from "./_wol.mjs";
 import { artigosDoTopicoDoGuia, buscarNosLivros, buscarVerbete, buscarVersiculos, versiculosDoCapitulo, fontesConfiguradas, textoBiblicoNumerado, lerCanticos, lerEnsinosBiblicos, lerPrincipios, lerTextoDoLivro, lerVerbeteCompleto, localDoTrecho, materiaDoTrecho, nomeDoLivro, siglaDoLivro, precarregarFontes, referenciaPadrao, referenciasNoTexto, resolvedorDeLivros, textoDeGruposBiblicos, paragrafosDoS38 } from "./_fontes.mjs";
 import { JOGOS_FAMILIA, QUADROS_FAMILIA, minutosDosQuadros, quadrosDoPedido } from "./_familiaQuadros.mjs";
 import {
-  FRASES_DO_ENIGMA,
+  ENIGMAS_PRONTOS,
+  PALAVRAS_DO_ENIGMA,
   REGRAS_DOS_ENIGMAS,
   chaveDoEnigma,
   enigmaMontado,
@@ -3099,7 +3100,7 @@ export const SAIDAS_QUADRO_FAMILIA = {
   }),
   canticos: z.object({ numero: z.number().nullable(), descricao: z.string() }),
 };
-// 6.16.66: o jogo Enigmas bíblicos tem a sua saída: cada frase do enigma vem com a explicação e o versículo que a sustenta.
+// 6.16.66: o jogo Enigmas bíblicos tem a sua saída: o enigma curto (6.16.69) e cada pedaço dele com a explicação e o versículo que a sustenta.
 export const SaidaEnigmas = z.object({
   descricao: z.string(),
   nome: z.string(),
@@ -3107,6 +3108,8 @@ export const SaidaEnigmas = z.object({
     z.object({
       resposta: z.string(),
       referencia: z.string(),
+      versoes: z.array(z.string()), // os rascunhos: a IA escreve melhor quando tenta mais de uma vez (não vão para o jogo)
+      enigma: z.string(),
       frases: z.array(z.object({ frase: z.string(), explicacao: z.string(), referencia: z.string() })),
       final: z.string(),
       dicas: z.array(z.string()),
@@ -3830,6 +3833,9 @@ const PREPARAR_QUADRO_FAMILIA = {
     const perfil = idTipo === "perfil_biblico";
     const enigmas = idTipo === "enigmas"; // 6.16.66
     const nivelDosEnigmas = ctx.nivel || "medio";
+    // 6.16.69: um enigma pronto (ENIGMAS_PRONTOS) por jogo, do nível escolhido: o primeiro que não saiu nos últimos jogos
+    const enigmasFora = new Set((ctx.evitar.jogo_enigmas || []).map(chaveDoEnigma));
+    const enigmaPronto = (enigmas && ENIGMAS_PRONTOS.find((x) => x.niveis.includes(nivelDosEnigmas) && !enigmasFora.has(chaveDoEnigma(x.resposta)))) || null;
     const cartasFora = new Set((ctx.evitar.jogo_cartas || []).map((x) => normalizarTexto(x)));
     const siglasDoBanco = abrev ? embaralhar(SIGLAS_BANCO.filter((s) => !cartasFora.has(normalizarTexto(s[1]))), ctx.semente + 11).slice(0, SIGLAS_DO_BANCO_POR_JOGO) : [];
     const pedir = abrev ? Math.max(4, limite.pedir - siglasDoBanco.length) : limite.pedir;
@@ -3865,7 +3871,7 @@ const PREPARAR_QUADRO_FAMILIA = {
             (montadoPeloServidor ? listaEvitar("versículos dos jogos", ctx.evitar.jogo_versiculos) : "") +
             (idTipo === "quem_sou_eu" ? listaEvitar("personagens dos últimos jogos Quem sou eu?", ctx.evitar.jogo_personagens) : "") +
             (enigmas
-              ? `NÍVEL DESTE JOGO: ${{ facil: "FÁCIL", dificil: "DIFÍCIL" }[ctx.nivel] || "MÉDIO"} (${FRASES_DO_ENIGMA[nivelDosEnigmas].min} a ${FRASES_DO_ENIGMA[nivelDosEnigmas].max} frases em cada enigma)\n` + listaEvitar("respostas dos últimos jogos de enigmas", ctx.evitar.jogo_enigmas)
+              ? `NÍVEL DESTE JOGO: ${{ facil: "FÁCIL", dificil: "DIFÍCIL" }[ctx.nivel] || "MÉDIO"} (enigma de até ${PALAVRAS_DO_ENIGMA.pedir} palavras, em qualquer nível)\n` + listaEvitar("respostas dos últimos jogos de enigmas", ctx.evitar.jogo_enigmas) + `JÁ PRONTOS (respostas que o servidor usa por conta própria; não faça enigmas delas): ${ENIGMAS_PRONTOS.map((x) => x.resposta).join("; ")}\n`
               : "") +
             (abrev ? listaEvitar("siglas dos jogos", ctx.evitar.jogo_cartas) + (siglasDoBanco.length ? `JÁ NESTE JOGO (siglas que o servidor põe; não repita): ${siglasDoBanco.map((s) => `${s[0]} = ${s[1]}`).join("; ")}\n` : "") : "")) +
       prontasNaMensagem;
@@ -3972,18 +3978,18 @@ const PREPARAR_QUADRO_FAMILIA = {
             tabelas,
           };
         } else if (enigmas) {
-          // 6.16.66: cada enigma é montado pelo servidor (enigmaMontado: frases explicadas, 3 dicas, sem palavra da resposta) e conferido com a
+          // 6.16.66: cada enigma é montado pelo servidor (enigmaMontado: curto, cada pedaço explicado, 5 dicas, sem palavra da resposta) e conferido com a
           // Bíblia, frase por frase; sai o que o texto contradiz e o que não faz sentido.
           const brutas = (Array.isArray(o.rodadas) ? o.rodadas : []).filter((r) => r && typeof r === "object").slice(0, 25);
           const recusadas = [];
           let conferidas = [];
-          const vistas = new Set();
+          const vistas = new Set(ENIGMAS_PRONTOS.map((x) => chaveDoEnigma(x.resposta)));
           for (const b of brutas) {
             const padrao = (r) => referenciaPadrao(linhaFamilia(r, 120));
-            const m = enigmaMontado({ ...b, referencia: padrao(b.referencia), frases: (Array.isArray(b.frases) ? b.frases : []).map((f) => ({ ...f, referencia: padrao(f && f.referencia) })) }, { nivel: nivelDosEnigmas, limpar: limparTextoGerado });
+            const m = enigmaMontado({ ...b, referencia: padrao(b.referencia), frases: (Array.isArray(b.frases) ? b.frases : []).map((f) => ({ ...f, referencia: padrao(f && f.referencia) })) }, { limpar: limparTextoGerado });
             const chave = m.rodada && chaveDoEnigma(m.rodada.resposta);
             if (!m.rodada || !chave || vistas.has(chave)) {
-              recusadas.push({ resposta: linhaFamilia(b.resposta, 80), motivo: m.motivo || "resposta repetida" });
+              recusadas.push({ resposta: linhaFamilia(b.resposta, 80), motivo: m.motivo || "resposta repetida ou das que já estão prontas" });
               continue;
             }
             vistas.add(chave);
@@ -4010,7 +4016,8 @@ const PREPARAR_QUADRO_FAMILIA = {
               conferidasNaBiblia = 1;
             }
           }
-          conferidas = semEnigmasRecentes(conferidas, ctx.evitar.jogo_enigmas, limite.min).slice(0, limite.max);
+          conferidas = semEnigmasRecentes(conferidas, ctx.evitar.jogo_enigmas, limite.min).slice(0, limite.max - (enigmaPronto ? 1 : 0));
+          if (enigmaPronto) conferidas.splice(Math.abs(Math.round(Number(ctx.semente) || 0)) % (conferidas.length + 1), 0, enigmaMontado(enigmaPronto).rodada);
           enigmasDoJogo = conferidas.map((r) => r.resposta);
           jogo = jogoDaFamilia([tipo], { tipo, nome, comoJogar: REGRAS_DOS_ENIGMAS, itens: [], rodadas: conferidas.map((r) => ({ pergunta: r.pergunta, resposta: r.resposta, referencia: referenciaComLicao(r.referencia, r.licao, r.ficha, "enigma") })) });
           if (jogo) jogo.idTipo = idTipo;
@@ -4424,7 +4431,7 @@ async function gerarQuadroFamilia(res, body, P) {
         P,
         // 6.12.78: o jogo (Quem sou eu? com 10 rodadas de 3 dicas, Verdadeiro ou falso com 14) escreve bastante: com 6000 a saída chegou a ser cortada
         // no meio do JSON; o limite é só um teto (o custo é o que a IA realmente escreve).
-        // 6.16.66: os Enigmas (até 5 frases explicadas em cada um) escrevem mais que os outros jogos.
+        // 6.16.66: os Enigmas (cada pedaço explicado e 5 dicas em cada um) escrevem mais que os outros jogos.
         { max_tokens: pd.sistema === P.sistemaFamiliaQuadro.enigmas ? 32000 : P.ia.provedorTarefa === "gemini" ? (id === "jogo" ? 24000 : 16000) : id === "jogo" ? 14000 : 6000, system: pd.sistema, messages: [{ role: "user", content: mensagem }] },
         { schema: pd.prep.schema, semPensar: pd.prep.semPensar === true, tarefa: "adoracao-familia" }
       );

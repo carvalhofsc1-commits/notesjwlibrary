@@ -249,6 +249,16 @@ teste("6.16.66: Enigmas: abre sem dica valendo 4, cada dica tira 1, basta o nome
   igual(pedir({ acao: "reiniciar", ...c, parte: 0, rodada: "tudo" }).data.estado.dicas, {});
 });
 
+teste("6.16.69: Enigmas: com 5 dicas vale 6, e no acontecimento basta o que ele tem de próprio", () => {
+  const rod = { pergunta: "Enigma: “Porta de água, chave de madeira, caçador virou caça. Que acontecimento é?” Dica 1: a. Dica 2: b. Dica 3: c. Dica 4: d. Dica 5: e.", resposta: "A travessia do Mar Vermelho", referencia: "Êxodo 14:21 ¦ L ¦ “Porta de água” → x ¦  ¦  ¦  ¦  ¦ enigma" };
+  const c = pedir({ acao: "criar", programa: { titulo: "E", emoji: "🧩", modo: "jogos", solo: true, partes: [{ nome: "J", jogo: { tipo: "Enigmas bíblicos (frases com sentido escondido)", comoJogar: "x", itens: [], rodadas: [rod, rod] } }] } }).data;
+  const e = pedir({ acao: "entrar", ...c }).data;
+  const resp = (rodada, texto) => pedir({ acao: "responder", sessao: c.sessao, participanteId: e.participanteId, parte: 0, rodada, texto }).data.estado;
+  assert.equal(resp(0, "o mar vermelho").acertos[0][0].pts, 6);
+  pedir({ acao: "dica", ...c, parte: 0, rodada: 1 });
+  assert.equal(resp(1, "a passagem pelo Mar Vermelho").acertos[0][1].pts, 5);
+});
+
 teste("o que depende de internet responde com um aviso claro", () => {
   const { sessao, chave } = criarPartida();
   const r = pedir({ acao: "novo-jogo", sessao, chave });

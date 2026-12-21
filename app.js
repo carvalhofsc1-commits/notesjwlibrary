@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.68'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.69'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -29868,7 +29868,7 @@ function saveTemplatesToStorage() {
       if (c.rodadas.length) {
         const rod = c.rodadas.map(r => Object.assign(familiaDicasDaRodada(r), { resposta: String(r.resposta || ''), referencia: String(r.referencia || '') }));
         // a 1ª dica já aparece; o estado de cada questão fica guardado ao voltar (6.16.54: e neste aparelho, a questão já respondida)
-        // 6.16.66: nos Enigmas, a questão começa sem nenhuma dica (vale 4 pontos)
+        // 6.16.66: nos Enigmas, a questão começa sem nenhuma dica (vale o total de dicas + 1)
         const noComeco = r => (r.dicas.length && j.idTipo !== 'enigmas' ? 1 : 0);
         const estado = rod.map((r, i) => (i in andamento.q
           ? { dadas: Math.min(r.dicas.length, Math.max(noComeco(r), Number(andamento.q[i]) || 0)), mostrada: true }
@@ -33173,7 +33173,7 @@ function saveTemplatesToStorage() {
           : (dicas
             ? 'Descubra a resposta pelas dicas. ' + (j.idTipo === 'quem_sou_eu' ? 'A 1ª dica já aparece; se precisar, peça a seguinte' : 'Toque em “Dar a 1ª dica” para começar') + ': quanto menos dicas você usar, mais pontos a questão vale (a etiqueta “vale N pontos” mostra o valor de agora). Escreva a resposta (ou segure o 🎤 enquanto fala) e envie.'
             : j.idTipo === 'enigmas' // 6.16.66
-              ? 'Leia o enigma com calma: cada frase tem um sentido escondido, e todas falam da mesma resposta, que está na Bíblia. Se precisar, peça até 3 dicas: sem dica, a questão vale 4 pontos; com 1, vale 3; com 2, vale 2; com 3, vale 1. Escreva a resposta (ou segure o 🎤 enquanto fala) e envie. Na resposta, o app explica o sentido de cada frase.'
+              ? 'Leia o enigma com calma: cada pedaço esconde um fato da mesma resposta, que está na Bíblia. Se precisar, peça dicas, da mais difícil para a mais fácil: quanto menos dicas você usar, mais pontos a questão vale (a etiqueta “vale N pontos” mostra o valor de agora). Escreva a resposta (ou segure o 🎤 enquanto fala) e envie. Na resposta, o app explica o sentido de cada pedaço.'
               : 'Leia a questão e escreva a resposta (ou segure o 🎤 enquanto fala), depois envie.');
         const fim = j.idTipo === 'verdadeiro_falso' ? '' : ' Se errar, tente de novo ou toque em “Apelar para a IA”, que confere se a essência da resposta está certa (um erro de grafia ou um conectivo não muda o sentido). “Não sei” mostra a resposta e a questão não pontua.';
         return base + fim + (j.idTipo === 'verdadeiro_falso' ? '' : ' Cada resposta errada tira 1 ponto daquela questão (que nunca fica abaixo de zero).') + ' Use as setas para trocar de questão; sua pontuação aparece no placar.';
@@ -33403,7 +33403,7 @@ function saveTemplatesToStorage() {
               texto.className = 'fam-frase-texto';
               me[1].trim().split(/(?<=[.!?…])\s+/).forEach(f => {
                 const linha = document.createElement('span');
-                linha.className = 'fam-enigma-linha';
+                linha.className = 'fam-enigma-linha' + (me[1].length <= 160 && /^(?:quem|o que|que (?:lugar|acontecimento)) (?:é|são|sou eu|somos nós)\?$/i.test(f) ? ' fam-enigma-final' : ''); // 6.16.69: a pergunta do fim, menor
                 linha.textContent = f + ' ';
                 texto.appendChild(linha);
               });

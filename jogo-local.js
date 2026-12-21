@@ -26,6 +26,7 @@
   const normalizar = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const nucleo = s => normalizar(s).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w && !PALAVRINHAS.has(w)).join(' ');
   // A resposta escrita bate com a certa? (a mesma regra do servidor: sem acentos, maiúsculas, pontuação e palavrinhas)
+  const ACONTECIMENTO = new Set('travessia passagem abertura divisao queda destruicao construcao conquista batalha vitoria morte ressurreicao nascimento batismo fuga saida libertacao chegada entrada viagem naufragio cura'.split(' '));
   function respostaConfere(txt, resposta, idTipo) {
     const t = nucleo(txt);
     if (!t) return false;
@@ -49,6 +50,11 @@
       const ditas = t.split(' ');
       const principal = r.split(/[^\p{L}\p{N}]+/u).find(w => w && !PALAVRINHAS.has(normalizar(w))) || '';
       const nomeComum = /^\p{Ll}/u.test(principal);
+      // 6.16.69: num acontecimento vale o que ele tem de próprio ("o mar vermelho" = "A travessia do Mar Vermelho"); a mesma regra do servidor
+      if (ACONTECIMENTO.has(certas[0]) && certas.length > 1) {
+        const proprias = certas.slice(1).filter(w => !['rio', 'monte', 'cidade'].includes(w));
+        if (proprias.length && proprias.every(w => ditas.includes(w)) && ditas.length <= certas.length + 3) return true;
+      }
       return certas.length > 0 && ditas.length <= certas.length + 3 && (certas.every(w => ditas.includes(w)) || (nomeComum && ditas.includes(certas[0]) && ditas.every(w => certas.includes(w))));
     }
     return t === nucleo(r);
@@ -90,7 +96,7 @@
   function abrirComPrimeiraDica(e, programa, so) {
     (programa.partes || []).forEach((p, parte) => {
       const jogo = p && p.jogo;
-      if (!jogo || (so && so.parte !== parte) || jogo.idTipo === 'enigmas') return; // 6.16.66: o enigma abre sozinho, sem nenhuma dica (vale 4 pontos)
+      if (!jogo || (so && so.parte !== parte) || jogo.idTipo === 'enigmas') return; // 6.16.66: o enigma abre sozinho, sem nenhuma dica (vale o total de dicas + 1)
       (jogo.rodadas || []).forEach((r, rodada) => {
         if ((so && so.rodada !== undefined && so.rodada !== rodada) || !/Dica\s*1\s*:/i.test(String((r && r.pergunta) || ''))) return;
         e.dicas = Object.assign({}, e.dicas);

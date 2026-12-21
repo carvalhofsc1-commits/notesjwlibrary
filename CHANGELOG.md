@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.69
+
+Enigmas bíblicos: enigmas curtos e mais inteligentes. O enunciado passa a ter 1 frase (no máximo 2) e até 12 palavras, em todos os níveis, no estilo "Porta de água, chave de madeira, caçador virou caça"; difícil é a ideia, não o tamanho. O que ficava no enunciado vai para as dicas, que passam de 3 para 5 (sem dica, a questão vale 6 pontos; cada dica tira 1). A IA rascunha três versões de cada enigma e escolhe a melhor; o servidor recusa o enigma comprido, e a conferência recusa o que só conta o relato ao pé da letra. Cada jogo ganha um enigma pronto, já conferido com a Bíblia (o primeiro é o da travessia do Mar Vermelho). Num acontecimento, basta a parte principal da resposta ("Mar Vermelho" vale por "A travessia do Mar Vermelho"). Os jogos já preparados continuam como estavam, com 3 dicas.
+
 ## 6.16.68
 
 Jogos bíblicos: o Perfil bíblico e o Enigmas bíblicos dividem a primeira linha, lado a lado. Os oito atalhos ficam do mesmo tamanho, em 4 linhas de 2, e os emojis voltam ao tamanho de antes.

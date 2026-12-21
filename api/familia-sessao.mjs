@@ -119,7 +119,7 @@ function naVezDaSessao(cod, tarefa) {
 function abrirComPrimeiraDica(e, programa, so = null) {
   (programa && Array.isArray(programa.partes) ? programa.partes : []).forEach((p, parte) => {
     const jogo = p && p.jogo;
-    if (!jogo || (so && so.parte !== parte) || jogo.idTipo === "enigmas") return; // 6.16.66: o enigma abre sozinho, sem nenhuma dica (vale 4 pontos)
+    if (!jogo || (so && so.parte !== parte) || jogo.idTipo === "enigmas") return; // 6.16.66: o enigma abre sozinho, sem nenhuma dica (vale o total de dicas + 1)
     (jogo.rodadas || []).forEach((r, rodada) => {
       if ((so && so.rodada !== undefined && so.rodada !== rodada) || !/Dica\s*1\s*:/i.test(String((r && r.pergunta) || ""))) return;
       e.dicas = { ...(e.dicas || {}) };

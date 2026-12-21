@@ -2727,41 +2727,51 @@ teste("6.16.56: o placar dos jogos com código guarda também quem jogou com 0 p
 const enigmaDaVara = () => ({
   resposta: "A vara de Arão",
   referencia: "Números 17:7, 8",
+  versoes: ["a", "b", "c"],
+  enigma: "Sem raiz nem terra, numa noite deu flores e fruto.",
   frases: [
-    { frase: "Não tenho raiz nem terra", explicacao: "Era uma vara cortada, deixada dentro da tenda.", referencia: "Números 17:7" },
-    { frase: "Numa só noite dei flores", explicacao: "No dia seguinte ela já tinha brotado e florescido.", referencia: "Números 17:8" },
-    { frase: "Meu fruto amadureceu dentro de uma tenda", explicacao: "Ela deu amêndoas maduras na tenda do Testemunho.", referencia: "Números 17:8" },
+    { frase: "Sem raiz nem terra", explicacao: "Era uma vara cortada, deixada dentro da tenda.", referencia: "Números 17:7" },
+    { frase: "numa noite deu flores", explicacao: "No dia seguinte ela já tinha brotado e florescido.", referencia: "Números 17:8" },
+    { frase: "deu fruto", explicacao: "Ela deu amêndoas maduras na tenda do Testemunho.", referencia: "Números 17:8" },
   ],
-  final: "O que sou eu?",
-  dicas: ["Sou um objeto de madeira, do tempo do deserto.", "Doze como eu passaram a noite diante de Jeová.", "Mostrei quem Jeová tinha escolhido para o sacerdócio."],
+  final: "O que é?",
+  dicas: ["É do tempo do deserto.", "É um objeto de madeira.", "Doze iguais passaram a noite diante de Jeová.", "De manhã, só ele estava diferente.", "Mostrou quem Jeová tinha escolhido para o sacerdócio."],
   licao: "Respeitar quem Jeová escolhe é respeitar o próprio Jeová.",
 });
 
 teste("6.16.66: enigma montado (questão, ficha com a explicação de cada frase) e o que não serve", () => {
-  const m = ger.enigmaMontado(enigmaDaVara(), { nivel: "medio" });
+  const m = ger.enigmaMontado(enigmaDaVara());
   assert.ok(m.rodada, m.motivo);
-  assert.match(m.rodada.pergunta, /^Enigma: “Não tenho raiz nem terra\. Numa só noite dei flores\. Meu fruto amadureceu dentro de uma tenda\. O que sou eu\?” Dica 1: .+ Dica 2: .+ Dica 3: .+\.$/);
+  assert.match(m.rodada.pergunta, /^Enigma: “Sem raiz nem terra, numa noite deu flores e fruto\. O que é\?” Dica 1: .+ Dica 2: .+ Dica 3: .+ Dica 4: .+ Dica 5: .+\.$/);
   assert.deepEqual(m.rodada.refs, ["Números 17:7, 8", "Números 17:7", "Números 17:8"]);
   const ref = ger.referenciaComLicao(m.rodada.referencia, m.rodada.licao, m.rodada.ficha, "enigma").split(" ¦ ");
   assert.equal(ref.length, 8);
   assert.equal(ref[0], "Números 17:7, 8");
-  assert.equal(ref[2], "“Não tenho raiz nem terra” → Era uma vara cortada, deixada dentro da tenda. (Números 17:7)");
+  assert.equal(ref[2], "“Sem raiz nem terra” → Era uma vara cortada, deixada dentro da tenda. (Números 17:7)");
   assert.equal(ref[7], "enigma");
-  const ruim = (mudar, nivel = "medio") => { const e = enigmaDaVara(); mudar(e); return ger.enigmaMontado(e, { nivel }).motivo || ""; };
-  assert.match(ruim(() => {}, "dificil"), /de 4 a 5 frases/, "difícil pede mais frases");
+  const ruim = (mudar) => { const e = enigmaDaVara(); mudar(e); return ger.enigmaMontado(e).motivo || ""; };
+  assert.match(ruim((e) => { e.enigma = "Não tenho raiz nem terra, mas numa só noite eu dei flores e o meu fruto amadureceu dentro de uma tenda"; }), /no máximo 12; o resto vira dica/, "6.16.69: enigma comprido não serve");
+  assert.match(ruim((e) => { e.enigma = "Sem raiz. Sem terra. Deu flores."; }), /2 frases curtas/);
+  assert.match(ruim((e) => { e.enigma = ""; }), /falta o texto/);
+  assert.match(ruim((e) => { e.frases[0].frase = "Sem raiz nem folha"; }), /copiado do enigma/);
   assert.match(ruim((e) => { e.frases[0].explicacao = ""; }), /explicação/);
   assert.match(ruim((e) => { e.frases[1].referencia = ""; }), /versículo/);
-  assert.match(ruim((e) => { e.frases[1].frase = "Uma vara que floresceu"; }), /palavra da resposta/);
-  assert.match(ruim((e) => { e.dicas[2] = "Arão me usava."; }), /palavra da resposta/);
-  assert.match(ruim((e) => { e.dicas.pop(); }), /3 dicas/);
+  assert.match(ruim((e) => { e.enigma = "Vara sem raiz nem terra, numa noite deu flores e fruto"; }), /palavra da resposta/);
+  assert.match(ruim((e) => { e.dicas[2] = "Arão usava."; }), /palavra da resposta/);
+  assert.match(ruim((e) => { e.dicas.pop(); }), /5 dicas/);
   assert.match(ruim((e) => { e.resposta = "A vara que o irmão mais velho de Moisés deixou na tenda"; }), /curta/);
   assert.match(ruim((e) => { e.resposta = ""; }), /curta/);
   assert.equal(ger.enigmaMontado(null).rodada, undefined);
   assert.deepEqual(ger.referenciasSeparadas("Josué 2:15, 6:22, 23"), ["Josué 2:15", "Josué 6:22, 23"]);
   assert.deepEqual(ger.referenciasSeparadas("Josué 2:1, Mateus 1:5; 1 Reis 17:4"), ["Josué 2:1", "Mateus 1:5", "1 Reis 17:4"]);
   assert.deepEqual(ger.referenciasSeparadas("Números 17:7, 8"), ["Números 17:7, 8"]);
-  const facil = enigmaDaVara();
-  assert.ok(ger.enigmaMontado(facil, { nivel: "facil" }).rodada, "no fácil, até 3 frases");
+  const comFinal = enigmaDaVara();
+  comFinal.enigma += " O que é?";
+  assert.equal(ger.enigmaMontado(comFinal).rodada.pergunta, m.rodada.pergunta, "a pergunta do fim não sai duas vezes");
+  // 6.16.69: os prontos passam pela mesma montagem, e há ao menos um em cada nível
+  for (const x of ger.ENIGMAS_PRONTOS) assert.ok(ger.enigmaMontado(x).rodada, x.resposta + ": " + ger.enigmaMontado(x).motivo);
+  for (const n of ["facil", "medio", "dificil"]) assert.ok(ger.ENIGMAS_PRONTOS.filter((x) => x.niveis.includes(n)).length >= 2, n);
+  assert.match(ger.enigmaMontado(ger.ENIGMAS_PRONTOS[0]).rodada.pergunta, /^Enigma: “Porta de água, chave de madeira, caçador virou caça\. Que acontecimento é\?” Dica 1/);
 });
 
 teste("6.16.66: resposta dos enigmas (coisa: basta o nome; pessoa: a resposta inteira), níveis, memória e conferência", () => {
@@ -2770,8 +2780,11 @@ teste("6.16.66: resposta dos enigmas (coisa: basta o nome; pessoa: a resposta in
   assert.ok(!ok("Arão", "A vara de Arão") && !ok("vara de Moisés", "A vara de Arão") && !ok("jumento", "A jumenta de Balaão"));
   assert.ok(ok("a rainha Ester", "Ester") && !ok("João", "João Marcos") && !ok("Davi Saul Moisés Ester Noé", "Ester"), "uma lista de nomes não vale");
   assert.ok(!ok("", "Ester"));
+  const mar = "A travessia do Mar Vermelho"; // 6.16.69: no acontecimento vale o que ele tem de próprio
+  assert.ok(ok("Mar Vermelho", mar) && ok("a passagem pelo mar vermelho", mar) && ok("Jordão", "A travessia do rio Jordão"));
+  assert.ok(!ok("a travessia do rio Jordão", mar) && !ok("mar", mar));
   assert.equal(ger.idDoJogo("Enigmas bíblicos (frases com sentido escondido)"), "enigmas");
-  assert.deepEqual({ ...ger.FRASES_DO_ENIGMA.dificil }, { min: 4, max: 5 });
+  assert.deepEqual({ ...ger.PALAVRAS_DO_ENIGMA }, { pedir: 12, max: 16 });
   const r = (resposta) => ({ resposta });
   assert.deepEqual(ger.semEnigmasRecentes([r("A vara de Arão"), r("Ester")], ["vara de arao"], 1).map((x) => x.resposta), ["Ester"]);
   assert.equal(ger.semEnigmasRecentes([r("A vara de Arão"), r("Ester")], ["vara de arao"], 2).length, 2, "volta se faltar para o mínimo");
@@ -2779,15 +2792,15 @@ teste("6.16.66: resposta dos enigmas (coisa: basta o nome; pessoa: a resposta in
   const msg = ger.mensagemDeConferenciaDosEnigmas([vara], ["Números 17:8: No dia seguinte"], "dificil");
   assert.match(msg, /^NÍVEL: DIFÍCIL\nENIGMAS A CONFERIR \(1\)/);
   assert.match(msg, /RESPOSTA DADA: A vara de Arão/);
-  assert.match(msg, /2\) Numa só noite dei flores — No dia seguinte ela já tinha brotado e florescido\. \(Números 17:8\)/);
-  assert.match(msg, /DICAS: 1\) .+ 2\) .+ 3\) /);
+  assert.match(msg, /2\) numa noite deu flores — No dia seguinte ela já tinha brotado e florescido\. \(Números 17:8\)/);
+  assert.match(msg, /DICAS: 1\) .+ 2\) .+ 3\) .+ 5\) /);
   const c = ger.aplicarConferenciaDoJogo([r("A"), r("B"), r("C")], [{ n: 1, veredito: "sem_sentido", motivo: "vago" }, { n: 2, veredito: "confere" }, { n: 3, veredito: "contradiz" }]);
   assert.deepEqual(c.mantidas.map((x) => x.resposta), ["B"]);
 });
 
 teste("6.16.66: instruções próprias (3 níveis, tudo com sentido), na tela de prompts e sem a frase do nível dos outros jogos", async () => {
   const cat = prompts.PARTES.find((x) => x.id === "adoracao_q_enigmas");
-  for (const n of ["- FÁCIL: 2 ou 3 frases", "- MÉDIO: 3 ou 4 frases", "- DIFÍCIL: 4 ou 5 frases", "TODA FRASE TEM DE FAZER SENTIDO", "nunca o texto: nada de frase confusa", "Recontar o relato não é enigma"]) assert.ok(cat.padrao.includes(n), n);
+  for (const n of ["- FÁCIL:", "- MÉDIO:", "- DIFÍCIL:", "TUDO TEM DE FAZER SENTIDO", "até 12 palavras no total, em TODOS os níveis", "RECONTAR NÃO É ENIGMA", "TESTE DO PÉ DA LETRA", "Porta de água, chave de madeira, caçador virou caça", "exatamente 5"]) assert.ok(cat.padrao.includes(n), n);
   assert.ok(prompts.PARTES.some((x) => x.id === "adoracao_q_conferir_enigmas"));
   for (const id of ["adoracao_q_enigmas", "adoracao_q_conferir_enigmas"]) assert.ok(!/culto/i.test(prompts.PARTES.find((x) => x.id === id).padrao));
   const travados = prompts.travadosDe({}).map((t) => t.id);
@@ -2796,11 +2809,11 @@ teste("6.16.66: instruções próprias (3 níveis, tudo com sentido), na tela de
   const pedir = (nivel, evitar) => montarPedidoQuadroFamilia({ quadro: "jogo", quadros: ["jogo"], formacao: "Casal", jogos: [JOGOS_FAMILIA[7]], nivel, evitar, semente: 5 }, P);
   const d = await pedir("dificil", { jogo_enigmas: ["A vara de Arão"] });
   assert.equal(d.sistema, P.sistemaFamiliaQuadro.enigmas);
-  assert.match(d.mensagem, /NÍVEL DESTE JOGO: DIFÍCIL \(4 a 5 frases em cada enigma\)/);
+  assert.match(d.mensagem, /NÍVEL DESTE JOGO: DIFÍCIL \(enigma de até 12 palavras/);
   assert.match(d.mensagem, /EVITAR \(respostas dos últimos jogos de enigmas[^)]*\): A vara de Arão/);
   assert.ok(!/NÍVEL DE DIFICULDADE DESTE JOGO/.test(d.mensagem));
-  assert.match((await pedir("medio")).mensagem, /NÍVEL DESTE JOGO: MÉDIO \(3 a 4/);
-  assert.match((await pedir("facil")).mensagem, /NÍVEL DESTE JOGO: FÁCIL \(2 a 3/);
+  assert.match((await pedir("medio")).mensagem, /NÍVEL DESTE JOGO: MÉDIO \(/);
+  assert.match((await pedir("facil")).mensagem, /NÍVEL DESTE JOGO: FÁCIL \(/);
   // o jogo montado: 12 enigmas, um sem sentido (sai na conferência), um repetido e um sem explicação
   const nomes = ["mesa", "pedra", "espada", "rede", "cama", "porta", "coroa", "harpa", "lança", "cesta", "tocha", "corda"];
   const rodadas = nomes.map((x) => ({ ...enigmaDaVara(), resposta: `A ${x}` }));
@@ -2810,14 +2823,20 @@ teste("6.16.66: instruções próprias (3 níveis, tudo com sentido), na tela de
   p.ctx.conferirJogo = async (id, lista, nivel) => { recebidas = lista.length; assert.equal(id, "enigmas"); assert.equal(nivel, "medio"); return [{ n: 2, veredito: "sem_sentido", motivo: "vago" }]; };
   const m = await p.prep.montar({ descricao: "x", nome: "Enigmas bíblicos", rodadas });
   assert.equal(recebidas, 12);
-  assert.equal(m.jogo.rodadas.length, 11);
+  assert.equal(m.jogo.rodadas.length, 12, "os 11 conferidos e o pronto");
+  assert.equal(m.jogo.rodadas.filter((r) => r.resposta === "A travessia do Mar Vermelho").length, 1);
+  const semMar = await pedir("medio", { jogo_enigmas: ["A travessia do Mar Vermelho"] });
+  assert.match(semMar.mensagem, /JÁ PRONTOS \([^)]*\): A travessia do Mar Vermelho; /);
+  const m2 = await semMar.prep.montar({ descricao: "x", nome: "E", rodadas: [...rodadas, { ...enigmaDaVara(), resposta: "A arca de Noé" }] });
+  assert.ok(m2.jogo.rodadas.some((r) => r.resposta === "O bastão de Arão"), "o pronto que saiu há pouco dá lugar ao seguinte do nível");
+  assert.ok(!m2.jogo.rodadas.some((r) => /arca|Vermelho/.test(r.resposta)), "a versão da IA para um pronto não entra");
   assert.equal(m.jogo.idTipo, "enigmas");
   assert.equal(m.falta, "");
   assert.deepEqual(m.memoria.jogo_enigmas.slice(0, 2), ["A mesa", "A espada"]);
   assert.match(m.jogo.rodadas[0].referencia, /¦ enigma$/);
-  assert.match(m.jogo.comoJogar, /sem dica, 4 pontos/);
+  assert.match(m.jogo.comoJogar, /sem dica, 6 pontos/);
   const pouco = await p.prep.montar({ descricao: "x", nome: "E", rodadas: rodadas.slice(0, 4) });
-  assert.match(pouco.falta, /^vieram 3 rodadas válidas; desta vez mande só 12 enigmas NOVOS/);
+  assert.match(pouco.falta, /^vieram 4 rodadas válidas; desta vez mande só 10 enigmas NOVOS/);
   assert.match(pouco.falta, /A pedra: vago/);
 });
 
@@ -2829,7 +2848,7 @@ teste("6.16.66: app: o jogo na lista, o enigma em destaque, a explicação por f
   const v = ger.enigmaMontado(enigmaDaVara()).rodada;
   const rl = f(ger.referenciaComLicao(v.referencia, v.licao, v.ficha, "enigma"));
   assert.equal(rl.tipo, "enigma");
-  assert.deepEqual(rl.historia[1], ["🧩 “Numa só noite dei flores”", "No dia seguinte ela já tinha brotado e florescido. (Números 17:8)"]);
+  assert.deepEqual(rl.historia[1], ["🧩 “numa noite deu flores”", "No dia seguinte ela já tinha brotado e florescido. (Números 17:8)"]);
   assert.equal(rl.historia.length, 3);
   assert.equal(pers(rl), false, "a resposta de um enigma não entra na memória dos personagens");
   const app = blocoDoApp();

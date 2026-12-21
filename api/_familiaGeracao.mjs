@@ -777,6 +777,7 @@ export const ID_DOS_JOGOS = Object.freeze({
 // falou (o que vem antes da vírgula: "Rute, a Noemi"). Quando não bate, o servidor deixa a resposta para quem dirige julgar.
 const PALAVRINHAS = new Set(["o", "a", "os", "as", "de", "da", "do", "das", "dos", "e", "um", "uma"]);
 const nucleoDaResposta = (s) => normalizarTexto(s).replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w && !PALAVRINHAS.has(w)).join(" ");
+const ACONTECIMENTO = new Set("travessia passagem abertura divisao queda destruicao construcao conquista batalha vitoria morte ressurreicao nascimento batismo fuga saida libertacao chegada entrada viagem naufragio cura".split(" "));
 export function respostaConfere(texto, resposta, idTipo = "") {
   const t = nucleoDaResposta(texto);
   if (!t) return false;
@@ -801,6 +802,11 @@ export function respostaConfere(texto, resposta, idTipo = "") {
     const ditas = t.split(" ");
     const principal = r.split(/[^\p{L}\p{N}]+/u).find((w) => w && !PALAVRINHAS.has(normalizarTexto(w))) || "";
     const nomeComum = /^\p{Ll}/u.test(principal);
+    // 6.16.69: num acontecimento vale o que ele tem de próprio: "o mar vermelho" e "a passagem pelo mar vermelho" = "A travessia do Mar Vermelho".
+    if (ACONTECIMENTO.has(certas[0]) && certas.length > 1) {
+      const proprias = certas.slice(1).filter((w) => !["rio", "monte", "cidade"].includes(w));
+      if (proprias.length && proprias.every((w) => ditas.includes(w)) && ditas.length <= certas.length + 3) return true;
+    }
     return certas.length > 0 && ditas.length <= certas.length + 3 && (certas.every((w) => ditas.includes(w)) || (nomeComum && ditas.includes(certas[0]) && ditas.every((w) => certas.includes(w))));
   }
   return t === nucleoDaResposta(r);
@@ -841,15 +847,114 @@ export const RODADAS_DO_JOGO = Object.freeze({
 });
 
 // ---------- Enigmas bíblicos (6.16.66) ----------
-// Cada enigma é uma resposta (pessoa, objeto, animal, planta, lugar ou acontecimento) descrita por frases de sentido escondido. A IA manda cada
-// frase com a explicação e o versículo que a sustenta: a frase que não se explica com a Bíblia não entra. O servidor monta a pergunta
-// ("Enigma: “…” Dica 1: … Dica 2: … Dica 3: …"), sem nenhuma dica aberta no começo (valem 4 pontos sem dica), e a explicação de cada frase vai
-// na ficha da resposta (tipo "enigma"), mostrada na revelação.
-export const DICAS_DO_ENIGMA = 3;
-export const FRASES_DO_ENIGMA = Object.freeze({ facil: Object.freeze({ min: 2, max: 3 }), medio: Object.freeze({ min: 3, max: 4 }), dificil: Object.freeze({ min: 4, max: 5 }) });
-export const FINAIS_DO_ENIGMA = Object.freeze(["Quem sou eu?", "O que sou eu?", "Que lugar sou eu?", "Que acontecimento sou eu?", "Quem somos nós?", "O que somos nós?"]);
+// Cada enigma é uma resposta (pessoa, objeto, animal, planta, lugar ou acontecimento) escondida em 1 ou 2 frases CURTAS, feitas de imagens
+// ("Porta de água, chave de madeira, caçador virou caça"). 6.16.69 (pedido do usuário): difícil é a ideia, nunca o tamanho; o que sobrar vira
+// dica (são 5). A IA manda cada pedaço do enigma com a explicação e o versículo que o sustenta: o que não se explica com a Bíblia não entra. O
+// servidor monta a pergunta ("Enigma: “…” Dica 1: … Dica 5: …"), sem nenhuma dica aberta no começo (vale 6 pontos sem dica), e a explicação de
+// cada pedaço vai na ficha da resposta (tipo "enigma"), mostrada na revelação. Os jogos já guardados, com 3 dicas, continuam valendo.
+export const DICAS_DO_ENIGMA = 5;
+export const PEDACOS_DO_ENIGMA = Object.freeze({ min: 1, max: 4 });
+export const PALAVRAS_DO_ENIGMA = Object.freeze({ pedir: 12, max: 16 });
+export const FINAIS_DO_ENIGMA = Object.freeze(["Quem é?", "O que é?", "Que lugar é?", "Que acontecimento é?", "Quem são?", "O que são?", "Quem sou eu?", "O que sou eu?", "Que lugar sou eu?", "Que acontecimento sou eu?", "Quem somos nós?", "O que somos nós?"]);
 export const REGRAS_DOS_ENIGMAS =
-  "Leiam o enigma com calma: cada frase tem um sentido escondido, e todas falam da mesma resposta, que está na Bíblia. Quem descobrir primeiro diz (ou envia pelo app) a resposta. Se ninguém souber, há 3 dicas. Quanto menos dicas, mais pontos: sem dica, 4 pontos; com 1 dica, 3; com 2, 2; com 3, 1. Cada resposta errada tira 1 ponto da questão em que foi dada (a questão nunca fica abaixo de zero, e o desconto não passa para as outras questões). Na resposta, o app explica o sentido de cada frase.";
+  "Leiam o enigma com calma: ele é curto, e cada pedaço esconde um fato da mesma resposta, que está na Bíblia. Quem descobrir primeiro diz (ou envia pelo app) a resposta. Se ninguém souber, há 5 dicas, da mais difícil para a mais fácil. Quanto menos dicas, mais pontos: sem dica, 6 pontos; cada dica tira 1. Cada resposta errada tira 1 ponto da questão em que foi dada (a questão nunca fica abaixo de zero, e o desconto não passa para as outras questões). Na resposta, o app explica o sentido de cada pedaço.";
+// Enigmas prontos, já conferidos com a Bíblia: um deles entra em cada jogo (o primeiro da lista, do nível escolhido, que não saiu nos últimos),
+// sem passar pela IA. São também os exemplos das instruções; por isso, a versão da IA para estas respostas é recusada.
+export const ENIGMAS_PRONTOS = Object.freeze([
+  Object.freeze({
+    resposta: "A travessia do Mar Vermelho",
+    referencia: "Êxodo 14:21-28",
+    enigma: "Porta de água, chave de madeira, caçador virou caça.",
+    frases: [
+      { frase: "Porta de água", explicacao: "As águas se dividiram e abriram caminho para o povo passar.", referencia: "Êxodo 14:21, 22" },
+      { frase: "Chave de madeira", explicacao: "Moisés ergueu o bastão e estendeu a mão sobre o mar, e o caminho se abriu.", referencia: "Êxodo 14:16, 21" },
+      { frase: "Caçador virou caça", explicacao: "O exército do Egito perseguia Israel, tentou fugir e foi coberto pelas águas.", referencia: "Êxodo 14:23-28" },
+    ],
+    final: "Que acontecimento é?",
+    dicas: [
+      "Tudo se passou numa noite de vento forte.",
+      "Um povo inteiro passou por essa porta sem molhar os pés.",
+      "Quem levava a chave tinha uns 80 anos.",
+      "O caçador vinha com cavalos e carros de guerra.",
+      "Do outro lado, Moisés e os israelitas cantaram a Jeová.",
+    ],
+    licao: "Quando parece que não há saída, vale fazer a nossa parte e confiar: Jeová sabe abrir o caminho.",
+    niveis: ["facil", "medio", "dificil"],
+  }),
+  Object.freeze({
+    resposta: "A arca de Noé",
+    referencia: "Gênesis 7:13-17",
+    enigma: "Casa cheia de bichos, subiu sem ter asas.",
+    frases: [
+      { frase: "Casa cheia de bichos", explicacao: "Os animais entraram nela aos pares e ficaram ali com a família.", referencia: "Gênesis 7:9" },
+      { frase: "Subiu sem ter asas", explicacao: "As águas do Dilúvio a ergueram, e ela flutuava acima da terra.", referencia: "Gênesis 7:17" },
+    ],
+    final: "O que é?",
+    dicas: [
+      "Era de madeira e tinha três pisos.",
+      "Foi coberta de alcatrão, por dentro e por fora.",
+      "Só oito pessoas entraram nela.",
+      "Uma pomba saiu dela e voltou com uma folha de oliveira no bico.",
+      "Salvou uma família do Dilúvio.",
+    ],
+    licao: "Obedecer a Jeová, mesmo quando ninguém em volta entende, protege a família.",
+    niveis: ["facil"],
+  }),
+  Object.freeze({
+    resposta: "O bastão de Arão",
+    referencia: "Números 17:5-8",
+    enigma: "Sem raiz, deu flores. Sem terra, deu fruto.",
+    frases: [
+      { frase: "Sem raiz, deu flores", explicacao: "Era um pedaço de madeira cortado, e de um dia para o outro floresceu.", referencia: "Números 17:8" },
+      { frase: "Sem terra, deu fruto", explicacao: "Estava dentro da tenda do Testemunho, e mesmo assim deu amêndoas maduras.", referencia: "Números 17:7, 8" },
+    ],
+    final: "O que é?",
+    dicas: [
+      "É um objeto do tempo em que Israel vivia no deserto.",
+      "Passou a noite ao lado de outros parecidos com ele.",
+      "De manhã, só ele estava diferente.",
+      "As amêndoas dele acabaram com uma discussão.",
+      "O dono dele era o irmão de Moisés.",
+    ],
+    licao: "Respeitar quem Jeová escolhe para servir é respeitar o próprio Jeová.",
+    niveis: ["medio"],
+  }),
+  Object.freeze({
+    resposta: "A serpente de cobre",
+    referencia: "Números 21:6-9",
+    enigma: "Cobra que curava mordida de cobra.",
+    frases: [{ frase: "Cobra que curava mordida de cobra", explicacao: "Quem tinha sido mordido olhava para ela e continuava vivo.", referencia: "Números 21:8, 9" }],
+    final: "O que é?",
+    dicas: [
+      "Nunca rastejou.",
+      "Ficava no alto, onde todos podiam ver.",
+      "Para ser ajudado, bastava olhar para ela.",
+      "Moisés a fez no deserto, por ordem de Jeová.",
+      "Séculos depois, o rei Ezequias a quebrou, porque o povo a adorava.",
+    ],
+    licao: "A ajuda de Jeová pode ser simples; o que ele pede é que confiemos e obedeçamos.",
+    niveis: ["medio", "dificil"],
+  }),
+  Object.freeze({
+    resposta: "A queixada de jumento",
+    referencia: "Juízes 15:14-17",
+    enigma: "Perdeu o dono, venceu mil.",
+    frases: [
+      { frase: "Perdeu o dono", explicacao: "Era o osso de um jumento que tinha morrido havia pouco tempo.", referencia: "Juízes 15:15" },
+      { frase: "Venceu mil", explicacao: "Com ela na mão, Sansão derrotou mil homens.", referencia: "Juízes 15:15, 16" },
+    ],
+    final: "O que é?",
+    dicas: [
+      "Não foi feita para ser arma.",
+      "Ainda estava fresca quando foi achada.",
+      "Cabia na mão de um homem só.",
+      "Depois da vitória, foi jogada fora, e o lugar ganhou um nome por causa dela.",
+      "Quem a usou contra os filisteus foi Sansão.",
+    ],
+    licao: "Com a ajuda de Jeová, até o que parece pequeno e simples pode fazer muito.",
+    niveis: ["dificil"],
+  }),
+]);
 // Palavras que podem aparecer no enigma mesmo estando na resposta (não a entregam).
 const PALAVRAS_LIVRES_DO_ENIGMA = new Set("grande grandes primeiro primeira ultimo ultima povo homem mulher filho filha para pelo pela".split(" "));
 export const chaveDoEnigma = (resposta) => nucleoDaResposta(resposta);
@@ -868,19 +973,27 @@ export function referenciasSeparadas(ref) {
 }
 // Uma rodada da IA -> { rodada: { pergunta, resposta, referencia, licao, ficha, frases, refs } } ou { motivo } (por que não serve).
 // limpar(texto, max) é a limpeza do texto gerado.
-export function enigmaMontado(bruta, { nivel = "medio", limpar = (t, n) => String(t || "").trim().slice(0, n) } = {}) {
+export function enigmaMontado(bruta, { limpar = (t, n) => String(t || "").trim().slice(0, n) } = {}) {
   const b = bruta && typeof bruta === "object" ? bruta : {};
   const curto = (t, n) => limpar(t, n).replace(/[“”"¦→]/g, "").replace(/Dica\s*\d+\s*:/gi, "").replace(/\s+/g, " ").trim();
   const comPonto = (t) => (/[.!?…]$/.test(t) ? t : `${t.replace(/[,;:]+$/, "")}.`);
   const resposta = curto(b.resposta, 80).replace(/[.!]+$/, "");
   if (!resposta || resposta.split(" ").length > 7) return { motivo: "a resposta tem de ser curta (até 7 palavras)" };
-  const limites = FRASES_DO_ENIGMA[nivel] || FRASES_DO_ENIGMA.medio;
-  const frases = (Array.isArray(b.frases) ? b.frases : [])
+  const palavras = (t) => normalizarTexto(t).split(/[^a-z0-9]+/).filter(Boolean);
+  let enigma = curto(b.enigma, 220);
+  for (const x of FINAIS_DO_ENIGMA) if (normalizarTexto(enigma).endsWith(` ${normalizarTexto(x)}`)) enigma = enigma.slice(0, enigma.length - x.length).trim();
+  if (!enigma) return { motivo: "falta o texto do enigma" };
+  const quantas = palavras(enigma).length;
+  if (quantas > PALAVRAS_DO_ENIGMA.max) return { motivo: `o enigma tem ${quantas} palavras: são no máximo ${PALAVRAS_DO_ENIGMA.pedir}; o resto vira dica` };
+  if (enigma.split(/[.!?…]+/).filter((x) => x.trim()).length > 2) return { motivo: "o enigma tem no máximo 2 frases curtas; o resto vira dica" };
+  const usadas = (Array.isArray(b.frases) ? b.frases : [])
     .map((f) => ({ frase: curto(f && f.frase, 170), explicacao: curto(f && f.explicacao, 230), referencia: curto(f && f.referencia, 80) }))
-    .filter((f) => f.frase && !FINAIS_DO_ENIGMA.some((x) => normalizarTexto(x) === normalizarTexto(f.frase)));
-  if (frases.length < limites.min) return { motivo: `são de ${limites.min} a ${limites.max} frases neste nível` };
-  const usadas = frases.slice(0, limites.max);
-  if (usadas.some((f) => f.explicacao.length < 10 || !/\d/.test(f.referencia))) return { motivo: "toda frase precisa da explicação e do versículo" };
+    .filter((f) => f.frase)
+    .slice(0, PEDACOS_DO_ENIGMA.max);
+  if (usadas.length < PEDACOS_DO_ENIGMA.min) return { motivo: "faltam os pedaços do enigma com a explicação" };
+  const doEnigma = new Set(palavras(enigma));
+  if (usadas.some((f) => palavras(f.frase).some((w) => !doEnigma.has(w)))) return { motivo: "cada pedaço explicado tem de ser copiado do enigma" };
+  if (usadas.some((f) => f.explicacao.length < 10 || !/\d/.test(f.referencia))) return { motivo: "todo pedaço precisa da explicação e do versículo" };
   const dicas = (Array.isArray(b.dicas) ? b.dicas : []).map((d) => curto(d, 200)).filter((d) => d.length >= 8);
   if (dicas.length < DICAS_DO_ENIGMA) return { motivo: `são ${DICAS_DO_ENIGMA} dicas` };
   const proibidas = nucleoDaResposta(resposta).split(" ").filter((w) => w.length >= 3 && !PALAVRAS_LIVRES_DO_ENIGMA.has(w));
@@ -888,17 +1001,17 @@ export function enigmaMontado(bruta, { nivel = "medio", limpar = (t, n) => Strin
     const ws = nucleoDaResposta(t).split(" ");
     return proibidas.some((p) => ws.some((w) => w === p || w === `${p}s` || `${w}s` === p));
   };
-  if ([...usadas.map((f) => f.frase), ...dicas.slice(0, DICAS_DO_ENIGMA)].some(entrega)) return { motivo: "o enigma ou uma dica traz uma palavra da resposta" };
-  const final = FINAIS_DO_ENIGMA.find((x) => normalizarTexto(x) === normalizarTexto(b.final)) || "O que sou eu?";
-  const enigma = [...usadas.map((f) => comPonto(f.frase)), final].join(" ");
+  if ([enigma, ...dicas.slice(0, DICAS_DO_ENIGMA)].some(entrega)) return { motivo: "o enigma ou uma dica traz uma palavra da resposta" };
+  const final = FINAIS_DO_ENIGMA.find((x) => normalizarTexto(x) === normalizarTexto(b.final)) || "O que é?";
   const partes = usadas.map((f) => `“${f.frase.replace(/[.;,]+$/, "")}” → ${comPonto(f.explicacao)} (${f.referencia})`);
   return {
     rodada: {
-      pergunta: `Enigma: “${enigma}” ${dicas.slice(0, DICAS_DO_ENIGMA).map((d, i) => `Dica ${i + 1}: ${comPonto(d)}`).join(" ")}`,
+      pergunta: `Enigma: “${comPonto(enigma)} ${final}” ${dicas.slice(0, DICAS_DO_ENIGMA).map((d, i) => `Dica ${i + 1}: ${comPonto(d)}`).join(" ")}`,
       resposta,
       referencia: curto(b.referencia, 120) || usadas[0].referencia,
       licao: limpar(b.licao, 300),
       ficha: { quem: partes[0] || "", epoca: partes[1] || "", carater: partes[2] || "", feitos: partes[3] || "", contemporaneos: partes[4] || "" },
+      enigma: comPonto(enigma),
       frases: usadas,
       refs: [...new Set([curto(b.referencia, 120), ...usadas.map((f) => f.referencia)].flatMap(referenciasSeparadas))],
     },
@@ -911,14 +1024,14 @@ export function semEnigmasRecentes(rodadas, recentes, min) {
   const novas = lista.filter((r) => !fora.has(chaveDoEnigma(r.resposta)));
   return novas.length >= min ? novas : [...novas, ...lista.filter((r) => fora.has(chaveDoEnigma(r.resposta))).slice(0, min - novas.length)];
 }
-// A mensagem da conferência dos enigmas: cada um com as frases explicadas, as dicas, a resposta e o texto da Bíblia das suas referências.
+// A mensagem da conferência dos enigmas: cada um com os pedaços explicados, as dicas, a resposta e o texto da Bíblia das suas referências.
 export function mensagemDeConferenciaDosEnigmas(rodadas, textos = [], nivel = "medio") {
   const blocos = (Array.isArray(rodadas) ? rodadas : []).map((r, i) => {
     const [enigma, ...dicas] = String(r.pergunta || "").split(/\s*Dica\s*\d+\s*:\s*/i);
     return (
       `[${i + 1}] ${enigma.trim()}\n` +
       `RESPOSTA DADA: ${r.resposta}\n` +
-      `FRASES E EXPLICAÇÕES:\n${(r.frases || []).map((f, k) => `  ${k + 1}) ${f.frase} — ${f.explicacao} (${f.referencia})`).join("\n")}\n` +
+      `PEDAÇOS E EXPLICAÇÕES:\n${(r.frases || []).map((f, k) => `  ${k + 1}) ${f.frase} — ${f.explicacao} (${f.referencia})`).join("\n")}\n` +
       `DICAS: ${dicas.map((d, k) => `${k + 1}) ${d.trim()}`).join(" ")}\n` +
       `TEXTO DA BÍBLIA: ${String(textos[i] || "").replace(/\s+/g, " ").trim()}`
     );
