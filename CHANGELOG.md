@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.68
+
+Jogos bíblicos: o Perfil bíblico e o Enigmas bíblicos dividem a primeira linha, lado a lado. Os oito atalhos ficam do mesmo tamanho, em 4 linhas de 2, e os emojis voltam ao tamanho de antes.
+
 ## 6.16.67
 
 Jogos bíblicos: o card do Enigmas bíblicos ocupa a largura toda da tela, como o do Perfil bíblico. Os cards e os emojis ficaram um pouco mais baixos, para as 5 linhas caberem na tela do celular sem rolar.
