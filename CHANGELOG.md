@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.73
+
+Jogos (Adoração em família e Jogos bíblicos): na dica com os nomes ("foi uma destas pessoas" ou "é uma destas palavras"), tocar num deles já envia a resposta, sem precisar do botão "Enviar resposta". Um envio por vez: o toque duplo não manda duas respostas. Fora da vez ou com a questão já respondida, o toque não faz nada; se o envio falhar, o nome fica no campo para tentar de novo.
+
 ## 6.16.72
 
 Joias espirituais: as joias da leitura da Bíblia só citam textos dos capítulos da leitura da semana. Antes, a IA podia indicar, depois de cada joia, "textos relevantes" de qualquer parte da Bíblia (ex.: Isaías 46:10 e Mateus 6:33 numa joia de Ezequiel 7), e o app os mostrava com explicação. Agora o servidor apaga esses textos de fora (`referenciaDaLeitura`) e a regra fixa das joias proíbe a IA de citá-los no comentário. A resposta à pergunta da apostila continua livre.

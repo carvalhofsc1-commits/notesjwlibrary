@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.72'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.73'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -33426,7 +33426,7 @@ function saveTemplatesToStorage() {
             }
           }
           const dicasEls = dicas.map((txt, d) => {
-            // 6.13.45: a dica "Escolha entre: A; B; C; D." (Quem disse isso?) vira 4 botões; tocar num nome o põe no campo da resposta.
+            // 6.13.45: a dica "Escolha entre: A; B; C; D." (Quem disse isso?) vira 4 botões; tocar num nome já envia a resposta (6.16.73).
             const escolha = txt.match(/^Escolha entre\s*:\s*(.+?)\.?$/i);
             if (escolha) {
               const caixaDica = document.createElement('div');
@@ -33442,10 +33442,11 @@ function saveTemplatesToStorage() {
                 b.className = 'secondary fam-fino fam-sessao-opcao';
                 b.textContent = nome;
                 b.addEventListener('click', () => {
-                  if (!campoResp || campoResp.disabled) return;
-                  campoResp.value = nome;
+                  // fora da vez, já respondida ou travada: o toque não faz nada
+                  if (!enviarResp || enviandoResp || !campoResp || campoResp.disabled || area.hidden) return;
+                  campoResp.value = nome; // se o envio falhar, o nome fica no campo para tentar de novo
                   campoResp.dispatchEvent(new Event('input', { bubbles: true }));
-                  campoResp.focus();
+                  enviarResp(nome, b);
                 });
                 grade.appendChild(b);
               });
@@ -33478,7 +33479,7 @@ function saveTemplatesToStorage() {
           envioEl.setAttribute('aria-live', 'polite');
           envioEl.hidden = true;
           li.appendChild(envioEl);
-          let area = null, areaNota = null, campoResp = null, respBox = null, ctrlBox = null, btnRevelarSolo = null, btnEnviar = null, sincEnviar = null;
+          let area = null, areaNota = null, campoResp = null, respBox = null, ctrlBox = null, btnRevelarSolo = null, btnEnviar = null, sincEnviar = null, enviarResp = null, enviandoResp = false;
           const solo = Boolean(participar.programa && participar.programa.solo); // 6.13.60: partida sozinho: sem controles do administrador
           if (participar.participanteId) { // 6.13.26: também o presidente da reunião (ou o administrador do jogo) que entrou no jogo com um nome
             area = document.createElement('div');
@@ -33489,15 +33490,23 @@ function saveTemplatesToStorage() {
             const enviar = async (txt, botao) => {
               const textoEnvio = String(txt || '').trim();
               if (!textoEnvio) { participarStatus('Escreva a resposta antes de enviar.', 'erro'); return; }
+              if (enviandoResp) return; // um envio por vez (toque duplo, ou num nome e no Enviar)
+              enviandoResp = true;
               botao.disabled = true;
-              const rr = await familiaSessaoPedir({ acao: 'responder', sessao: participar.cod, participanteId: participar.participanteId, parte: parteIdx, rodada: k, texto: textoEnvio });
-              botao.disabled = false;
+              let rr;
+              try {
+                rr = await familiaSessaoPedir({ acao: 'responder', sessao: participar.cod, participanteId: participar.participanteId, parte: parteIdx, rodada: k, texto: textoEnvio });
+              } finally {
+                enviandoResp = false;
+                botao.disabled = false;
+              }
               if (!rr.ok) { participarStatus(rr.erro || 'Não consegui enviar a resposta.', 'erro'); return; }
               participarStatus('');
               if (campoResp) { campoResp.value = ''; campoResp.dispatchEvent(new Event('input', { bubbles: true })); }
               if (sincEnviar) sincEnviar();
               participarAplicar(rr.data);
             };
+            enviarResp = enviar;
             if (j.idTipo === 'verdadeiro_falso') {
               const linha = document.createElement('div');
               linha.className = 'fam-acoes-dupla';
