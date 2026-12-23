@@ -7048,6 +7048,15 @@ function escreverVersos(nomeDoCapitulo, versos) {
   return `${nomeDoCapitulo}:` + grupos.map(([a, b]) => (a === b ? `${a}` : b === a + 1 ? `${a}, ${b}` : `${a}-${b}`)).join(", ");
 }
 
+// A referência é de um dos capítulos da leitura da semana? ("Ezequiel 7:3" com a leitura Ezequiel 7-9 → sim; "Isaías 46:10" → não.)
+// Os capítulos vêm de lerJoias: { nome: "Ezequiel 7", capitulo: 7 }.
+export function referenciaDaLeitura(ref, capitulos) {
+  const v = versosDe(ref);
+  if (!v) return false;
+  const livro = chaveDeBusca(String(ref).replace(/\s*\d+\s*:[\s\S]*$/, ""));
+  return (capitulos || []).some((c) => c.capitulo === v.capitulo && chaveDeBusca(String(c.nome || "").replace(/\s*\d+\s*$/, "")) === livro);
+}
+
 const MAX_VERSOS_DA_JOIA = 6;
 const MAX_CHARS_VERSICULO_DA_JOIA = 1200;
 
@@ -7275,11 +7284,14 @@ async function responderJoias(res, body, P) {
       return Boolean(daPergunta && v && v.capitulo === daPergunta.capitulo && [...v.versos].some((n) => daPergunta.versos.has(n)));
     };
     const porCapitulo = new Map(joias.capitulos.map((c) => [chave(c.nome), []]));
+    const daLeituraDaSemana = (ref) => referenciaDaLeitura(ref, joias.capitulos);
     for (const j of comLeitura ? saida.joias : []) {
       const lista = porCapitulo.get(chave(j.capitulo)) || [...porCapitulo.values()].find((l, i) => chave(j.referencia).startsWith(chave(joias.capitulos[i].nome)));
       if (!lista || lista.length >= P.limites.maxJoiasPorCapitulo || repetePergunta(j.referencia) || repeteAnterior(j.referencia)) continue;
       const item = montarItem({ ...j, paragrafos: limparLinha(limparTrecho(j.referencia), 20), referencias: [] }, opcoes, permitidos, P.limites, sep);
       if (!item.resposta) continue;
+      // REGRA FIXA (pedido do usuário, 2026-12-23): as joias só citam textos da leitura da semana; textos de fora (outros livros ou capítulos) saem.
+      item.relevantes = item.relevantes.filter(daLeituraDaSemana);
       const cap = joias.capitulos.find((c) => porCapitulo.get(chave(c.nome)) === lista);
       // O texto bíblico da joia vai inteiro acima do comentário (o app o escreve); não se repete depois dele entre os "outros textos".
       const versiculo = await versiculoDaJoia(cap, j.referencia);

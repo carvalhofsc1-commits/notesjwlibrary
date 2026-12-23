@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.72
+
+Joias espirituais: as joias da leitura da Bíblia só citam textos dos capítulos da leitura da semana. Antes, a IA podia indicar, depois de cada joia, "textos relevantes" de qualquer parte da Bíblia (ex.: Isaías 46:10 e Mateus 6:33 numa joia de Ezequiel 7), e o app os mostrava com explicação. Agora o servidor apaga esses textos de fora (`referenciaDaLeitura`) e a regra fixa das joias proíbe a IA de citá-los no comentário. A resposta à pergunta da apostila continua livre.
+
 ## 6.16.71
 
 Enigmas bíblicos: lista de enigmas prontos, aprovada pelo usuário. São 113 enigmas novos (37 fáceis, 37 médios e 39 difíceis), em `api/_enigmasProntos.mjs`, além dos 7 que já existiam: cada um com o enigma curto, a explicação de cada pedaço com o versículo, 5 dicas e a aplicação prática, todos conferidos com o texto da Bíblia. Cada jogo usa primeiro os prontos do nível escolhido que não saíram nos últimos jogos, sorteados, até completar as 12 questões; a IA só escreve (e a conferência só confere) os que faltarem. Com a lista inteira, o jogo fica pronto bem mais rápido. Algumas respostas ficaram mais simples de acertar ("Judas", "O samaritano", "O galo de Pedro"), e "Matusalém" vale por "Metusalém" e "a sarça ardente" por "O espinheiro em chamas" (também na partida sem internet).
