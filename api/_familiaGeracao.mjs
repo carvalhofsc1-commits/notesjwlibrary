@@ -6,6 +6,7 @@
 
 import { QUADROS_FAMILIA } from "./_familiaQuadros.mjs";
 import { ACONTECIMENTOS_DATADOS, ACONTECIMENTOS_MODERNOS } from "./_acontecimentosDatados.mjs";
+import { ENIGMAS_DA_LISTA } from "./_enigmasProntos.mjs";
 
 // Um artigo do catálogo só vale como leitura se o wol devolver pelo menos isto de texto (o teste real da Fase 3 achou páginas com 74 a
 // 105 caracteres, como as de "Teve um Projeto?").
@@ -798,7 +799,8 @@ export function respostaConfere(texto, resposta, idTipo = "") {
   // 6.16.66: nos Enigmas, basta o nome da coisa ("a vara" = "A vara de Arão") ou a resposta inteira com mais palavras ("a jumenta do profeta
   // Balaão"). Nome próprio ("João Marcos") continua pedindo a resposta inteira.
   if (idTipo === "enigmas") {
-    const mesma = (w) => (w === "esposa" ? "mulher" : w); // "a esposa de Ló" = "A mulher de Ló"
+    // "a esposa de Ló" = "A mulher de Ló"; 6.16.71: "Matusalém" = "Metusalém", "a sarça ardente" = "O espinheiro em chamas"
+    const mesma = (w) => ({ esposa: "mulher", matusalem: "metusalem", sarca: "espinheiro", ardente: "chamas" })[w] || w;
     const certas = nucleoDaResposta(r).split(" ").filter(Boolean).map(mesma);
     const ditas = t.split(" ").map(mesma);
     const principal = r.split(/[^\p{L}\p{N}]+/u).find((w) => w && !PALAVRINHAS.has(normalizarTexto(w))) || "";
@@ -859,8 +861,8 @@ export const PALAVRAS_DO_ENIGMA = Object.freeze({ pedir: 12, max: 16 });
 export const FINAIS_DO_ENIGMA = Object.freeze(["Quem é?", "O que é?", "Que lugar é?", "Que acontecimento é?", "Quem são?", "O que são?", "Quem sou eu?", "O que sou eu?", "Que lugar sou eu?", "Que acontecimento sou eu?", "Quem somos nós?", "O que somos nós?"]);
 export const REGRAS_DOS_ENIGMAS =
   "Leiam o enigma com calma: ele é curto, e cada pedaço esconde um fato da mesma resposta, que está na Bíblia. Quem descobrir primeiro diz (ou envia pelo app) a resposta. Se ninguém souber, há 5 dicas, da mais difícil para a mais fácil. Quanto menos dicas, mais pontos: sem dica, 6 pontos; cada dica tira 1. Cada resposta errada tira 1 ponto da questão em que foi dada (a questão nunca fica abaixo de zero, e o desconto não passa para as outras questões). Na resposta, o app explica o sentido de cada pedaço.";
-// Enigmas prontos, já conferidos com a Bíblia: um deles entra em cada jogo (o primeiro da lista, do nível escolhido, que não saiu nos últimos),
-// sem passar pela IA. São também os exemplos das instruções; por isso, a versão da IA para estas respostas é recusada.
+// Enigmas prontos, já conferidos com a Bíblia. 6.16.71: cada jogo usa primeiro os prontos do nível escolhido que não saíram nos últimos jogos
+// (até completar o jogo); a IA só escreve os que faltarem. São também os exemplos das instruções; por isso, a versão da IA para estas respostas é recusada.
 export const ENIGMAS_PRONTOS = Object.freeze([
   Object.freeze({
     resposta: "A travessia do Mar Vermelho",
@@ -993,6 +995,8 @@ export const ENIGMAS_PRONTOS = Object.freeze([
     licao: "Com a ajuda de Jeová, até o que parece pequeno e simples pode fazer muito.",
     niveis: ["dificil"],
   }),
+  // 6.16.71: e os 113 da lista aprovada pelo usuário (api/_enigmasProntos.mjs)
+  ...ENIGMAS_DA_LISTA,
 ]);
 // Palavras que podem aparecer no enigma mesmo estando na resposta (não a entregam).
 const PALAVRAS_LIVRES_DO_ENIGMA = new Set("grande grandes primeiro primeira ultimo ultima povo homem mulher filho filha para pelo pela".split(" "));

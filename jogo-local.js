@@ -46,7 +46,8 @@
     }
     // 6.16.66: nos Enigmas, basta o nome da coisa ("a vara" = "A vara de Arão") ou a resposta inteira com até 3 palavras a mais.
     if (idTipo === 'enigmas') {
-      const mesma = w => (w === 'esposa' ? 'mulher' : w); // "a esposa de Ló" = "A mulher de Ló"
+      // "a esposa de Ló" = "A mulher de Ló"; 6.16.71: "Matusalém" = "Metusalém", "a sarça ardente" = "O espinheiro em chamas"
+      const mesma = w => ({ esposa: 'mulher', matusalem: 'metusalem', sarca: 'espinheiro', ardente: 'chamas' })[w] || w;
       const certas = nucleo(r).split(' ').filter(Boolean).map(mesma);
       const ditas = t.split(' ').map(mesma);
       const principal = r.split(/[^\p{L}\p{N}]+/u).find(w => w && !PALAVRINHAS.has(normalizar(w))) || '';

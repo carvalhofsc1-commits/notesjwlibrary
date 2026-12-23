@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.71
+
+Enigmas bíblicos: lista de enigmas prontos, aprovada pelo usuário. São 113 enigmas novos (37 fáceis, 37 médios e 39 difíceis), em `api/_enigmasProntos.mjs`, além dos 7 que já existiam: cada um com o enigma curto, a explicação de cada pedaço com o versículo, 5 dicas e a aplicação prática, todos conferidos com o texto da Bíblia. Cada jogo usa primeiro os prontos do nível escolhido que não saíram nos últimos jogos, sorteados, até completar as 12 questões; a IA só escreve (e a conferência só confere) os que faltarem. Com a lista inteira, o jogo fica pronto bem mais rápido. Algumas respostas ficaram mais simples de acertar ("Judas", "O samaritano", "O galo de Pedro"), e "Matusalém" vale por "Metusalém" e "a sarça ardente" por "O espinheiro em chamas" (também na partida sem internet).
+
 ## 6.16.70
 
 Enigmas bíblicos: o enigma da travessia do Mar Vermelho e o da mulher de Ló ("Olhou para trás e virou tempero") são só do nível Fácil; o segundo passa a ser um dos prontos. Os dois viram a régua dos níveis: o Médio e o Difícil têm de ser mais escondidos do que eles, e a conferência recusa neles o que qualquer pessoa acerta na hora. "A esposa de Ló" vale por "A mulher de Ló". O Médio ganha o enigma pronto "Mão sem corpo, recado no reboco" (a escrita na parede), com o rei de joelhos tremendo numa das dicas.

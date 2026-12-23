@@ -3833,9 +3833,14 @@ const PREPARAR_QUADRO_FAMILIA = {
     const perfil = idTipo === "perfil_biblico";
     const enigmas = idTipo === "enigmas"; // 6.16.66
     const nivelDosEnigmas = ctx.nivel || "medio";
-    // 6.16.69: um enigma pronto (ENIGMAS_PRONTOS) por jogo, do nível escolhido: o primeiro que não saiu nos últimos jogos
+    // 6.16.71: cada jogo usa primeiro os enigmas prontos (ENIGMAS_PRONTOS, a lista aprovada pelo usuário) do nível escolhido que não saíram nos
+    // últimos jogos, sorteados, até completar o jogo; a IA só escreve os que faltarem (com a lista inteira, nenhum).
     const enigmasFora = new Set((ctx.evitar.jogo_enigmas || []).map(chaveDoEnigma));
-    const enigmaPronto = (enigmas && ENIGMAS_PRONTOS.find((x) => x.niveis.includes(nivelDosEnigmas) && !enigmasFora.has(chaveDoEnigma(x.resposta)))) || null;
+    const enigmasProntos = enigmas
+      ? embaralhar(ENIGMAS_PRONTOS.filter((x) => x.niveis.includes(nivelDosEnigmas) && !enigmasFora.has(chaveDoEnigma(x.resposta))), ctx.semente + 23).slice(0, limite.max)
+      : [];
+    const faltamEnigmas = Math.max(0, limite.max - enigmasProntos.length);
+    const pedirEnigmas = faltamEnigmas ? Math.min(limite.pedir, Math.ceil(faltamEnigmas * 1.5) + 2) : 0;
     const cartasFora = new Set((ctx.evitar.jogo_cartas || []).map((x) => normalizarTexto(x)));
     const siglasDoBanco = abrev ? embaralhar(SIGLAS_BANCO.filter((s) => !cartasFora.has(normalizarTexto(s[1]))), ctx.semente + 11).slice(0, SIGLAS_DO_BANCO_POR_JOGO) : [];
     const pedir = abrev ? Math.max(4, limite.pedir - siglasDoBanco.length) : limite.pedir;
@@ -3867,7 +3872,11 @@ const PREPARAR_QUADRO_FAMILIA = {
           ? candidatos.length
             ? `QUANTIDADE: mande uma rodada para cada carta [C#] abaixo (${candidatos.length} rodadas), com 10 dicas cada.\n\nCARTAS DO PERFIL BÍBLICO (escreva as dicas SÓ com o que está no texto do verbete de cada carta):\n${candidatos.map((c, i) => `[C${i + 1}] ${c.categoria} — resposta: ${c.resposta} — Estudo Perspicaz das Escrituras, verbete “${c.verbete}”: ${c.texto}`).join("\n\n")}\n`
             : `QUANTIDADE: neste jogo o servidor usa só as cartas prontas: mande só as rodadas [P#] com a "licao" e a "historia" (além de "nome", "comoJogar" e "descricao").\n`
-          : `QUANTIDADE: mande ${pedir} rodadas (no mínimo ${minDaIa}; ficam até ${limite.max - siglasDoBanco.length}).\n` +
+          : (enigmas
+              ? pedirEnigmas
+                ? `QUANTIDADE: mande ${pedirEnigmas} enigmas (o servidor já tem ${enigmasProntos.length} prontos para este jogo; ficam até ${faltamEnigmas} dos seus).\n`
+                : `QUANTIDADE: neste jogo o servidor usa só enigmas prontos: mande "rodadas" vazia (só "nome" e "descricao").\n`
+              : `QUANTIDADE: mande ${pedir} rodadas (no mínimo ${minDaIa}; ficam até ${limite.max - siglasDoBanco.length}).\n`) +
             (montadoPeloServidor ? listaEvitar("versículos dos jogos", ctx.evitar.jogo_versiculos) : "") +
             (idTipo === "quem_sou_eu" ? listaEvitar("personagens dos últimos jogos Quem sou eu?", ctx.evitar.jogo_personagens) : "") +
             (enigmas
@@ -4016,13 +4025,14 @@ const PREPARAR_QUADRO_FAMILIA = {
               conferidasNaBiblia = 1;
             }
           }
-          conferidas = semEnigmasRecentes(conferidas, ctx.evitar.jogo_enigmas, limite.min).slice(0, limite.max - (enigmaPronto ? 1 : 0));
-          if (enigmaPronto) conferidas.splice(Math.abs(Math.round(Number(ctx.semente) || 0)) % (conferidas.length + 1), 0, enigmaMontado(enigmaPronto).rodada);
+          conferidas = semEnigmasRecentes(conferidas, ctx.evitar.jogo_enigmas, Math.max(0, limite.min - enigmasProntos.length)).slice(0, faltamEnigmas);
+          // 6.16.71: os prontos (já conferidos) e os da IA, misturados
+          conferidas = embaralhar([...enigmasProntos.map((x) => enigmaMontado(x).rodada).filter(Boolean), ...conferidas], ctx.semente + 29);
           enigmasDoJogo = conferidas.map((r) => r.resposta);
           jogo = jogoDaFamilia([tipo], { tipo, nome, comoJogar: REGRAS_DOS_ENIGMAS, itens: [], rodadas: conferidas.map((r) => ({ pergunta: r.pergunta, resposta: r.resposta, referencia: referenciaComLicao(r.referencia, r.licao, r.ficha, "enigma") })) });
           if (jogo) jogo.idTipo = idTipo;
-          tiradas = brutas.length - conferidas.length;
-          contagensDaConferencia = { conferenciaNaBiblia: conferidasNaBiblia, rejeitadasNaBiblia: rejeitadas.length, ...(recusadas.length ? { recusas: recusadas.length } : {}), nivel: nivelDosEnigmas };
+          tiradas = Math.max(0, brutas.length - (conferidas.length - enigmasProntos.length));
+          contagensDaConferencia = { prontos: enigmasProntos.length, conferenciaNaBiblia: conferidasNaBiblia, rejeitadasNaBiblia: rejeitadas.length, ...(recusadas.length ? { recusas: recusadas.length } : {}), nivel: nivelDosEnigmas };
           const validas = jogo ? jogo.rodadas.length : 0;
           if (validas < limite.min) {
             const motivos = [

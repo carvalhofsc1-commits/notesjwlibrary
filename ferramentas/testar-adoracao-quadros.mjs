@@ -2815,38 +2815,57 @@ teste("6.16.66: instruções próprias (3 níveis, tudo com sentido), na tela de
   assert.ok(!/NÍVEL DE DIFICULDADE DESTE JOGO/.test(d.mensagem));
   assert.match((await pedir("medio")).mensagem, /NÍVEL DESTE JOGO: MÉDIO \(/);
   assert.match((await pedir("facil")).mensagem, /NÍVEL DESTE JOGO: FÁCIL \(/);
-  // o jogo montado: 12 enigmas, um sem sentido (sai na conferência), um repetido e um sem explicação
+  // 6.16.71: com a lista inteira de prontos, o jogo sai só com eles (a IA não escreve enigma nenhum)
+  const doNivel = (n) => ger.ENIGMAS_PRONTOS.filter((x) => x.niveis.includes(n)).map((x) => x.resposta);
+  for (const n of ["facil", "medio", "dificil"]) assert.ok(doNivel(n).length >= 38, n + ": " + doNivel(n).length);
+  const cheio = await pedir("medio");
+  assert.match(cheio.mensagem, /QUANTIDADE: neste jogo o servidor usa só enigmas prontos: mande "rodadas" vazia/);
+  let chamou = false;
+  cheio.ctx.conferirJogo = async () => { chamou = true; return []; };
+  const mc = await cheio.prep.montar({ descricao: "x", nome: "Enigmas bíblicos", rodadas: [] });
+  assert.equal(mc.jogo.rodadas.length, 12);
+  assert.equal(mc.falta, "");
+  assert.ok(!chamou, "os prontos já foram conferidos");
+  assert.ok(mc.jogo.rodadas.every((r) => doNivel("medio").includes(r.resposta)), "só prontos do nível");
+  assert.equal(new Set(mc.jogo.rodadas.map((r) => r.resposta)).size, 12);
+  assert.equal(mc.memoria.jogo_enigmas.length, 12);
+  assert.match(mc.jogo.rodadas[0].pergunta, /^Enigma: “.+” Dica 1: .+ Dica 5: /);
+  assert.match(mc.jogo.rodadas[0].referencia, /¦ enigma$/);
+  assert.match(mc.jogo.comoJogar, /sem dica, 6 pontos/);
+  // o jogo seguinte não repete os que acabaram de sair
+  const seguinte = await (await pedir("medio", { jogo_enigmas: mc.memoria.jogo_enigmas })).prep.montar({ descricao: "x", nome: "E", rodadas: [] });
+  assert.ok(!seguinte.jogo.rodadas.some((r) => mc.memoria.jogo_enigmas.includes(r.resposta)));
+  // os níveis: o Mar Vermelho e a mulher de Ló só no fácil (6.16.70)
+  for (const x of ["A travessia do Mar Vermelho", "A mulher de Ló"]) assert.deepEqual([...ger.ENIGMAS_PRONTOS.find((e) => e.resposta === x).niveis], ["facil"]);
+  for (const n of ["facil", "dificil"]) {
+    const mn = await (await pedir(n)).prep.montar({ descricao: "x", nome: "E", rodadas: [] });
+    assert.ok(mn.jogo.rodadas.every((r) => doNivel(n).includes(r.resposta)), n);
+  }
+  // quando faltam prontos (quase todos saíram há pouco), a IA completa: 12 da IA, um sem sentido (sai na conferência), um repetido e um sem explicação
+  const quaseTodos = doNivel("medio").filter((x) => !["A escrita na parede", "O bastão de Arão", "Malco"].includes(x));
   const nomes = ["mesa", "pedra", "espada", "rede", "cama", "porta", "coroa", "harpa", "lança", "cesta", "tocha", "corda"];
   const rodadas = nomes.map((x) => ({ ...enigmaDaVara(), resposta: `A ${x}` }));
-  rodadas.push({ ...rodadas[0] }, { ...enigmaDaVara(), resposta: "O poço", frases: enigmaDaVara().frases.map((f) => ({ ...f, explicacao: "" })) });
-  const p = await pedir("medio");
+  rodadas.push({ ...rodadas[0] }, { ...enigmaDaVara(), resposta: "O poço", frases: enigmaDaVara().frases.map((f) => ({ ...f, explicacao: "" })) }, { ...enigmaDaVara(), resposta: "A mulher de Ló" });
+  const p = await pedir("medio", { jogo_enigmas: quaseTodos });
+  assert.match(p.mensagem, /QUANTIDADE: mande 14 enigmas \(o servidor já tem 3 prontos para este jogo; ficam até 9 dos seus\)/);
+  assert.match(p.mensagem, /JÁ PRONTOS \([^)]*\): A travessia do Mar Vermelho; /);
   let recebidas = 0;
   p.ctx.conferirJogo = async (id, lista, nivel) => { recebidas = lista.length; assert.equal(id, "enigmas"); assert.equal(nivel, "medio"); return [{ n: 2, veredito: "sem_sentido", motivo: "vago" }]; };
   const m = await p.prep.montar({ descricao: "x", nome: "Enigmas bíblicos", rodadas });
   assert.equal(recebidas, 12);
-  assert.equal(m.jogo.rodadas.length, 12, "os 11 conferidos e o pronto");
-  assert.equal(m.jogo.rodadas.filter((r) => r.resposta === "A escrita na parede").length, 1);
-  // 6.16.70: o Mar Vermelho e a mulher de Ló são só do nível fácil
-  for (const x of ["A travessia do Mar Vermelho", "A mulher de Ló"]) assert.deepEqual([...ger.ENIGMAS_PRONTOS.find((e) => e.resposta === x).niveis], ["facil"]);
-  for (const [nivel, tem] of [["facil", true], ["medio", false], ["dificil", false]]) {
-    const pn = await pedir(nivel);
-    const mn = await pn.prep.montar({ descricao: "x", nome: "E", rodadas: [...rodadas, { ...enigmaDaVara(), resposta: "A mulher de Ló" }, { ...enigmaDaVara(), resposta: "A travessia do Mar Vermelho" }] });
-    assert.equal(mn.jogo.rodadas.some((r) => /Vermelho/.test(r.resposta)), tem, nivel);
-    assert.ok(!mn.jogo.rodadas.some((r) => /Ló$/.test(r.resposta)), "a versão da IA não entra");
-  }
-  const semMar = await pedir("medio", { jogo_enigmas: ["A escrita na parede", "O bastão de Arão"] });
-  assert.match(semMar.mensagem, /JÁ PRONTOS \([^)]*\): A travessia do Mar Vermelho; /);
-  const m2 = await semMar.prep.montar({ descricao: "x", nome: "E", rodadas: [...rodadas, { ...enigmaDaVara(), resposta: "A arca de Noé" }] });
-  assert.ok(m2.jogo.rodadas.some((r) => r.resposta === "A serpente de cobre"), "o pronto que saiu há pouco dá lugar ao seguinte do nível");
-  assert.ok(!m2.jogo.rodadas.some((r) => /arca|Vermelho/.test(r.resposta)), "a versão da IA para um pronto não entra");
+  assert.equal(m.jogo.rodadas.length, 12, "os 3 prontos e 9 da IA");
+  for (const x of ["A escrita na parede", "O bastão de Arão", "Malco"]) assert.equal(m.jogo.rodadas.filter((r) => r.resposta === x).length, 1, x);
+  assert.ok(!m.jogo.rodadas.some((r) => /Ló$|^A pedra$/.test(r.resposta)), "a versão da IA para um pronto não entra, nem o sem sentido");
   assert.equal(m.jogo.idTipo, "enigmas");
   assert.equal(m.falta, "");
-  assert.deepEqual(m.memoria.jogo_enigmas.slice(0, 2), ["A mesa", "A espada"]);
-  assert.match(m.jogo.rodadas[0].referencia, /¦ enigma$/);
-  assert.match(m.jogo.comoJogar, /sem dica, 6 pontos/);
-  const pouco = await p.prep.montar({ descricao: "x", nome: "E", rodadas: rodadas.slice(0, 4) });
+  assert.equal(m.contagens.prontos, 3);
+  // sem nenhum pronto, a IA escreve tudo, e com poucos enigmas pede de novo
+  const nada = await pedir("medio", { jogo_enigmas: doNivel("medio") });
+  assert.match(nada.mensagem, /QUANTIDADE: mande 14 enigmas \(o servidor já tem 0 prontos/);
+  const pouco = await nada.prep.montar({ descricao: "x", nome: "E", rodadas: rodadas.slice(0, 4) });
   assert.match(pouco.falta, /^vieram 4 rodadas válidas; desta vez mande só 10 enigmas NOVOS/);
-  assert.match(pouco.falta, /A pedra: vago/);
+  // 6.16.71: os sinônimos das respostas
+  for (const [t, r] of [["matusalém", "Metusalém"], ["a sarça ardente", "O espinheiro em chamas"], ["a fornalha ardente", "A fornalha ardente"], ["judas iscariotes", "Judas"], ["o bom samaritano", "O samaritano"]]) assert.ok(ger.respostaConfere(t, r, "enigmas"), t);
 });
 
 teste("6.16.66: app: o jogo na lista, o enigma em destaque, a explicação por frase e os pontos sem dica", () => {
