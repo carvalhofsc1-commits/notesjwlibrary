@@ -35,6 +35,7 @@ const PRECACHE = [
   'ia-local-worker.js',
   'jogo-local.js',
   'exportar-pagina.js',
+  'microfone-audio.js',
   'barra-topo.js',
   'defaults.json',
   'manifest.webmanifest',

@@ -3861,7 +3861,7 @@
       outrosEsbocoBtn: 'esbocos', campoEsbocoBtn: 'esbocos', campoSugerirBtn: 'esbocos', campoRefazerBtn: 'esbocos', revisaoBtn: 'esbocos',
       anotacoesIaBtn: 'curto', anotacoesRespIa: 'geral', anotacoesPerguntasIa: 'geral',
       anotReuniaoImportar: 'audio', anotacoesResumirTextoBtn: 'audio-curto', anotacoesCarregarBtn: 'audio', anotacoesGravResumoBtn: 'audio',
-      anotacoesGravResumirTodasBtn: 'audio', anotacoesMelhorarBtn: 'audio',
+      anotacoesGravResumirTodasBtn: 'audio', anotacoesMelhorarBtn: 'audio', anotacoesRapidaBtn: 'audio',
       transcricaoIniciarBtn: 'voz', transcricaoNomesSugerirBtn: 'audio', transcricaoCorrigirBtn: 'audio', transcricaoResumirBtn: 'audio',
       pesquisaEscolhaElaborarBtn: 'resposta',
       aiAnotherBtn: 'refino', aiImproveBtn: 'refino'
@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.76'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.77'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -8953,23 +8953,24 @@
         if (letras.length && letras[letras.length - 1].c === '\n') { const br = document.createElement('br'); br.dataset.fim = ''; nos.push(br); }
         area.replaceChildren(...nos);
       };
-      const selecionar = (ini, fim) => {
-        const achar = alvo => {
-          const w = document.createTreeWalker(area, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: x => x.nodeType === 3 || x.dataset.jwl ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
-          let n = 0, no;
-          while ((no = w.nextNode())) {
-            if (no.nodeType === 1) { // o botão do JW Library conta como as letras da marca dele
-              const tam = ricoJwlMarca(no.dataset.jwl).length;
-              if (alvo >= n && alvo < n + tam) { const k = [...no.parentNode.childNodes].indexOf(no); return [no.parentNode, alvo === n ? k : k + 1]; }
-              n += tam;
-              continue;
-            }
-            let pos = 0;
-            for (const c of no.data) { if (n === alvo) return [no, pos]; pos += c.length; n++; }
-            if (n === alvo && !no.data.endsWith('\n')) return [no, pos];
+      // O ponto do quadro em que está a letra de número "alvo": [nó, posição].
+      const achar = alvo => {
+        const w = document.createTreeWalker(area, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: x => x.nodeType === 3 || x.dataset.jwl ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
+        let n = 0, no;
+        while ((no = w.nextNode())) {
+          if (no.nodeType === 1) { // o botão do JW Library conta como as letras da marca dele
+            const tam = ricoJwlMarca(no.dataset.jwl).length;
+            if (alvo >= n && alvo < n + tam) { const k = [...no.parentNode.childNodes].indexOf(no); return [no.parentNode, alvo === n ? k : k + 1]; }
+            n += tam;
+            continue;
           }
-          return [area, area.childNodes.length - (area.lastChild && area.lastChild.nodeName === 'BR' ? 1 : 0)];
-        };
+          let pos = 0;
+          for (const c of no.data) { if (n === alvo) return [no, pos]; pos += c.length; n++; }
+          if (n === alvo && !no.data.endsWith('\n')) return [no, pos];
+        }
+        return [area, area.childNodes.length - (area.lastChild && area.lastChild.nodeName === 'BR' ? 1 : 0)];
+      };
+      const selecionar = (ini, fim) => {
         const r = document.createRange();
         r.setStart(...achar(ini));
         r.setEnd(...achar(fim));
@@ -8977,6 +8978,15 @@
         s.removeAllRanges();
         s.addRange(r);
         selecao = [ini, fim];
+      };
+      // Onde termina, na janela, a letra que vem antes da de número n (null se não der para medir).
+      const fimNaJanela = n => {
+        if (n < 1) return null;
+        const r = document.createRange();
+        r.setStart(...achar(n - 1));
+        r.setEnd(...achar(n));
+        const caixas = r.getClientRects();
+        return caixas.length ? caixas[caixas.length - 1].bottom : null;
       };
       const avisar = () => campo.dispatchEvent(new Event('input', { bubbles: true }));
       // Grava as letras no modelo, redesenha, põe o cursor e avisa (rascunho).
@@ -9133,6 +9143,32 @@
           const a = atual();
           const precisa = !semLinha && a.ini > 0 && a.letras[a.ini - 1].c !== '\n' && !marcado.startsWith('\n');
           trocar(ricoLetras((precisa ? '\n' : '') + marcado));
+        },
+        // 6.16.77: troca um trecho por outro sem abrir o teclado nem mexer no cursor de quem está escrevendo. achar(texto, cursor) devolve
+        // { ini, fim, por } (posições no texto comum) ou null; o que não muda fica com a formatação que tinha (com "limpo", um pedaço formatado
+        // não é trocado). Devolve a troca, com a base do fim do trecho na janela antes e depois dela.
+        encaixar(acharTroca) {
+          const a = atual();
+          const plano = a.letras.map(l => l.c).join('');
+          const letrasAte = k => [...plano.slice(0, k)].length; // um emoji tem mais de uma posição no texto e é uma letra só
+          const troca = acharTroca(plano, a.letras.slice(0, a.fim).map(l => l.c).join('').length);
+          if (!troca) return null;
+          const novas = [...troca.por];
+          let ini = letrasAte(troca.ini), fim = letrasAte(troca.fim), k = 0, j = novas.length;
+          const antes = fimNaJanela(fim);
+          const total = ini + novas.length;
+          while (ini < fim && k < j && a.letras[ini].c === novas[k]) { ini++; k++; }
+          while (fim > ini && j > k && a.letras[fim - 1].c === novas[j - 1]) { fim--; j--; }
+          if (troca.limpo && a.letras.slice(ini, fim).some(l => l.b || l.i || l.h)) return null;
+          const entram = novas.slice(k, j).map(c => ({ c, b: false, i: false, h: false }));
+          const mover = p => (p >= fim ? p + entram.length - (fim - ini) : Math.min(p, ini + entram.length));
+          a.letras.splice(ini, fim - ini, ...entram);
+          const escrevendo = document.activeElement === area;
+          const s = window.getSelection();
+          if (!escrevendo && s.rangeCount && area.contains(s.anchorNode)) s.removeAllRanges(); // senão o cursor guardado iria para o começo
+          aplicar(a.letras, mover(a.ini), mover(a.fim), false);
+          if (escrevendo) selecionar(...selecao);
+          return Object.assign(troca, { antes, depois: fimNaJanela(total) });
         },
         maiusculas() {
           const a = atual();
@@ -28181,7 +28217,7 @@ function saveTemplatesToStorage() {
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return;
-        const ctx = new Ctx();
+        const ctx = estado.ctx || new Ctx(); // a transcrição rápida das Anotações já tem o dela
         if (ctx.resume) ctx.resume().catch(() => {});
         const analisador = ctx.createAnalyser();
         analisador.fftSize = 512;
@@ -38675,6 +38711,8 @@ function saveTemplatesToStorage() {
       let parteAtual = -1;
       let programaMeta = null;
       let gravacao = null;
+      let rapida = null; // a transcrição rápida em andamento (6.16.77)
+      let rapidaFim = null; // a última que terminou: { d, msg } (o aviso e o que faltou transcrever)
 
       // Só os avisos (o que falhou ou falta fazer) aparecem; as mensagens sobre o que deu certo não: o resultado já se vê na tela.
       function dizer(msg, aviso) {
@@ -41515,6 +41553,7 @@ function saveTemplatesToStorage() {
           transcBox.dataset.dono = dono;
           transcAtualizarTelas();
         } else if (modo === 'reuniao' && reuniaoVista === 'partes') transcDaReuniaoPintar();
+        rapidaMostrar(); // o aviso da transcrição rápida só aparece na anotação dela
       }
       function transcAtualizarTelas() {
         if (transcBox && transcBox.open) transcPintar();
@@ -41834,6 +41873,7 @@ function saveTemplatesToStorage() {
       // mudado ou é de antes, o bloco achado pelo título (os mais recentes primeiro, um por transcrição usada). Fora disso, entra no fim.
       function juntarResumo(velho, novo, alvo) {
         let t = String(velho || '');
+        if (alvo.juntar) return alvo.juntar(t); // transcrição rápida: o texto entra no lugar dela
         if (!alvo.melhorar) return juntarTexto(t, novo);
         const MARCA = '\u0001NOVO\u0001';
         let feitos = 0;
@@ -42189,14 +42229,15 @@ function saveTemplatesToStorage() {
 
       // Discursos longos (assembleia e congresso): a tela fica ligada enquanto grava, porque com a tela bloqueada o celular costuma cortar o microfone.
       async function anotTelaLigada(g) {
-        if (!navigator.wakeLock || document.visibilityState !== 'visible' || gravacao !== g || g.lock) return;
+        const emUso = () => gravacao === g || (rapida === g && g.fase === 'ouvindo'); // a gravação do discurso ou a transcrição rápida
+        if (!navigator.wakeLock || document.visibilityState !== 'visible' || !emUso() || g.lock) return;
         try {
           const lock = await navigator.wakeLock.request('screen');
-          if (gravacao !== g) { lock.release(); return; }
+          if (!emUso()) { lock.release(); return; }
           g.lock = lock;
           lock.addEventListener('release', () => {
             if (g.lock === lock) g.lock = null;
-            if (gravacao === g && document.visibilityState === 'visible') setTimeout(() => anotTelaLigada(g), 400);
+            if (emUso() && document.visibilityState === 'visible') setTimeout(() => anotTelaLigada(g), 400);
           });
         } catch (e) { /* sem tela sempre ligada neste aparelho */ }
       }
@@ -42321,11 +42362,14 @@ function saveTemplatesToStorage() {
         gravAvisoEl.hidden = !mostrar;
         if (!mostrar) return;
         gravAvisoEl.textContent = (g.interrompido || g.retomando ? '⚠️ Microfone interrompido ' : g.pausado ? '⏸️ Pausado ' : '🔴 Gravando ') + mmss(tempoGravadoS(g)) + ' · Voltar';
+        gravAvisoEl.style.bottom = Math.round(navEmbaixo() + 10) + 'px';
+      }
+      // Quanto a barra de navegação cobre da base da tela (só a barra de baixo; no computador ela fica em cima).
+      function navEmbaixo() {
         const nav = document.getElementById('appNav');
         const r = nav && nav.getClientRects().length ? nav.getBoundingClientRect() : null;
         const alto = window.visualViewport ? window.visualViewport.height + window.visualViewport.offsetTop : window.innerHeight;
-        const base = r && r.top < alto && r.top > alto / 2 ? alto - r.top : 0; // só a barra de baixo (no computador ela fica em cima)
-        gravAvisoEl.style.bottom = Math.round(Math.max(0, base) + 10) + 'px';
+        return r && r.top < alto && r.top > alto / 2 ? Math.max(0, alto - r.top) : 0;
       }
       new MutationObserver(() => {
         gravAvisoPintar();
@@ -42467,6 +42511,7 @@ function saveTemplatesToStorage() {
       gravarBtn.addEventListener('click', () => iniciarGravacao());
       async function iniciarGravacao() {
         if (gravacao) return;
+        if (rapida && rapida.fase !== 'terminando') { gravarStatus.textContent = 'Pare a transcrição rápida antes de gravar o discurso.'; return; }
         if (gravacaoPronta && !(await fecharGravacaoPronta(true))) return;
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
           gravarStatus.textContent = 'Este aparelho não permite gravar aqui. Use Áudio em texto.';
@@ -42666,6 +42711,376 @@ function saveTemplatesToStorage() {
       }
       document.getElementById('anotacoesGravDescartarBtn').addEventListener('click', descartarGravacao);
       document.getElementById('anotacoesGravDescartar2Btn').addEventListener('click', descartarGravacao);
+
+      // ----- Transcrever rápido (6.16.77): um trecho curto, avulso, sem resumo. Ouve pelo microfone, corta o som nas pausas (trechos de 6 a 18 s),
+      // manda cada trecho ao reconhecimento de voz e vai escrevendo no campo, a partir do cursor. Ao parar, a IA só corrige as palavras (o texto
+      // continua na íntegra). O áudio não é guardado. O que já foi escrito é achado pelo próprio texto, não pela posição: dá para anotar em outro
+      // ponto do campo enquanto a transcrição continua. -----
+      const RAPIDA_MIN_S = 6, RAPIDA_MAX_S = 18, RAPIDA_LIMITE_S = 15 * 60;
+      const RAPIDA_QUADROS_S = 25; // o microfone-audio.js entrega quadros de 40 ms
+      const RAPIDA_FALTOU = '[…]'; // no lugar de um trecho que não pôde ser transcrito
+      const rapidaEl = document.getElementById('anotacoesRapida');
+      const rapidaBtn = document.getElementById('anotacoesRapidaBtn');
+      const rapidaAtivaEl = document.getElementById('anotacoesRapidaAtiva');
+      const rapidaPararBtn = document.getElementById('anotacoesRapidaPararBtn');
+      const rapidaStatus = document.getElementById('anotacoesRapidaStatus');
+      const rapidaRepetirBtn = document.getElementById('anotacoesRapidaRepetirBtn');
+      const rapidaRotulo = rapidaBtn.textContent;
+      let rapidaTecla = 0;
+      texto.rico.area.addEventListener('input', () => { rapidaTecla = Date.now(); });
+
+      function rapidaDizer(msg) {
+        rapidaStatus.textContent = msg || '';
+        rapidaStatus.className = 'anotacoes-msg' + (msg ? ' warn' : '') + (msg && ehErroTeto(msg) ? ' msg-teto' : '');
+      }
+      // O aviso (e o "Transcrever o que faltou") da última transcrição, só na anotação em que ela foi feita.
+      function rapidaMostrar() {
+        if (rapida) return;
+        const aqui = rapidaFim && alvoAberto(rapidaFim.d.alvo);
+        rapidaDizer(aqui ? rapidaFim.msg : '');
+        rapidaRepetirBtn.hidden = !(aqui && rapidaFim.d.partes.some(p => p.faltou));
+      }
+      // O botão e o quadro, conforme o momento: parado, abrindo o microfone, ouvindo, terminando ou corrigindo.
+      function rapidaPintar() {
+        const d = rapida;
+        const ouvindo = Boolean(d && d.fase === 'ouvindo');
+        rapidaEl.classList.toggle('ouvindo', ouvindo);
+        rapidaAtivaEl.hidden = !ouvindo;
+        rapidaBtn.hidden = ouvindo;
+        if (ouvindo) {
+          rapidaPararBtn.textContent = '⏹️ Parar · 🔴 ' + mmss((Date.now() - d.inicio) / 1000);
+          rapidaEl.style.bottom = Math.round(navEmbaixo() + 8) + 'px';
+        } else if (d) {
+          const rotulo = d.fase === 'abrindo' ? 'Abrindo o microfone…' : d.corrigindo ? 'Corrigindo as palavras…' : 'Terminando de transcrever…';
+          iaPintarOcupado(rapidaBtn, rotulo, Math.floor((Date.now() - d.desdeMs) / 1000));
+        } else {
+          rapidaBtn.textContent = rapidaRotulo;
+          rapidaBtn.classList.remove('is-loading');
+          rapidaBtn.removeAttribute('aria-busy');
+          rapidaBtn.disabled = false;
+        }
+      }
+
+      // Onde cortar o som (em quadros), ou 0 para continuar juntando: numa pausa da fala, depois de 6 s; sem pausa até 18 s, no ponto mais baixo
+      // dos últimos 8 s.
+      function rapidaCorte(niveis) {
+        const n = niveis.length, PAUSA = 8; // 0,32 s
+        if (n < RAPIDA_MIN_S * RAPIDA_QUADROS_S) return 0;
+        const janela = fim => { let s = 0; for (let k = fim - PAUSA; k < fim; k++) s += niveis[k]; return s / PAUSA; };
+        const media = niveis.reduce((s, v) => s + v, 0) / n;
+        if (janela(n) < media * 0.3) return n - PAUSA / 2;
+        if (n < RAPIDA_MAX_S * RAPIDA_QUADROS_S) return 0;
+        let melhor = n;
+        for (let k = n - 8 * RAPIDA_QUADROS_S; k < n; k++) if (janela(k) < janela(melhor)) melhor = k;
+        return melhor - PAUSA / 2;
+      }
+      function rapidaOuvir(d, som) {
+        d.ultimoSom = Date.now();
+        let soma = 0;
+        for (let i = 0; i < som.length; i++) soma += som[i] * som[i];
+        d.quadros.push(som);
+        d.niveis.push(Math.sqrt(soma / som.length));
+        const corte = rapidaCorte(d.niveis);
+        if (corte) rapidaFechar(d, corte);
+      }
+      function rapidaFechar(d, corte) {
+        d.niveis.splice(0, corte);
+        d.partes.push({ quadros: d.quadros.splice(0, corte), audio: '', texto: '', estado: 'espera', faltou: false });
+        rapidaBombear(d);
+      }
+      // Os quadros de um trecho → 16 kHz mono (o formato do reconhecimento de voz).
+      async function rapidaSom(quadros, taxa) {
+        const total = quadros.reduce((s, q) => s + q.length, 0);
+        const Contexto = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        const ctx = new Contexto(1, Math.ceil(total * TRANSCRICAO_TAXA / taxa), TRANSCRICAO_TAXA);
+        const buffer = ctx.createBuffer(1, total, taxa);
+        const canal = buffer.getChannelData(0);
+        let pos = 0;
+        quadros.forEach(q => { canal.set(q, pos); pos += q.length; });
+        const fonte = ctx.createBufferSource();
+        fonte.buffer = buffer;
+        fonte.connect(ctx.destination);
+        fonte.start();
+        return (await ctx.startRendering()).getChannelData(0);
+      }
+      // Até 2 trechos ao mesmo tempo; no texto eles entram sempre na ordem em que foram falados.
+      function rapidaBombear(d) {
+        d.partes.forEach(p => {
+          if (p.estado !== 'espera' || d.ativos >= 2) return;
+          p.estado = 'indo';
+          d.ativos++;
+          rapidaTranscrever(d, p).finally(() => { d.ativos--; rapidaEscrever(d); rapidaBombear(d); });
+        });
+      }
+      async function rapidaTranscrever(d, p) {
+        try {
+          if (!p.audio) {
+            const { base64, pico } = trParaBase64(await rapidaSom(p.quadros, d.taxa));
+            p.quadros = null;
+            if (pico < 0.005) { p.estado = 'pronto'; p.faltou = false; return; } // silêncio
+            p.audio = base64;
+          }
+          for (let vez = 1; ; vez++) {
+            const r = await trPost({ acao: 'trecho', rapido: true, codigoTexto: codigoTextoSalvo(), audio: p.audio }, AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined);
+            if (r.ok) {
+              p.texto = String(r.dados.texto || '').replace(/[*_=]{2,}/g, ' ').replace(/\s+/g, ' ').trim();
+              p.audio = '';
+              p.estado = 'pronto';
+              p.faltou = false;
+              return;
+            }
+            d.erro = !navigator.onLine ? 'sem conexão com a internet' : r.status ? trMensagem(r, 'o servidor não respondeu') : 'o servidor não respondeu';
+            const semJeito = [400, 403, 404, 413, 429, 501, 503].includes(r.status); // código, limite ou configuração: não adianta tentar de novo agora
+            if (semJeito || vez === 3) {
+              p.estado = 'pronto';
+              p.faltou = true;
+              if (semJeito) rapidaParar();
+              return;
+            }
+            await anotEspera(vez * 2000);
+          }
+        } catch (e) {
+          d.erro = 'não consegui processar o áudio neste aparelho';
+          p.estado = 'pronto';
+          p.faltou = true;
+        }
+      }
+
+      // O texto dos trechos já transcritos, até o primeiro que ainda falta (d.feitas: quantos entraram).
+      function rapidaMontar(d) {
+        if (d.final) return d.final;
+        const saida = [];
+        let k = d.desde;
+        for (; k < d.partes.length && (d.partes[k].estado === 'pronto' || d.partes[k].faltou); k++) {
+          const p = d.partes[k];
+          p.marcada = p.faltou; // ficou um […] no texto, no lugar deste trecho
+          saida.push(p.faltou ? RAPIDA_FALTOU : p.texto);
+        }
+        d.feitas = k;
+        return saida.filter(Boolean).join(' ');
+      }
+      // Onde o texto entra: { ini, fim, por } (posições no texto da anotação), ou null se não há nada a mudar. Na primeira vez, no cursor; depois, no
+      // lugar do que já tinha sido escrito. Se a pessoa mexeu naquele trecho, ele fica como ela deixou e o que vem depois continua logo em seguida.
+      function rapidaEncaixe(d, plano, cursor) {
+        const achar = (t, perto) => {
+          let melhor = -1;
+          for (let k = plano.indexOf(t); k >= 0; k = plano.indexOf(t, k + 1)) if (melhor < 0 || Math.abs(k - perto) < Math.abs(melhor - perto)) melhor = k;
+          return melhor;
+        };
+        const bloco = d.escrito ? achar(d.escrito, d.pos) : -1;
+        if (d.escrito && bloco < 0) {
+          if (d.final) return null; // a correção só entra se o trecho está como foi escrito
+          d.cauda = d.escrito.slice(-30);
+          d.pos += d.escrito.length - d.cauda.length;
+          d.desde = d.feitas;
+          d.escrito = '';
+          d.mexido = true;
+        }
+        // "Transcrever o que faltou" num trecho que a pessoa já mudou: o texto entra no lugar do […] dele (ou no fim, se ela o apagou).
+        const marcadas = d.final ? [] : d.partes.slice(0, d.desde).filter(p => p.marcada);
+        const volta = marcadas.findIndex(p => !p.faltou);
+        if (volta >= 0) {
+          let k = -1;
+          for (let n = 0; n <= volta && (n === 0 || k >= 0); n++) k = plano.indexOf(RAPIDA_FALTOU, k + 1);
+          const p = marcadas[volta];
+          p.marcada = false;
+          const fim = k >= 0 ? k + RAPIDA_FALTOU.length : plano.length;
+          const por = k >= 0 ? p.texto : p.texto && (/\S$/.test(plano) ? ' ' : '') + p.texto;
+          return { ini: k >= 0 ? k : fim, fim, por, pos: d.pos + (k >= 0 && k < d.pos ? por.length - RAPIDA_FALTOU.length : 0), escrito: d.escrito, mais: true };
+        }
+        if (bloco >= 0) {
+          const novo = rapidaMontar(d);
+          return novo === d.escrito ? null : { ini: bloco, fim: bloco + d.escrito.length, por: novo, limpo: Boolean(d.final), pos: bloco, escrito: novo };
+        }
+        const novo = rapidaMontar(d);
+        if (!novo) return null;
+        let onde = cursor;
+        if (d.cauda) { const k = achar(d.cauda, d.pos); onde = k >= 0 ? k + d.cauda.length : plano.length; }
+        const antes = plano.slice(0, onde), depois = plano.slice(onde);
+        const ligar = !antes || /\s$/.test(antes) ? '' : d.cauda ? ' ' : '\n';
+        const fechar = !depois || /^\s/.test(depois) ? '' : d.cauda ? ' ' : '\n';
+        return { ini: onde, fim: onde, por: ligar + novo + fechar, pos: onde + ligar.length, escrito: novo };
+      }
+      // Escreve no campo (esperando a pessoa parar de digitar) ou, se ela já saiu desta anotação, direto na anotação guardada.
+      function rapidaEscrever(d) {
+        d.escrita = d.escrita.then(async () => {
+          while (alvoAberto(d.alvo) && document.activeElement === texto.rico.area && Date.now() - rapidaTecla < 800) await anotEspera(150);
+          const valeu = t => { d.pos = t.pos; d.escrito = t.escrito; };
+          if (alvoAberto(d.alvo)) {
+            let t;
+            do {
+              const primeira = !d.escrito;
+              t = texto.rico.encaixar((plano, cursor) => rapidaEncaixe(d, plano, cursor));
+              if (!t) return;
+              valeu(t);
+              guardarNota();
+              agendarRascunho();
+              if (!t.mais) rapidaAcompanhar(primeira ? null : t.antes, t.depois);
+            } while (t.mais);
+            return;
+          }
+          const ok = entregarNaAnotacao(Object.assign({}, d.alvo, { juntar: velho => {
+            let t;
+            do {
+              t = rapidaEncaixe(d, velho, velho.length);
+              if (!t) break;
+              valeu(t);
+              velho = velho.slice(0, t.ini) + t.por + velho.slice(t.fim);
+            } while (t.mais);
+            return velho;
+          } }), '', '');
+          if (!ok) d.perdida = true;
+        }).catch(e => { console.error('Transcrição rápida: não consegui escrever no campo', e); });
+        return d.escrita;
+      }
+      // A tela acompanha o texto que entra, se o fim dele estava à vista (quem rolou para outro ponto fica onde está).
+      function rapidaAcompanhar(antes, depois) {
+        if (depois === null || document.body.dataset.screen !== 'anotacoes') return;
+        const limite = Math.min(window.innerHeight - navEmbaixo(), rapidaEl.getBoundingClientRect().top) - 12;
+        if (antes !== null && (antes > window.innerHeight || antes < fmtTopoLivre())) return;
+        if (depois > limite) window.scrollBy({ top: depois - limite, behavior: 'instant' });
+      }
+
+      async function rapidaIniciar() {
+        if (rapida) return;
+        if (gravacao) return rapidaDizer('Pare a gravação do discurso antes de transcrever.');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.AudioWorkletNode) return rapidaDizer('Este aparelho ou navegador não permite transcrever ao vivo. Use 🎙️ Gravar o discurso e resumir.');
+        if (!codigoTextoSalvo()) return rapidaDizer('Salve o código de texto em Ajustes → 🔐 Autorização de acessos.');
+        if (!navigator.onLine) return rapidaDizer('Sem conexão com a internet: a transcrição rápida precisa dela.');
+        if (!(await trConsentimento())) return rapidaDizer('Nada foi enviado.');
+        if (rapida || gravacao) return;
+        const d = { fase: 'abrindo', desdeMs: Date.now(), alvo: alvoAtual(), partes: [], quadros: [], niveis: [], ativos: 0, desde: 0, feitas: 0, escrito: '', pos: 0, cauda: '', final: '', escrita: Promise.resolve(), aviso: '', erro: '' };
+        rapida = d;
+        rapidaFim = null;
+        rapidaDizer('');
+        rapidaRepetirBtn.hidden = true;
+        texto.blur(); // some o teclado do celular; o cursor continua guardado
+        rapidaPintar();
+        try {
+          const trat = anotQualidadeAudio().tratamento;
+          try {
+            d.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: trat, noiseSuppression: trat, autoGainControl: trat, channelCount: 1 } });
+          } catch (e) {
+            d.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          }
+          d.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          d.taxa = d.ctx.sampleRate;
+          await d.ctx.audioWorklet.addModule('microfone-audio.js');
+          d.no = new AudioWorkletNode(d.ctx, 'microfone-audio', { channelCount: 1, channelCountMode: 'explicit' });
+          d.no.port.onmessage = ev => rapidaOuvir(d, ev.data);
+          d.fonte = d.ctx.createMediaStreamSource(d.stream);
+          d.fonte.connect(d.no);
+          d.no.connect(d.ctx.destination); // não toca nada: só mantém o som correndo
+          if (d.ctx.state !== 'running') d.ctx.resume().catch(() => {});
+        } catch (e) {
+          rapidaSoltar(d);
+          rapida = null;
+          rapidaPintar();
+          return rapidaDizer(e && e.name === 'NotAllowedError' ? 'O microfone está bloqueado. Libere o acesso ao microfone para este site e tente de novo.' : 'Não consegui abrir o microfone.');
+        }
+        d.fase = 'ouvindo';
+        d.inicio = d.ultimoSom = Date.now();
+        rapidaPintar();
+        trOndaIniciar(d, document.getElementById('anotacoesRapidaOnda'));
+        anotTelaLigada(d);
+        d.timer = setInterval(() => rapidaVigiar(d), 250);
+      }
+      // A cada instante: o relógio, o limite de tempo, a troca de anotação ou de tela (para sozinha) e o microfone que caiu.
+      function rapidaVigiar(d) {
+        rapidaPintar();
+        if (Date.now() - d.inicio >= RAPIDA_LIMITE_S * 1000) return rapidaParar('⏱️ Parei em ' + RAPIDA_LIMITE_S / 60 + ' minutos, o limite da transcrição rápida. Para continuar, toque em 🎤 de novo; para um discurso inteiro, use 🎙️ Gravar o discurso e resumir.');
+        if (!alvoAberto(d.alvo) || document.body.dataset.screen !== 'anotacoes') return rapidaParar();
+        const track = d.stream.getAudioTracks()[0];
+        d.mudoDesde = track && track.muted ? d.mudoDesde || Date.now() : 0;
+        if (!track || track.readyState === 'ended' || (d.mudoDesde && Date.now() - d.mudoDesde > 3000) || Date.now() - d.ultimoSom > 4000) rapidaParar('⚠️ O microfone foi interrompido (ligação, outro app ou tela bloqueada). Escrevi o que foi ouvido até ali.');
+      }
+      document.addEventListener('visibilitychange', () => { // voltou ao app: espera o som recomeçar
+        if (!rapida || document.hidden || rapida.fase !== 'ouvindo') return;
+        rapida.ultimoSom = Date.now();
+        if (rapida.ctx.state !== 'running') rapida.ctx.resume().catch(() => {});
+      });
+
+      function rapidaSoltar(d) {
+        clearInterval(d.timer);
+        if (d.no) d.no.port.onmessage = null;
+        trOndaParar(d);
+        if (d.ctx) d.ctx.close().catch(() => { /* já fechado com o gráfico */ });
+        try { if (d.lock) { const l = d.lock; d.lock = null; l.release(); } } catch (e) { /* já liberada */ }
+        if (d.stream) d.stream.getTracks().forEach(t => t.stop());
+      }
+      async function rapidaParar(aviso) {
+        const d = rapida;
+        if (!d || d.fase !== 'ouvindo') return;
+        d.fase = 'terminando';
+        d.desdeMs = Date.now();
+        d.aviso = aviso || '';
+        rapidaPintar();
+        await anotEspera(250); // a última sílaba
+        rapidaSoltar(d);
+        if (d.quadros.length > 10) rapidaFechar(d, d.quadros.length);
+        await rapidaTerminar(d);
+      }
+      // Espera os últimos trechos, corrige as palavras (só com a transcrição completa) e mostra o que precisar de aviso.
+      async function rapidaTerminar(d) {
+        const relogio = setInterval(rapidaPintar, 1000);
+        try {
+          while (d.ativos || d.partes.some(p => p.estado !== 'pronto')) await anotEspera(100);
+          await d.escrita;
+          if (!d.partes.some(p => p.faltou)) {
+            d.corrigindo = true;
+            rapidaPintar();
+            await rapidaCorrigir(d);
+          }
+        } catch (e) {
+          d.aviso = '⚠️ A transcrição está no campo, mas sem a correção das palavras.';
+        } finally {
+          clearInterval(relogio);
+          d.corrigindo = false;
+          rapida = null;
+          rapidaPintar();
+        }
+        const faltam = d.partes.filter(p => p.faltou).length;
+        const avisos = [d.aviso];
+        if (d.perdida) avisos.push('⚠️ Não encontrei a anotação em que a transcrição estava entrando.');
+        else if (faltam) avisos.push('⚠️ ' + (faltam === 1 ? 'Um trecho não foi transcrito' : faltam + ' trechos não foram transcritos') + ' (' + d.erro.replace(/\.$/, '') + '). No lugar ficou ' + RAPIDA_FALTOU + '.');
+        else if (!d.partes.some(p => p.texto)) avisos.push('Não ouvi nenhuma fala. Deixe o aparelho mais perto de quem fala e tente de novo.');
+        else if (d.mexido) avisos.push('O que você mudou à mão ficou como estava, sem a correção das palavras.');
+        rapidaFim = { d, msg: avisos.filter(Boolean).join(' ') };
+        rapidaMostrar();
+      }
+      async function rapidaCorrigir(d) {
+        const ouvido = d.escrito;
+        if (ouvido.length < 10) return;
+        const blocos = trBlocosParaCorrigir(ouvido);
+        const prontos = [];
+        for (let n = 0; n < blocos.length; n++) {
+          const pedido = { acao: 'corrigir', modo: 'rapida', codigoTexto: codigoTextoSalvo(), texto: blocos[n], parte: n + 1, total: blocos.length };
+          if (n === 0 && d.alvo.contexto) pedido.contexto = d.alvo.contexto;
+          if (n > 0) pedido.antes = blocos[n - 1].slice(-TRANSCRICAO_CORRECAO_OVERLAP);
+          const r = await trPost(pedido);
+          if (!r.ok) { d.aviso += (d.aviso ? ' ' : '') + '⚠️ A transcrição está no campo, mas sem a correção das palavras: ' + trMensagem(r, 'a IA não respondeu.'); return; }
+          if (r.dados.semCorrecao) d.aviso += (d.aviso ? ' ' : '') + '⚠️ A correção da IA mudava demais o texto e não foi usada: ficou o que foi ouvido.';
+          prontos.push(String(r.dados.texto || '').replace(/[*_=]{2,}/g, '').trim());
+        }
+        d.final = prontos.join(' ');
+        await rapidaEscrever(d);
+        if (d.escrito !== d.final) d.mexido = true;
+      }
+      rapidaBtn.addEventListener('click', rapidaIniciar);
+      rapidaPararBtn.addEventListener('click', () => rapidaParar());
+      rapidaRepetirBtn.addEventListener('click', async () => {
+        const d = rapidaFim && rapidaFim.d;
+        if (!d || rapida) return;
+        rapida = d;
+        d.desdeMs = Date.now();
+        d.aviso = '';
+        rapidaDizer('');
+        rapidaRepetirBtn.hidden = true;
+        rapidaPintar();
+        d.partes.forEach(p => { if (p.faltou) p.estado = 'espera'; });
+        rapidaBombear(d);
+        await rapidaTerminar(d);
+      });
 
       // Carregar gravação: um arquivo de áudio do aparelho segue o mesmo caminho da gravação feita aqui (transcrição e resumo).
       const carregarBtn = document.getElementById('anotacoesCarregarBtn');

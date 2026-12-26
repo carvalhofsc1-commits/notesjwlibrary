@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.77
+
+Anotações: "🎤 Transcrever rápido (sem resumo)", logo abaixo do campo de texto, para um trecho curto e avulso de um discurso. Abre o microfone, ouve e vai escrevendo no campo, a partir do cursor, até tocar em "⏹️ Parar" (que fica preso na base da tela). O som é cortado nas pausas da fala, em trechos de 6 a 18 s (`microfone-audio.js`). Ao parar, a IA só corrige as palavras de acordo com o sentido: o texto continua na íntegra, e, se ela resumir ou acrescentar, o servidor descarta a correção (`correcaoFiel`). As instruções são a parte nova "Transcrição rápida nas anotações" da tela de prompts. Dá para anotar em outro ponto do campo enquanto ouve; o que for mudado à mão no trecho fica como a pessoa deixou. Um trecho que falhar vira "[…]", com o botão "🔁 Transcrever o que faltou". Para sozinha ao sair da anotação, se o microfone cair ou em 15 minutos. Usa o código de texto; o áudio não é guardado. Política de Privacidade 2.8.
+
 ## 6.16.76
 
 Anotações: o botão "⬆️ Ir para a formatação 🎨" saiu do fim da página e fica logo abaixo do campo de texto. A resposta da pergunta de recapitulação (assembleia) ganha o seu, também logo abaixo do campo dela; cada um leva à formatação do próprio campo.

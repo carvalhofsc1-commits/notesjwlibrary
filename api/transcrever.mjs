@@ -29,6 +29,20 @@ async function registrarConsumo(corpo, dados) {
     console.error("Transcrever: falha ao gravar o uso", e && e.message);
   }
 }
+// 6.16.77: os trechos da transcrição rápida são curtos; o consumo deles é somado aqui e gravado a cada ~45 s de áudio (ou na correção do fim),
+// para não gravar a cada poucos segundos. O valor por segundo é o mesmo da transcrição comum.
+const segundosAGravar = new Map();
+export function somarSegundos(aparelhoId, segundos, fechar = false) {
+  const id = String(aparelhoId || "");
+  const total = (segundosAGravar.get(id) || 0) + segundos;
+  if (!fechar && total < 45) {
+    if (segundosAGravar.size > 5000) segundosAGravar.clear();
+    segundosAGravar.set(id, total);
+    return 0;
+  }
+  segundosAGravar.delete(id);
+  return total;
+}
 const usoDaResposta = (resposta) => ({ entrada: resposta.usage?.input_tokens || 0, saida: resposta.usage?.output_tokens || 0 });
 
 // O esforço escolhido pelo administrador (o mesmo das outras respostas da IA). Modelos antigos (Haiku 4.5, Sonnet 4.5...) não aceitam "effort".
@@ -48,6 +62,7 @@ const MAX_AUDIO_JOGO_BASE64 = 1_400_000; // 6.13.60: resposta falada no jogo (at
 const LIMITE_TRECHOS_JOGO_POR_HORA = 120; // por IP: cada resposta falada é um trecho curto
 const MAX_CARACTERES_RESUMO = 150_000;
 const LIMITE_TRECHOS_POR_HORA = 200; // ~2,7 horas de áudio por IP por hora
+const LIMITE_TRECHOS_RAPIDOS_POR_HORA = 600; // 6.16.77: transcrição rápida das Anotações, em trechos de 6 a 18 s
 const LIMITE_RESUMOS_POR_HORA = 80; // textos longos fazem várias partes + 1 final (map-reduce)
 const LIMITE_CORRECOES_POR_HORA = 120; // um pedido por bloco de ~5000 caracteres
 const MAX_CARACTERES_CORRECAO = 8000; // por pedido (o app manda o texto em blocos)
@@ -93,7 +108,7 @@ function imagensDoPedido(valor) {
   return saida;
 }
 
-const contagens = { trecho: new Map(), resumo: new Map(), correcao: new Map(), lote: new Map(), nomes: new Map(), "transc-salvar": new Map(), "trecho-jogo": new Map() };
+const contagens = { trecho: new Map(), resumo: new Map(), correcao: new Map(), lote: new Map(), nomes: new Map(), "transc-salvar": new Map(), "trecho-jogo": new Map(), "trecho-rapido": new Map() };
 const LIMITE_NOMES_POR_HORA = 40;
 function excedeu(tipo, ip, limite) {
   const agora = Date.now();
@@ -428,6 +443,15 @@ function montarPedidoCorrecao(texto, contexto, parte, total, antes) {
   );
 }
 
+// 6.16.77: a transcrição rápida é na íntegra: a IA só corrige as palavras. Se o texto voltar bem menor (resumido) ou bem maior (com acréscimos),
+// a correção é descartada e fica o que foi ouvido.
+export function correcaoFiel(original, corrigido) {
+  const contar = (t) => (String(t || "").match(/[\p{L}\p{N}]+/gu) || []).length;
+  const antes = contar(original);
+  const depois = contar(corrigido);
+  return depois > 0 && Math.abs(antes - depois) <= Math.max(4, antes * 0.15);
+}
+
 function trocarCulto(texto) {
   return String(texto || "")
     .replace(/\b(?:(o|os|um|uns|do|dos|no|nos|ao|aos|esse|este|aquele)\s+)?(cultos?)\b/gi, (_, artigo, culto) => {
@@ -509,10 +533,13 @@ export default async function handler(req, res) {
       const audio = typeof corpo.audio === "string" ? corpo.audio : "";
       // A resposta falada é curta (até 25 s de PCM 16 kHz mono ≈ 1,07 MB em base64).
       if (!audio || audio.length > (doJogo ? MAX_AUDIO_JOGO_BASE64 : MAX_AUDIO_BASE64)) return erro(res, 400, "Trecho de áudio inválido ou grande demais.");
-      if (doJogo ? excedeu("trecho-jogo", ip, LIMITE_TRECHOS_JOGO_POR_HORA) : excedeu("trecho", ip, LIMITE_TRECHOS_POR_HORA)) return erro(res, 429, "Muitos trechos transcritos nesta hora. Tente novamente mais tarde.");
+      const rapido = !doJogo && corpo.rapido === true; // transcrição rápida das Anotações: trechos curtos, com o contador próprio
+      if (doJogo ? excedeu("trecho-jogo", ip, LIMITE_TRECHOS_JOGO_POR_HORA) : rapido ? excedeu("trecho-rapido", ip, LIMITE_TRECHOS_RAPIDOS_POR_HORA) : excedeu("trecho", ip, LIMITE_TRECHOS_POR_HORA)) return erro(res, 429, "Muitos trechos transcritos nesta hora. Tente novamente mais tarde.");
       const cfg = await lerConfigIa();
       const texto = semRepeticoes(cfg.audioMotor === "gemini" ? await reconhecerComGemini(audio, cfg.audioGeminiModelo) : await reconhecer(audio));
-      if (!doJogo) await registrarConsumo(corpo, { tarefa: "audio", segundos: (audio.length * 0.75) / 32000 });
+      const doTrecho = (audio.length * 0.75) / 32000;
+      const segundos = rapido ? somarSegundos(corpo.aparelhoId, doTrecho) : doTrecho;
+      if (!doJogo && segundos) await registrarConsumo(corpo, { tarefa: "audio", segundos });
       return res.status(200).json({ texto });
     }
 
@@ -694,6 +721,11 @@ export default async function handler(req, res) {
       const parte = Math.max(1, Math.min(Number(corpo.parte) || 1, 1000));
       const total = Math.max(parte, Math.min(Number(corpo.total) || 1, 1000));
       const antes = typeof corpo.antes === "string" ? corpo.antes : "";
+      // Transcrição rápida das Anotações (6.16.77): na íntegra, só corrige as palavras pelo sentido (prompt editável "anotacoes_transcricao_rapida").
+      const rapida = corpo.modo === "rapida";
+      const sistemaRapida = rapida ? (await carregarPrompts()).sistemaAnotacoesRapida : "";
+      const restante = rapida ? somarSegundos(corpo.aparelhoId, 0, true) : 0; // o que ainda não tinha sido gravado do consumo
+      if (restante) await registrarConsumo(corpo, { tarefa: "audio", segundos: restante });
       const { modelo, esforco } = iaDaTarefa(await lerConfigIa(), "audio");
       const client = criarClienteIa({ maxRetries: 1, timeout: 120_000 });
       // max_tokens proporcional ao bloco (~3 chars/token de saída + margem); evita reservar 8000 em blocos curtos.
@@ -703,7 +735,7 @@ export default async function handler(req, res) {
         ...esforcoDoModelo(modelo, esforco),
         ...pensarPouco(modelo),
         max_tokens: tetoDoModelo(modelo, maxTokens),
-        system: parte > 1 && total > 1 ? SISTEMA_CORRECAO_CONTINUA : SISTEMA_CORRECAO,
+        system: rapida ? sistemaRapida : parte > 1 && total > 1 ? SISTEMA_CORRECAO_CONTINUA : SISTEMA_CORRECAO,
         messages: [{ role: "user", content: montarPedidoCorrecao(texto, corpo.contexto, parte, total, antes) }],
       });
       await registrarConsumo(corpo, { tarefa: "audio-correcao", ...usoDaResposta(resposta) });
@@ -717,6 +749,10 @@ export default async function handler(req, res) {
           .join("\n")
       );
       if (!corrigido) return erro(res, 502, "A IA não devolveu o texto corrigido. Tente novamente.");
+      if (rapida && !correcaoFiel(texto, corrigido)) {
+        console.error("Transcrição rápida: correção descartada", JSON.stringify({ modelo, antes: texto.length, depois: corrigido.length }));
+        return res.status(200).json({ texto, semCorrecao: true });
+      }
       return res.status(200).json({ texto: corrigido });
     }
 

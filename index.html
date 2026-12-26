@@ -435,6 +435,16 @@
           <textarea id="anotacoesTexto" class="anotacoes-texto" rows="16" placeholder="Escreva suas anotações aqui…"></textarea>
           <!-- 6.16.76: logo abaixo do campo; sobe direto para os botões de formatação, sem perder o cursor nem o trecho selecionado. -->
           <button type="button" class="secondary anotacoes-fmt-ir" data-fmt-ir title="Subir para os botões de formatação (o cursor e o trecho selecionado ficam guardados)">⬆️ Ir para a formatação 🎨</button>
+          <!-- 6.16.77: transcrever rápido um trecho curto: ouve pelo microfone e escreve no campo, na íntegra, até parar; a IA só corrige as palavras. -->
+          <div id="anotacoesRapida" class="anotacoes-rapida">
+            <button id="anotacoesRapidaBtn" data-codigo-ia="texto" type="button" title="Abre o microfone e escreve no campo o que ouvir, na íntegra e sem resumo, até você parar; no fim, a IA só corrige as palavras">🎤 Transcrever rápido (sem resumo)</button>
+            <div id="anotacoesRapidaAtiva" hidden>
+              <canvas id="anotacoesRapidaOnda" class="anotacoes-onda" height="40" aria-hidden="true"></canvas>
+              <button id="anotacoesRapidaPararBtn" type="button">⏹️ Parar</button>
+            </div>
+            <p id="anotacoesRapidaStatus" class="anotacoes-msg" role="status" aria-live="polite"></p>
+            <button id="anotacoesRapidaRepetirBtn" class="secondary" type="button" hidden>🔁 Transcrever o que faltou</button>
+          </div>
           <!-- Botões das anotações do discurso, logo abaixo da moldura do campo: copiar, formatar com IA e a lixeira (só o ícone); embaixo, o JW Library. -->
           <div class="anotacoes-acoes-campo anotacoes-acoes-4">
             <button id="anotacoesCopiarBtn" class="secondary" type="button" title="Copiar a anotação (com o tema e o orador)">📋 Copiar</button>

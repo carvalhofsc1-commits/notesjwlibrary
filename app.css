@@ -6490,6 +6490,44 @@
       margin: 8px 0 0;
     }
 
+    /* 6.16.77: transcrever rápido, embaixo do campo. Ouvindo, o quadro fica preso na base da tela (o campo cresce com o texto), com o Parar à mão. */
+    .screen-anotacoes .anotacoes-rapida {
+      margin: 8px 0 0;
+    }
+
+    .screen-anotacoes .anotacoes-rapida button {
+      width: 100%;
+      min-height: 36px;
+      padding: 4px 8px;
+      font-size: .84rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .screen-anotacoes .anotacoes-rapida button[hidden],
+    .screen-anotacoes .anotacoes-rapida .anotacoes-msg:empty {
+      display: none;
+    }
+
+    .screen-anotacoes .anotacoes-rapida.ouvindo {
+      position: sticky;
+      bottom: 8px;
+      z-index: 5;
+      padding: 8px;
+      border: 1px solid var(--rv-bd);
+      border-radius: 12px;
+      background: var(--card);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+    }
+
+    .screen-anotacoes .anotacoes-rapida .anotacoes-onda {
+      margin: 0 0 8px;
+    }
+
+    .screen-anotacoes .anotacoes-rapida.ouvindo #anotacoesRapidaPararBtn {
+      min-height: 44px;
+      font-size: .95rem;
+    }
+
     /* Perguntas de recapitulação (assembleia de circuito): o aviso no programa e o campo da resposta embaixo das anotações. */
     .screen-anotacoes .anotacoes-revisao {
       margin: 14px 0 4px;
@@ -16487,9 +16525,9 @@ button:not(#ia#ia#ia#ia):is(.is-loading, .processando):disabled { opacity: 1; cu
 .ia-ocupado { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; font-variant-numeric: tabular-nums; }
 .ia-ocupado > .ai-spinner { margin-right: 0; flex: none; }
 
-:is(#sv#sv#sv, #anotacoesGravarBtn, #anotacoesCarregarBtn, #anotacoesGravPausarBtn, #anotacoesGravPararBtn, #anotacoesGravConcluirBtn, #transcricaoGravarBtn,
+:is(#sv#sv#sv, #anotacoesGravarBtn, #anotacoesRapidaBtn, #anotacoesRapidaPararBtn, #anotacoesCarregarBtn, #anotacoesGravPausarBtn, #anotacoesGravPararBtn, #anotacoesGravConcluirBtn, #transcricaoGravarBtn,
   #transcricaoGravPausarBtn, #transcricaoGravPararBtn, .grav-parar, .anot-grav-aviso),
-:is(#sv#sv#sv, #anotacoesGravarBtn, #anotacoesCarregarBtn, #anotacoesGravPausarBtn, #anotacoesGravPararBtn, #anotacoesGravConcluirBtn, #transcricaoGravarBtn,
+:is(#sv#sv#sv, #anotacoesGravarBtn, #anotacoesRapidaBtn, #anotacoesRapidaPararBtn, #anotacoesCarregarBtn, #anotacoesGravPausarBtn, #anotacoesGravPararBtn, #anotacoesGravConcluirBtn, #transcricaoGravarBtn,
   #transcricaoGravPausarBtn, #transcricaoGravPararBtn, .grav-parar, .anot-grav-aviso):hover:not(:disabled),
 :is(#sv#sv#sv, #tdIaLimparBtn, #anotacoesBibliaLimpar, #anotacoesLimparBtn, #anotacoesGravDescartarBtn, #anotacoesGravDescartar2Btn, #anotacoesRespLimpar,
   #clearTopBtn, #clearBtn, .ia-extra-limpar, #publicoLimparBtn, #outrosLimparBtn, #clearCustomSymbolsBtn, #leituraLimparBtn, #leituraBuscaLimpar,
