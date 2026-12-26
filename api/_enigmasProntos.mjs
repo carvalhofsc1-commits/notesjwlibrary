@@ -508,9 +508,9 @@ export const ENIGMAS_DA_LISTA = Object.freeze([
       "Arão o fez para o povo adorar.",
     ],
     licao: "Nada pode tomar o lugar de Jeová na nossa adoração." }),
-  Object.freeze({ resposta: "O sol parado", referencia: "Josué 10:12-14", enigma: "O céu esqueceu de anoitecer.", final: "Que acontecimento é?", niveis: ["medio"],
+  Object.freeze({ resposta: "O sol parado", referencia: "Josué 10:12-14", enigma: "O dia que se esqueceu de acabar.", final: "Que acontecimento é?", niveis: ["medio"],
     frases: [
-      { frase: "O céu esqueceu de anoitecer", explicacao: "O sol ficou parado no meio do céu e não se pôs por cerca de um dia inteiro.", referencia: "Josué 10:12-14" },
+      { frase: "O dia que se esqueceu de acabar", explicacao: "O sol ficou parado no meio do céu e não se pôs por cerca de um dia inteiro.", referencia: "Josué 10:12-14" },
     ],
     dicas: [
       "Aconteceu num dia de batalha contra os amorreus.",

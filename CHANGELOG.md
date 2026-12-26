@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.74
+
+Enigmas bíblicos: as respostas com o nome que estava na lista aprovada pelo usuário valem como certas. O app mostra um nome mais curto em algumas ("O machado emprestado"), e 10 dos nomes aprovados ("O machado que flutuou", "O dia em que o sol parou", "Os figos que curaram Ezequias"…) eram recusados; "as dez pragas" também passa a valer. Vale no servidor e na partida sem internet. O enigma do sol parado volta ao texto aprovado: "O dia que se esqueceu de acabar."
+
 ## 6.16.73
 
 Jogos (Adoração em família e Jogos bíblicos): na dica com os nomes ("foi uma destas pessoas" ou "é uma destas palavras"), tocar num deles já envia a resposta, sem precisar do botão "Enviar resposta". Um envio por vez: o toque duplo não manda duas respostas. Fora da vez ou com a questão já respondida, o toque não faz nada; se o envio falhar, o nome fica no campo para tentar de novo.

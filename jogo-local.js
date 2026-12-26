@@ -27,6 +27,24 @@
   const nucleo = s => normalizar(s).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w && !PALAVRINHAS.has(w)).join(' ');
   // A resposta escrita bate com a certa? (a mesma regra do servidor: sem acentos, maiúsculas, pontuação e palavrinhas)
   const ACONTECIMENTO = new Set('travessia passagem abertura divisao queda destruicao construcao conquista batalha vitoria morte ressurreicao nascimento batismo fuga saida libertacao chegada entrada viagem naufragio cura'.split(' '));
+  // 6.16.74: outros jeitos de dizer a mesma resposta nos enigmas prontos (o mesmo mapa de api/_familiaGeracao.mjs)
+  const OUTROS_JEITOS_DO_ENIGMA = {
+    'sol parado': 'sol parou; sol deteve; sol parada',
+    'pragas egito': 'dez pragas; 10 pragas',
+    'machado emprestado': 'machado flutuou; machado boiou; machado eliseu; ferro machado',
+    'menina cativa': 'menina naama; serva naama; escrava naama; menina israelita',
+    'vibora malta': 'vibora paulo; cobra paulo; serpente paulo; cobra malta; serpente malta',
+    'insonia assuero': 'assuero sono; assuero dormiu; assuero dormir',
+    'figueira sem fruto': 'figueira secou; figueira seca; figueira frutos; figueira amaldicoada',
+    'cabaceiro jonas': 'planta jonas; cabaceira jonas; aboboreira jonas; mamoneira jonas; cabaceira',
+    'sombra escadaria acaz': 'sombra voltou; sombra degraus; sombra ezequias; sombra recuou',
+    'pasta figos ezequias': 'figos ezequias; figos curaram; figos',
+    'rolo jeremias': 'rolo jeoiaquim; rolo queimou; rolo queimado'
+  };
+  const ditoDeOutroJeito = (t, chave) => {
+    const ditas = t.split(' ');
+    return Object.prototype.hasOwnProperty.call(OUTROS_JEITOS_DO_ENIGMA, chave) && ditas.length <= 9 && OUTROS_JEITOS_DO_ENIGMA[chave].split('; ').some(j => (j.includes(' ') ? j.split(' ').every(w => ditas.includes(w)) : t === j));
+  };
   function respostaConfere(txt, resposta, idTipo) {
     const t = nucleo(txt);
     if (!t) return false;
@@ -46,6 +64,7 @@
     }
     // 6.16.66: nos Enigmas, basta o nome da coisa ("a vara" = "A vara de Arão") ou a resposta inteira com até 3 palavras a mais.
     if (idTipo === 'enigmas') {
+      if (ditoDeOutroJeito(t, nucleo(r))) return true;
       // "a esposa de Ló" = "A mulher de Ló"; 6.16.71: "Matusalém" = "Metusalém", "a sarça ardente" = "O espinheiro em chamas"
       const mesma = w => ({ esposa: 'mulher', matusalem: 'metusalem', sarca: 'espinheiro', ardente: 'chamas' })[w] || w;
       const certas = nucleo(r).split(' ').filter(Boolean).map(mesma);

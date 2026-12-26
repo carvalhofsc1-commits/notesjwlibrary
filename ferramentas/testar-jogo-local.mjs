@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { webcrypto } from "node:crypto";
+import { respostaConfere } from "../api/_familiaGeracao.mjs";
 
 const janela = { crypto: webcrypto };
 vm.runInNewContext(readFileSync(new URL("../jogo-local.js", import.meta.url), "utf8"), { window: janela, crypto: webcrypto, console });
@@ -257,6 +258,34 @@ teste("6.16.69: Enigmas: com 5 dicas vale 6, e no acontecimento basta o que ele 
   assert.equal(resp(0, "o mar vermelho").acertos[0][0].pts, 6);
   pedir({ acao: "dica", ...c, parte: 0, rodada: 1 });
   assert.equal(resp(1, "a passagem pelo Mar Vermelho").acertos[0][1].pts, 5);
+});
+
+teste("6.16.74: Enigmas: os nomes da lista aprovada valem como resposta, aqui e no servidor", () => {
+  const mapa = (arq) => Object.fromEntries([...readFileSync(new URL(arq, import.meta.url), "utf8").split("const OUTROS_JEITOS_DO_ENIGMA = {")[1].split("};")[0].matchAll(/["']([^"'\n]+)["']: ["']([^"'\n]+)["']/g)].map((m) => [m[1], m[2]]));
+  igual(mapa("../jogo-local.js"), mapa("../api/_familiaGeracao.mjs"));
+  assert.equal(Object.keys(mapa("../jogo-local.js")).length, 11);
+  const aceita = (resposta, texto) => {
+    const rod = { pergunta: "Enigma: “X. O que é?” Dica 1: a. Dica 2: b. Dica 3: c. Dica 4: d. Dica 5: e.", resposta, referencia: "Gênesis 1:1" };
+    const c = pedir({ acao: "criar", programa: { titulo: "E", emoji: "🧩", modo: "jogos", solo: true, partes: [{ nome: "J", jogo: { tipo: "Enigmas bíblicos (frases com sentido escondido)", comoJogar: "x", itens: [], rodadas: [rod] } }] } }).data;
+    const e = pedir({ acao: "entrar", ...c }).data;
+    const estado = pedir({ acao: "responder", sessao: c.sessao, participanteId: e.participanteId, parte: 0, rodada: 0, texto }).data.estado;
+    const aqui = Boolean(((estado.acertos || {})[0] || {})[0]);
+    assert.equal(respostaConfere(texto, resposta, "enigmas"), aqui, `servidor e aparelho iguais: ${texto}`);
+    return aqui;
+  };
+  const tabela = [
+    ["O sol parado", "O dia em que o sol parou", "A lua"], ["O machado emprestado", "O machado que flutuou", "O machado de João Batista"],
+    ["A menina cativa", "A menina que servia a esposa de Naamã", "A esposa de Naamã"], ["A víbora de Malta", "A víbora que mordeu Paulo", "O apóstolo Paulo"],
+    ["A insônia de Assuero", "A noite em que Assuero perdeu o sono", "O rei Assuero"], ["A figueira sem fruto", "A figueira que secou", "A videira seca"],
+    ["O cabaceiro de Jonas", "A planta que deu sombra a Jonas", "O peixe de Jonas"], ["A sombra da escadaria de Acaz", "A sombra que voltou dez degraus", "O rei Acaz"],
+    ["A pasta de figos de Ezequias", "Os figos que curaram Ezequias", "Dois cestos de figos"], ["O rolo de Jeremias", "O rolo que Jeoiaquim queimou", "O rei Jeoiaquim"],
+    ["As pragas do Egito", "As dez pragas", "Os dez mandamentos"]
+  ];
+  for (const [resposta, certa, errada] of tabela) {
+    assert.equal(aceita(resposta, certa), true, certa);
+    assert.equal(aceita(resposta, errada), false, errada);
+  }
+  assert.equal(aceita("A pasta de figos de Ezequias", "os figos"), true);
 });
 
 teste("o que depende de internet responde com um aviso claro", () => {
