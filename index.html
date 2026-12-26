@@ -429,6 +429,8 @@
             <button type="button" class="secondary" data-anotacoes-modelo="aplicar" title="Inserir o modelo Aplicar onde está o cursor">✅ <strong>Aplicar</strong> 👉</button>
             <button type="button" class="secondary" data-anotacoes-modelo="importante" title="Inserir o modelo Importante onde está o cursor">🎯⚡️⚡️ <strong><em>IMPORTANTE</em></strong> 👉</button>
           </div>
+          <!-- 6.16.75: da formatação direto para o ponto do texto em que está o cursor (o par do botão do fim da página). -->
+          <button type="button" class="secondary anotacoes-fmt-voltar" data-fmt-voltar title="Voltar ao ponto do texto em que está o cursor">⬇️ Voltar ao texto (no cursor)</button>
           </details>
           <textarea id="anotacoesTexto" class="anotacoes-texto" rows="16" placeholder="Escreva suas anotações aqui…"></textarea>
           <!-- Botões das anotações do discurso, logo abaixo da moldura do campo: copiar, formatar com IA e a lixeira (só o ícone); embaixo, o JW Library. -->
@@ -535,6 +537,7 @@
                 <button type="button" class="secondary" data-anotacoes-modelo="aplicar" title="Inserir o modelo Aplicar onde está o cursor">✅ <strong>Aplicar</strong> 👉</button>
                 <button type="button" class="secondary" data-anotacoes-modelo="importante" title="Inserir o modelo Importante onde está o cursor">🎯⚡️⚡️ <strong><em>IMPORTANTE</em></strong> 👉</button>
               </div>
+              <button type="button" class="secondary anotacoes-fmt-voltar" data-fmt-voltar title="Voltar ao ponto da resposta em que está o cursor">⬇️ Voltar à resposta (no cursor)</button>
               </details>
               <textarea id="anotacoesResposta" class="anotacoes-resposta" rows="4" aria-label="Resposta à pergunta de recapitulação" placeholder="Escreva aqui a resposta a esta pergunta…"></textarea>
               <!-- Botões da resposta (só da resposta), na mesma ordem dos das anotações: copiar, formatar com IA, lixeira; embaixo, o JW Library. -->
@@ -553,6 +556,8 @@
           <div class="anotacoes-final">
             <button id="anotacoesSalvarBtn" class="secondary" type="button" title="Guarda uma cópia em Pesquisas e respostas salvas → Textos, ligada a esta parte; salvar de novo atualiza a mesma">💾 Salvar</button>
             <button id="anotacoesDocxBtn" class="secondary" type="button" title="Mostra a prévia do Word do discurso (anotações e, na assembleia, a pergunta com a resposta) e de lá exporta">📄 Word</button>
+            <!-- 6.16.75: sobe direto para os botões de formatação, sem perder o cursor nem o trecho selecionado. -->
+            <button id="anotacoesIrFormatacaoBtn" class="secondary" type="button" title="Subir para os botões de formatação (o cursor e o trecho selecionado ficam guardados)">⬆️ Ir para a formatação 🎨</button>
           </div>
         </div>
       </div>

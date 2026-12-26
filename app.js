@@ -8133,7 +8133,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.74'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.75'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -9110,6 +9110,24 @@
         // O que há antes e depois do cursor (em texto comum), para quem precisa pôr linhas em branco em volta de um trecho.
         volta() { const a = atual(); const t = l => l.map(x => x.c).join(''); return { antes: t(a.letras.slice(0, a.ini)), depois: t(a.letras.slice(a.fim)) }; },
         temSelecao() { const a = atual(); return a.ini !== a.fim; },
+        // 6.16.75: põe o foco no campo com o cursor (ou a seleção) de antes, sem rolar a tela, e devolve onde ele está na janela (para quem vai
+        // rolar até lá). Sem cursor ainda, vai para o fim do texto. O lugar é medido com uma marca que entra e sai na hora: num começo de linha
+        // ou numa linha vazia, o navegador não dá a medida do cursor.
+        irAoCursor() {
+          const a = atual();
+          area.focus({ preventScroll: true });
+          selecionar(a.ini, a.fim);
+          const r = window.getSelection().getRangeAt(0).cloneRange();
+          r.collapse(true);
+          const marca = document.createElement('span');
+          marca.textContent = '\u200b';
+          r.insertNode(marca);
+          const lugar = marca.getBoundingClientRect();
+          marca.remove();
+          area.normalize();
+          selecionar(a.ini, a.fim);
+          return { top: lugar.top, bottom: lugar.bottom };
+        },
         // Insere um trecho (com marcas) no cursor ou no lugar da seleção, numa linha nova quando preciso.
         inserir(marcado, { semLinha = false } = {}) {
           const a = atual();
@@ -41096,7 +41114,41 @@ function saveTemplatesToStorage() {
       document.querySelectorAll('[data-fmt-box]').forEach((caixa, n) => {
         const chave = 'ns-anot-fmt-aberta-' + n;
         try { const v = localStorage.getItem(chave); if (v !== null) caixa.open = v === '1'; } catch (e) { /* sem armazenamento */ }
-        caixa.addEventListener('toggle', () => { try { localStorage.setItem(chave, caixa.open ? '1' : '0'); } catch (e) { /* sem armazenamento */ } });
+        caixa.addEventListener('toggle', () => {
+          if (caixa.dataset.abertaPeloBotao) { delete caixa.dataset.abertaPeloBotao; return; } // aberta pelo botão do fim da página: a escolha guardada não muda
+          try { localStorage.setItem(chave, caixa.open ? '1' : '0'); } catch (e) { /* sem armazenamento */ }
+        });
+      });
+      // 6.16.75: "⬆️ Ir para a formatação" (fim da página) e "⬇️ Voltar ao texto (no cursor)" (na moldura da formatação). O campo cresce com o
+      // texto, e a formatação fica longe do ponto em que se escreve. O cursor e o trecho selecionado são os mesmos na ida e na volta.
+      // A parte da janela que não fica coberta: abaixo da barra do topo e da barra do texto bíblico (que acompanha a rolagem).
+      const fmtTopoLivre = () => {
+        const barra = document.querySelector('.app-topbar');
+        return Math.max(0, barra ? barra.getBoundingClientRect().bottom : 0) + bibliaBarra.offsetHeight + 14;
+      };
+      const fmtRolar = (y, folga = 0) => window.scrollTo({ top: Math.max(0, window.scrollY + y - fmtTopoLivre() - folga), behavior: 'instant' });
+      const irFormatacaoBtn = document.getElementById('anotacoesIrFormatacaoBtn');
+      irFormatacaoBtn.addEventListener('mousedown', e => e.preventDefault()); // o campo não perde o cursor nem a seleção
+      irFormatacaoBtn.addEventListener('click', () => {
+        const campo = alvoInsercao === respostaEl && !revisaoEl.hidden ? respostaEl : texto; // a formatação do último campo em que se escreveu
+        const caixa = (campo === respostaEl ? revisaoEl : escritaEl).querySelector('[data-fmt-box]');
+        if (!caixa.open) { caixa.dataset.abertaPeloBotao = '1'; caixa.open = true; }
+        fmtRolar(caixa.getBoundingClientRect().top);
+      });
+      document.querySelectorAll('[data-fmt-voltar]').forEach(btn => {
+        btn.addEventListener('mousedown', e => e.preventDefault());
+        btn.addEventListener('click', () => {
+          const campo = btn.closest('#anotacoesRevisao') ? respostaEl : texto;
+          fmtRolar(campo.rico.irAoCursor().top, 60); // com algumas linhas à vista acima do cursor
+          // No celular o teclado abre depois do toque e muda a parte visível: se o cursor ficou escondido, a tela vai até ele.
+          setTimeout(() => {
+            const s = window.getSelection();
+            if (!s.rangeCount || !campo.rico.area.contains(s.anchorNode)) return;
+            const r = s.getRangeAt(0).getClientRects()[0];
+            const vv = window.visualViewport;
+            if (r && (r.top < fmtTopoLivre() - 10 || r.bottom > (vv ? vv.offsetTop + vv.height : innerHeight))) fmtRolar(r.top, 60);
+          }, 500);
+        });
       });
       // Números 1️⃣ a 7️⃣: entram onde está o cursor (no começo de uma linha nova), no campo da anotação ou da resposta.
       document.querySelectorAll('[data-anotacoes-num]').forEach(btn => {

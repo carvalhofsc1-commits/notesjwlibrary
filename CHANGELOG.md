@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.75
+
+Anotações: dois botões para ir e voltar da formatação, que ficava longe em textos compridos. No fim da página, "⬆️ Ir para a formatação 🎨" sobe direto para os botões de formatação (abre a moldura se estiver recolhida, sem mudar a escolha guardada). Na moldura da formatação, "⬇️ Voltar ao texto (no cursor)" volta ao ponto em que a pessoa estava escrevendo, já com o cursor no lugar; sem cursor, vai para o fim do texto. O trecho selecionado continua selecionado na ida e na volta. A resposta da pergunta de recapitulação (assembleia) tem o mesmo botão de volta, e a ida leva à formatação do último campo usado.
+
 ## 6.16.74
 
 Enigmas bíblicos: as respostas com o nome que estava na lista aprovada pelo usuário valem como certas. O app mostra um nome mais curto em algumas ("O machado emprestado"), e 10 dos nomes aprovados ("O machado que flutuou", "O dia em que o sol parou", "Os figos que curaram Ezequias"…) eram recusados; "as dez pragas" também passa a valer. Vale no servidor e na partida sem internet. O enigma do sol parado volta ao texto aprovado: "O dia que se esqueceu de acabar."
