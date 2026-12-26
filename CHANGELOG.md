@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.76
+
+Anotações: o botão "⬆️ Ir para a formatação 🎨" saiu do fim da página e fica logo abaixo do campo de texto. A resposta da pergunta de recapitulação (assembleia) ganha o seu, também logo abaixo do campo dela; cada um leva à formatação do próprio campo.
+
 ## 6.16.75
 
 Anotações: dois botões para ir e voltar da formatação, que ficava longe em textos compridos. No fim da página, "⬆️ Ir para a formatação 🎨" sobe direto para os botões de formatação (abre a moldura se estiver recolhida, sem mudar a escolha guardada). Na moldura da formatação, "⬇️ Voltar ao texto (no cursor)" volta ao ponto em que a pessoa estava escrevendo, já com o cursor no lugar; sem cursor, vai para o fim do texto. O trecho selecionado continua selecionado na ida e na volta. A resposta da pergunta de recapitulação (assembleia) tem o mesmo botão de volta, e a ida leva à formatação do último campo usado.
