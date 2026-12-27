@@ -6417,12 +6417,20 @@
     }
 
     /* Botões de cada campo de texto (anotações e resposta), bem finos, logo abaixo da moldura do campo: copiar, formatar com IA e a lixeira (só o ícone). */
+    /* 6.16.78: linha flexível em vez de grade: no iPhone, os botões em grade ficavam altos com o uso (ver gradesRefazer no app.js). */
     .screen-anotacoes .anotacoes-acoes-campo {
-      display: grid;
-      grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr) 2.6rem; /* 6.11.40: o do meio (🔑 ✨ Formatar com IA) é o mais largo */
+      display: flex;
       gap: 10px;
       margin-top: 8px;
     }
+
+    .screen-anotacoes .anotacoes-acoes-campo > button {
+      flex: .8 1 0;
+      min-width: 0;
+    }
+
+    .screen-anotacoes .anotacoes-acoes-campo > .anotacoes-ia { flex-grow: 1.4; } /* 6.11.40: o do meio (🔑 ✨ Formatar com IA) é o mais largo */
+    .screen-anotacoes .anotacoes-acoes-campo > .anotacoes-lixeira { flex: 0 0 2.6rem; }
 
     .screen-anotacoes .anotacoes-acoes-campo button {
       min-height: 30px;
@@ -6452,9 +6460,9 @@
     }
 
     /* 6.12.55: a linha dos botões do campo de anotações tem quatro: Copiar, ✨ Resumir, ✨ Formatar com IA (o mais largo) e a lixeira (largura fixa); preenchem a linha toda. */
-    .screen-anotacoes .anotacoes-acoes-campo.anotacoes-acoes-4 {
-      grid-template-columns: minmax(0, .85fr) minmax(0, 1fr) minmax(0, 1.25fr) 2.6rem;
-    }
+    .screen-anotacoes .anotacoes-acoes-4 > #anotacoesCopiarBtn { flex-grow: .85; }
+    .screen-anotacoes .anotacoes-acoes-4 > #anotacoesResumirTextoBtn { flex-grow: 1; }
+    .screen-anotacoes .anotacoes-acoes-4 > #anotacoesIaBtn { flex-grow: 1.25; }
     .screen-anotacoes .anotacoes-acoes-campo .anotacoes-resumir-texto { white-space: normal; overflow-wrap: anywhere; }
 
     /* Salvar e Word do discurso: no final de tudo, numa moldura própria, os dois numa linha só. */
@@ -14861,13 +14869,17 @@ a.esboco-info-tema {
 
 /* Anotações: "Gravar e resumir" e "Carregar gravação" lado a lado. */
 .anotacoes-gravacao .anotacoes-grav-botoes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
+.anotacoes-gravacao .anotacoes-grav-botoes > button {
+  flex: 1 1 calc(50% - 5px);
+  min-width: 0;
+}
 /* 6.13.21: carregar texto, Word ou PDF — na linha inteira, embaixo dos dois botões de áudio */
-.anotacoes-gravacao .anotacoes-grav-botoes .anotacoes-carregar-texto {
-  grid-column: 1 / -1;
+.anotacoes-gravacao .anotacoes-grav-botoes > .anotacoes-carregar-texto {
+  flex-basis: 100%;
 }
 
 /* "Carregar gravação e resumir": azul médio, do mesmo tamanho do botão de gravar. */

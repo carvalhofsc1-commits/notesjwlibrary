@@ -110,6 +110,60 @@
     window.addEventListener('hashchange', () => setTimeout(titulosAjustar, 60));
     setInterval(titulosAjustar, 900);
 
+    // 6.16.78: no iPhone, botões em grade ficavam altos "com o uso". O aparelho desenha a página por um instante numa largura menor (320 px, ao sair
+    // do app e voltar): os textos quebram em mais linhas, os botões crescem e, de volta à largura certa, a grade não os encolhe. Aqui os botões à
+    // vista são tirados e devolvidos na mesma hora, sem nada piscar: a grade mede tudo de novo. A rolagem e o foco não mudam.
+    const gradesBoas = new WeakMap(); // a medida de cada grade depois de refeita (para não refazer à toa)
+    const gradesMedida = grade => grade.offsetWidth + 'x' + grade.offsetHeight;
+    const gradesBotoes = grade => [...grade.children].filter(b => b.tagName === 'BUTTON' && b.getClientRects().length);
+    function gradesDaTela() { // as grades à vista que têm botões (menos a barra de baixo, em que a pessoa pode estar tocando ao voltar ao app)
+      const donos = new Set([...document.querySelectorAll('button')].filter(b => !b.closest('#appNav') && b.getClientRects().length).map(b => b.parentElement));
+      return [...donos].filter(d => getComputedStyle(d).display.endsWith('grid'));
+    }
+    function gradesRefazer(grades) {
+      const lista = grades.map(grade => ({ grade, botoes: gradesBotoes(grade), altura: grade.offsetHeight, antes: grade.style.height })).filter(g => g.botoes.length);
+      if (!lista.length) return;
+      const foco = document.activeElement;
+      const rolagem = window.scrollY;
+      const botoes = lista.flatMap(g => g.botoes).map(b => ({ b, valor: b.style.getPropertyValue('display'), peso: b.style.getPropertyPriority('display') }));
+      lista.forEach(g => { g.grade.style.height = g.altura + 'px'; }); // guarda o lugar, para a página não encurtar e puxar a rolagem
+      botoes.forEach(x => x.b.style.setProperty('display', 'none', 'important'));
+      void document.body.offsetHeight; // aplica já, antes de devolver
+      botoes.forEach(x => { if (x.valor) x.b.style.setProperty('display', x.valor, x.peso); else x.b.style.removeProperty('display'); });
+      lista.forEach(g => { g.grade.style.height = g.antes; });
+      lista.forEach(g => gradesBoas.set(g.grade, gradesMedida(g.grade)));
+      if (Math.abs(window.scrollY - rolagem) > 1) window.scrollTo(0, rolagem);
+      if (foco && foco !== document.activeElement && botoes.some(x => x.b === foco)) foco.focus({ preventScroll: true });
+    }
+    let gradesPedido = 0;
+    let gradesTodas = false;
+    const gradesFila = new Set();
+    function gradesAgendar(grades) { // sem a lista: todas as que estiverem à vista
+      if (grades) grades.forEach(g => gradesFila.add(g)); else gradesTodas = true;
+      if (gradesPedido) return;
+      gradesPedido = requestAnimationFrame(() => {
+        gradesPedido = 0;
+        const lista = gradesTodas ? gradesDaTela() : [...gradesFila];
+        gradesTodas = false;
+        gradesFila.clear();
+        gradesRefazer(lista);
+      });
+    }
+    let gradesLargura = window.innerWidth;
+    window.addEventListener('resize', () => { if (window.innerWidth !== gradesLargura) { gradesLargura = window.innerWidth; gradesAgendar(); } });
+    window.addEventListener('pageshow', event => { if (event.persisted) gradesAgendar(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { gradesAgendar(); setTimeout(gradesAgendar, 600); } }); // a largura às vezes só se acerta depois
+    // Nas Anotações (a tela que fica aberta a reunião toda), qualquer mudança de medida de uma linha de botões também é conferida.
+    if (window.ResizeObserver) {
+      const gradesVigia = new ResizeObserver(entradas => {
+        const mudaram = entradas.map(e => e.target).filter(g => g.offsetWidth && gradesBoas.get(g) !== gradesMedida(g));
+        if (mudaram.length) gradesAgendar(mudaram);
+      });
+      new Set([...document.querySelectorAll('.screen-anotacoes button')].map(b => b.parentElement)).forEach(dono => {
+        if (/grid|flex/.test(getComputedStyle(dono).display)) gradesVigia.observe(dono);
+      });
+    }
+
     // "Mais opções" (depois do Salvar alterações): na tela Formatar só o que é do texto (Salvar texto, Exportar) fica nele, e as opções de formatação ficam à vista;
     // nas outras telas (Reuniões e demais onde o cartão Texto original mostra uma resposta) as opções de formatação também entram nele, recolhidas.
     function editorOpcoesPosicionar() {
@@ -8133,7 +8187,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.77'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.78'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 

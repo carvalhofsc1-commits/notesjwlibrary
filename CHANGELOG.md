@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.78
+
+Anotações (iPhone): os botões abaixo do campo (Copiar, Resumir, Formatar com IA, Gravar, Carregar) ficavam altos com o uso da tela. O aparelho desenha a página por um instante em 320 px de largura (as alturas da captura do usuário, 75, 112 e 67 px, são exatamente as de uma tela de 320 px), os textos quebram em mais linhas e, de volta à largura certa, a grade não encolhia os botões. Essas duas linhas de botões deixaram de ser grade (viraram flex, com as mesmas larguras), e, em todas as telas, ao voltar para o app ou mudar a largura, as grades com botões são medidas de novo (`gradesRefazer`), sem mexer na rolagem nem no foco. Nas Anotações, qualquer mudança de medida de uma linha de botões também é conferida (`ResizeObserver`).
+
 ## 6.16.77
 
 Anotações: "🎤 Transcrever rápido (sem resumo)", logo abaixo do campo de texto, para um trecho curto e avulso de um discurso. Abre o microfone, ouve e vai escrevendo no campo, a partir do cursor, até tocar em "⏹️ Parar" (que fica preso na base da tela). O som é cortado nas pausas da fala, em trechos de 6 a 18 s (`microfone-audio.js`). Ao parar, a IA só corrige as palavras de acordo com o sentido: o texto continua na íntegra, e, se ela resumir ou acrescentar, o servidor descarta a correção (`correcaoFiel`). As instruções são a parte nova "Transcrição rápida nas anotações" da tela de prompts. Dá para anotar em outro ponto do campo enquanto ouve; o que for mudado à mão no trecho fica como a pessoa deixou. Um trecho que falhar vira "[…]", com o botão "🔁 Transcrever o que faltou". Para sozinha ao sair da anotação, se o microfone cair ou em 15 minutos. Usa o código de texto; o áudio não é guardado. Política de Privacidade 2.8.
