@@ -1704,6 +1704,7 @@ async function lerEbc(res, body) {
     quadros: QUADROS_EBC.map((q) => ({ id: q.id, nome: q.nome, perguntas: capitulo.perguntas.filter((p) => p.quadro === q.id).length })),
     trechos: capitulo.trechos.length,
     imagens: capitulo.imagens || [],
+    adicionais: (capitulo.adicionais || []).map((m) => ({ titulo: m.titulo || m.rotulo, url: m.url })), // introdução da seção, linha do tempo…
   });
 }
 

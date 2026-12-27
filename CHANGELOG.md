@@ -2,6 +2,12 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.79
+
+Estudo Bíblico de Congregação (comentários e dirigente): a semana de 21 a 27 de dezembro dava "Não encontrei o Estudo Bíblico…". O item da apostila traz três matérias ("wcg introdução da seção 2, linha do tempo e cap. 22") e o servidor lia só o primeiro link, que não tem perguntas. Agora lê todas (`linksDoEstudoBiblico`), usa como capítulo a que tem as perguntas e manda as outras à IA como pano de fundo ("OUTRAS MATÉRIAS DESTA SEMANA"); o cartão mostra um link para cada uma. Uma matéria de apoio que não abrir não impede o estudo.
+
+As perguntas do capítulo passam a ser só os parágrafos com o campo "Sua resposta" (conferido nos capítulos 1 a 30): legenda e crédito de imagem não viram mais pergunta ("Todd Bolen/BiblePlaces.com"), e a pergunta dividida em itens ("…nos ensina sobre… amizade? humildade? lealdade?") vira uma pergunta completa por item. Teste novo: `ferramentas/testar-estudo-biblico.mjs`.
+
 ## 6.16.78
 
 Anotações (iPhone): os botões abaixo do campo (Copiar, Resumir, Formatar com IA, Gravar, Carregar) ficavam altos com o uso da tela. O aparelho desenha a página por um instante em 320 px de largura (as alturas da captura do usuário, 75, 112 e 67 px, são exatamente as de uma tela de 320 px), os textos quebram em mais linhas e, de volta à largura certa, a grade não encolhia os botões. Essas duas linhas de botões deixaram de ser grade (viraram flex, com as mesmas larguras), e, em todas as telas, ao voltar para o app ou mudar a largura, as grades com botões são medidas de novo (`gradesRefazer`), sem mexer na rolagem nem no foco. Nas Anotações, qualquer mudança de medida de uma linha de botões também é conferida (`ResizeObserver`).

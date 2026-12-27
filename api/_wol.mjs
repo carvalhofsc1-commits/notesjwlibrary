@@ -366,23 +366,32 @@ function ehRotuloDeImagemEbc(texto) {
   return /^imagem(\s+[a-z])?$/i.test(String(texto || "").trim()) || /^§figura§$/i.test(String(texto || "").trim());
 }
 
+const CAMPO_EBC = "<!--campo-->"; // marca do lugar de cada campo "Sua resposta"
+
 export function analisarCapituloEbc(html) {
   const inicio = html.search(/<p\b[^>]*class="contextTtl|<h1\b/);
   // As imagens (descrição e legenda) saem do texto do capítulo e vão numa lista à parte: as perguntas as citam pela letra ("Imagem A").
   const { html: corpo, figuras } = separarFiguras(
     (inicio >= 0 ? html.slice(inicio) : html)
       .replace(/<div class="stdPullQuote[\s\S]*?<\/div>/g, "") // frase em destaque (repete uma do relato)
-      .replace(/<div class="gen-field"[\s\S]*?<\/div>/g, "") // campo "Sua resposta" da página
+      .replace(/<div class="gen-field"[\s\S]*?<\/div>/g, CAMPO_EBC) // campo "Sua resposta" da página
   );
+  // 6.16.79: a pergunta é o parágrafo que tem o campo "Sua resposta" logo depois. Os outros parágrafos dos quadros são legenda ou crédito de imagem
+  // (viravam pergunta: "Todd Bolen/BiblePlaces.com") ou o começo de uma pergunta dividida em itens ("O que a história de Davi e Jonatã nos ensina
+  // sobre . . ." → "amizade?", "humildade?"): cada item vira uma pergunta completa, com o começo junto. Página sem campos: vale a regra antiga.
+  const comCampos = corpo.includes(CAMPO_EBC);
+  let tronco = null; // { texto, html, fim }: o começo de pergunta que vale até o fim da lista de itens
   const contexto = textoDe((corpo.match(/<p\b[^>]*class="contextTtl[^"]*"[^>]*>([\s\S]*?)<\/p>/) || [])[1] || ""); // "13 JOSUÉ"
   const titulo = textoDe((corpo.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "");
   const relato = [];
   const leia = [];
   const perguntas = [];
   let secao = "relato";
-  for (const [, tag, atributos, conteudo] of corpo.matchAll(/<(h2|h3|p)\b([^>]*)>([\s\S]*?)<\/\1>/g)) {
+  for (const m of corpo.matchAll(/<(h2|h3|p)\b([^>]*)>([\s\S]*?)<\/\1>/g)) {
+    const [, tag, atributos, conteudo] = m;
     if (/contextTtl|x-figura/.test(atributos)) continue;
     if (tag !== "p") {
+      tronco = null;
       const nome = semAcento(textoDe(conteudo)).replace(/[:\s]+$/, "");
       if (nome.startsWith("aprenda mais")) break;
       if (nome.startsWith("leia o relato")) secao = "leia";
@@ -397,14 +406,31 @@ export function analisarCapituloEbc(html) {
     else {
       const quadro = QUADROS_EBC.find((q) => q.id === secao);
       // Tira o número da lista ("1.") e a letra que liga a pergunta a uma imagem ("A").
-      const pergunta = textoDe(
+      let pergunta = textoDe(
         conteudo.replace(/<span class="txtSrcBullet">[\s\S]*?<\/span>/, "").replace(/<span\b[^>]*>\s*<strong>[A-Z]<\/strong>\s*<\/span>/g, "")
       );
       if (!pergunta || ehRotuloDeImagemEbc(pergunta)) continue;
+      const fimDoParagrafo = m.index + m[0].length;
+      let fonte = conteudo; // de onde saem as referências e as citações
+      if (comCampos) {
+        const depois = corpo.slice(fimDoParagrafo, fimDoParagrafo + 400).trimStart();
+        if (!depois.startsWith(CAMPO_EBC)) {
+          const lista = depois.match(/^<(ul|ol)\b/);
+          if (lista) {
+            const fim = corpo.indexOf(`</${lista[1]}>`, fimDoParagrafo);
+            tronco = { texto: pergunta.replace(/\s*(?:(?:\.\s*){3}|…)$/, ""), html: conteudo, fim: fim < 0 ? corpo.length : fim };
+          }
+          continue;
+        }
+        if (tronco && m.index < tronco.fim) {
+          pergunta = `${tronco.texto} ${pergunta}`;
+          fonte = `${tronco.html} ${conteudo}`;
+        } else tronco = null;
+      }
       const numero = perguntas.filter((p) => p.quadro === quadro.id).length + 1;
-      const citacoes = [...conteudo.matchAll(/<a\b[^>]*href="(\/pt\/wol\/pc\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map(([, caminho, rotulo]) => ({ caminho, citacao: textoDe(rotulo) }));
+      const citacoes = [...fonte.matchAll(/<a\b[^>]*href="(\/pt\/wol\/pc\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map(([, caminho, rotulo]) => ({ caminho, citacao: textoDe(rotulo) }));
       const pid = (atributos.match(/data-pid="(\d+)"/) || [])[1] || null; // o "par" do endereço do JW Library
-      perguntas.push({ id: `${quadro.curto} ${numero}`, quadro: quadro.id, nomeQuadro: quadro.nome, numero, pergunta, referencias: referenciasDe(conteudo), citacoes, pid });
+      perguntas.push({ id: `${quadro.curto} ${numero}`, quadro: quadro.id, nomeQuadro: quadro.nome, numero, pergunta, referencias: referenciasDe(fonte), citacoes, pid });
     }
   }
   return { contexto, titulo, relato, leia: [...new Set(leia)], perguntas, imagens: imagensUteis(figuras) };
@@ -415,12 +441,39 @@ function idDaApostilaNaReuniao(html) {
   return (html.match(/class="[^"]*\bpub-mwb\b[^"]*\bdocId-(\d+)/) || [])[1] || null;
 }
 
-// Na apostila, o link do item "Estudo bíblico de congregação" (ex.: { caminho: "/pt/wol/pc/…", rotulo: "wcg cap. 13" }).
-function linkDoEstudoBiblico(html) {
+// Na apostila, a matéria do item "Estudo bíblico de congregação" e os links dela, na ordem. Quase sempre é um link só ("wcg cap. 13"), mas a
+// semana que abre uma seção do livro tem mais: "wcg introdução da seção 2, linha do tempo e cap. 22" (6.16.79: antes só o primeiro era lido).
+export function linksDoEstudoBiblico(html) {
   const titulo = [...html.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/g)].find((m) => /estudo biblico de congregacao/.test(semAcento(textoDe(m[1]))));
   if (!titulo) return null;
-  const link = html.slice(titulo.index, titulo.index + 3000).match(/<a\b[^>]*href="(\/pt\/wol\/pc\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/);
-  return link ? { caminho: link[1], rotulo: textoDe(link[2]) } : null;
+  const resto = html.slice(titulo.index + titulo[0].length);
+  const fim = resto.search(/<h[23]\b/);
+  const item = resto.slice(0, fim >= 0 ? fim : 3000);
+  const links = [...item.matchAll(/<a\b[^>]*href="(\/pt\/wol\/pc\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => ({ caminho: m[1], rotulo: textoDe(m[2]).replace(/[\s,;]+$/, "") }));
+  if (!links.length) return null;
+  const paragrafo = [...item.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].find((m) => m[1].includes("/pt/wol/pc/"));
+  const materia = paragrafo ? textoDe(paragrafo[1]).replace(/^\(\s*\d+\s*min\s*\)\s*/i, "") : "";
+  return { materia: materia || links.map((l) => l.rotulo).join(", "), links };
+}
+
+// Uma matéria do item que não tem perguntas (a introdução da seção, a linha do tempo): o título e o texto, com cada linha de tabela numa linha
+// ("Jonatã: 1138*-1078* a.C."). Vai junto à IA, como apoio, e o app mostra o link dela.
+export function analisarMateriaAdicional(html, maxCaracteres = 2500) {
+  const inicio = html.search(/<p\b[^>]*class="contextTtl|<h1\b/);
+  const fim = html.indexOf("<!-- Root element of lightbox -->", Math.max(0, inicio));
+  const { html: corpo } = separarFiguras(html.slice(Math.max(0, inicio), fim > 0 ? fim : undefined).replace(/<div class="gen-field"[\s\S]*?<\/div>/g, ""));
+  const secao = textoDe((corpo.match(/<p\b[^>]*class="contextTtl[^"]*"[^>]*>([\s\S]*?)<\/p>/) || [])[1] || "");
+  const nome = textoDe((corpo.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "");
+  const linhas = [];
+  for (const [, , linhaTabela, , atributos = "", conteudo] of corpo.matchAll(/<(tr)\b[^>]*>([\s\S]*?)<\/tr>|<(h2|h3|p)\b([^>]*)>([\s\S]*?)<\/\3>/g)) {
+    if (/contextTtl|x-figura/.test(atributos)) continue;
+    const semNotas = (linhaTabela ?? conteudo).replace(/<a\b[^>]*href="[^"]*(?:\/wol\/fn\/|#footnotesource)[^"]*"[^>]*>[\s\S]*?<\/a>/g, ""); // as letras das notas
+    if (linhaTabela !== undefined) {
+      if (/<th\b/.test(linhaTabela)) continue; // o cabeçalho ("PESSOA", "DATA")
+      linhas.push([...semNotas.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((c) => textoDe(c[1])).filter(Boolean).join(": "));
+    } else linhas.push(textoDe(semNotas));
+  }
+  return { titulo: [secao, nome].filter(Boolean).join(": "), texto: linhas.filter(Boolean).join("\n").slice(0, maxCaracteres) };
 }
 
 // Um link /wol/pc/ responde com um redirecionamento para o artigo; o endereço traz os parágrafos citados no fim
@@ -502,21 +555,44 @@ export async function lerEstudoBiblico(urlReuniao, { timeoutMs = 8000 } = {}) {
 
   const apostila = idDaApostilaNaReuniao(await baixar(urlReuniao, timeoutMs));
   if (!apostila) return null;
-  const link = linkDoEstudoBiblico(await baixar(`${BASE}/pt/wol/d/r5/lp-t/${apostila}`, timeoutMs));
-  if (!link) return null;
-  const destino = await resolverCitacao(link.caminho, timeoutMs);
-  if (!destino) return null;
-  const analisado = analisarCapituloEbc(await baixar(destino.url, timeoutMs));
-  if (!analisado.perguntas.length) return null;
+  const item = linksDoEstudoBiblico(await baixar(`${BASE}/pt/wol/d/r5/lp-t/${apostila}`, timeoutMs));
+  if (!item) return null;
+  // Todas as matérias do item, na ordem: o capítulo é a que tem as perguntas; as outras (introdução da seção, linha do tempo) vão como apoio.
+  // Uma matéria de apoio que não abrir não impede o estudo; se faltou alguma e nenhuma tem perguntas, é falha do site (tentar de novo).
+  let falhou = null;
+  const paginas = new Map(); // endereço -> página (dois links podem levar ao mesmo lugar)
+  const lidas = await Promise.all(
+    item.links.slice(0, 6).map(async (link) => {
+      try {
+        const destino = await resolverCitacao(link.caminho, timeoutMs);
+        if (!destino || paginas.has(destino.url)) return null;
+        paginas.set(destino.url, baixar(destino.url, timeoutMs));
+        return { rotulo: link.rotulo, url: destino.url, html: await paginas.get(destino.url) };
+      } catch (e) {
+        falhou = e;
+        return null;
+      }
+    })
+  );
+  const materias = lidas.filter(Boolean).map((m) => ({ ...m, analisado: analisarCapituloEbc(m.html) }));
+  const principal = materias.find((m) => m.analisado.perguntas.length);
+  if (!principal && falhou) throw falhou;
+  if (!principal) return null;
+  const { analisado } = principal;
+  const adicionais = materias
+    .filter((m) => m !== principal && !m.analisado.perguntas.length)
+    .map((m) => ({ rotulo: m.rotulo, url: m.url, ...analisarMateriaAdicional(m.html) }))
+    .filter((m) => m.texto);
 
   const citadas = [...new Map(analisado.perguntas.flatMap((p) => p.citacoes).map((c) => [c.caminho, c])).values()];
   const docs = new Map();
   const trechos = (
     await Promise.all(citadas.slice(0, MAX_TRECHOS_EBC).map((c) => lerTrechoCitado(c, timeoutMs, 3000, docs).catch(() => null)))
   ).filter(Boolean);
-  console.log("Estudo bíblico (leitura):", JSON.stringify({ citadas: citadas.length, trechos: trechos.length }));
+  console.log("Estudo bíblico (leitura):", JSON.stringify({ citadas: citadas.length, trechos: trechos.length, materias: materias.length, adicionais: adicionais.length }));
 
-  const capitulo = { ...analisado, trechos, citadas: citadas.length, materia: link.rotulo, url: destino.url };
+  const capitulo = { ...analisado, trechos, citadas: citadas.length, materia: item.materia, adicionais, url: principal.url };
+  if (falhou) return capitulo; // faltou uma matéria de apoio: vale para este pedido, mas não fica guardado (o próximo tenta de novo)
   estudosBiblicos.set(urlReuniao, { quando: Date.now(), capitulo });
   if (estudosBiblicos.size > 20) estudosBiblicos.delete(estudosBiblicos.keys().next().value);
   return capitulo;
@@ -702,6 +778,15 @@ function trechoDaCitacao(capitulo, citacao) {
   return (capitulo.trechos || []).find((t) => t.caminho === citacao.caminho || t.citacao === citacao.citacao) || null;
 }
 
+// As outras matérias da semana, lidas junto com o capítulo (a introdução da seção, a linha do tempo): só apoio, sem perguntas próprias.
+function textoDasAdicionaisEbc(capitulo) {
+  const lista = capitulo.adicionais || [];
+  if (!lista.length) return [];
+  return [
+    `OUTRAS MATÉRIAS DESTA SEMANA (consideradas junto com o capítulo; use só como pano de fundo, quando ajudar a responder):\n${lista.map((m) => `(${m.rotulo}) ${m.titulo ? `"${m.titulo}"` : ""}:\n${m.texto}`).join("\n\n")}`,
+  ];
+}
+
 // Texto do capítulo para a IA: o relato, as referências de "Leia o relato na Bíblia" (com os versículos, se vierem)
 // e as perguntas pedidas; cada pergunta traz colado o trecho da publicação que ela cita (fonte principal da resposta).
 export function textoDoCapituloEbc(capitulo, perguntas, versiculos = []) {
@@ -709,6 +794,7 @@ export function textoDoCapituloEbc(capitulo, perguntas, versiculos = []) {
     `CAPÍTULO: ${[capitulo.contexto, capitulo.titulo].filter(Boolean).join(": ")}`,
     `RELATO:\n${capitulo.relato.join("\n")}`,
     `LEIA O RELATO NA BÍBLIA: ${capitulo.leia.join("; ") || "(nenhuma referência)"}`,
+    ...textoDasAdicionaisEbc(capitulo),
   ];
   if (versiculos.length) partes.push(`TEXTO DOS VERSÍCULOS:\n${versiculos.map((v) => `${v.referencia}: ${v.texto}`).join("\n")}`);
   if (capitulo.imagens && capitulo.imagens.length) {
@@ -740,6 +826,7 @@ export function textoDoCapituloEbcDirigente(capitulo, versiculos = []) {
     `CAPÍTULO: ${[capitulo.contexto, capitulo.titulo].filter(Boolean).join(": ")}`,
     `RELATO:\n${capitulo.relato.join("\n")}`,
     `LEIA O RELATO NA BÍBLIA: ${capitulo.leia.join("; ") || "(nenhuma referência)"}`,
+    ...textoDasAdicionaisEbc(capitulo),
   ];
   if (versiculos.length) partes.push(`TEXTO DOS VERSÍCULOS:\n${versiculos.map((v) => `${v.referencia}: ${v.texto}`).join("\n")}`);
   if (capitulo.trechos.length) {
@@ -2113,10 +2200,13 @@ const estudosDaSemana = new Map(); // id da apostila -> { quando, dados }
 export async function lerEstudoDaSemana(apostilaId, { timeoutMs = 8000 } = {}) {
   const guardado = estudosDaSemana.get(apostilaId);
   if (guardado && Date.now() - guardado.quando < VALIDADE_REUNIAO_MS) return guardado.dados;
-  const link = linkDoEstudoBiblico(await baixar(`${BASE}/pt/wol/d/r5/lp-t/${apostilaId}`, timeoutMs));
+  const item = linksDoEstudoBiblico(await baixar(`${BASE}/pt/wol/d/r5/lp-t/${apostilaId}`, timeoutMs));
+  const link = item && (item.links.find((l) => /\bcaps?\./i.test(l.rotulo)) || item.links[0]); // com mais de uma matéria, o capítulo (e não a introdução da seção)
   const destino = link ? await resolverCitacao(link.caminho, timeoutMs) : null;
   const id = destino ? (destino.url.match(/\/(\d{6,12})\/?$/) || [])[1] : null;
-  const dados = id ? { id, titulo: link.rotulo } : null;
+  // "cap. 22", o último de vários links, vem sem o símbolo do livro: ele é o do primeiro ("wcg introdução da seção 2").
+  const titulo = link && (/^caps?\./i.test(link.rotulo) ? `${(item.links[0].rotulo.match(/^\S+/) || [""])[0]} ${link.rotulo}` : link.rotulo);
+  const dados = id ? { id, titulo } : null;
   estudosDaSemana.set(apostilaId, { quando: Date.now(), dados });
   if (estudosDaSemana.size > 200) estudosDaSemana.delete(estudosDaSemana.keys().next().value);
   return dados;

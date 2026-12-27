@@ -1878,6 +1878,9 @@
       color: var(--brand);
     }
 
+    /* 6.16.79: os links das outras matérias da semana (introdução da seção, linha do tempo). */
+    .ebc-info a.ebc-adicional { margin-top: 8px; }
+
     .dirigente-secoes {
       margin-top: 12px;
       padding: 10px 12px;
