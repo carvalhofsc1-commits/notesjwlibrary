@@ -1,5 +1,5 @@
 import { gravarItem, lerItem } from "./_armazem.mjs";
-import { guiaLocalTopicos, artigosDoTopicoDoGuia } from "./_fontes.mjs";
+import { guiaLocalTopicos, artigosDoTopicoDoGuia, livroPadrao, referenciaPadrao } from "./_fontes.mjs";
 
 // Leitura do estudo de A Sentinela direto no wol.jw.org pelo próprio servidor (sem a IA ler a página inteira).
 // O arquivo começa com "_" para a Vercel não publicá-lo como rota.
@@ -456,16 +456,10 @@ export function linksDoEstudoBiblico(html) {
   return { materia: materia || links.map((l) => l.rotulo).join(", "), links };
 }
 
-// Uma matéria do item que não tem perguntas (a introdução da seção, a linha do tempo): o título e o texto, com cada linha de tabela numa linha
-// ("Jonatã: 1138*-1078* a.C."). Vai junto à IA, como apoio, e o app mostra o link dela.
-export function analisarMateriaAdicional(html, maxCaracteres = 2500) {
-  const inicio = html.search(/<p\b[^>]*class="contextTtl|<h1\b/);
-  const fim = html.indexOf("<!-- Root element of lightbox -->", Math.max(0, inicio));
-  const { html: corpo } = separarFiguras(html.slice(Math.max(0, inicio), fim > 0 ? fim : undefined).replace(/<div class="gen-field"[\s\S]*?<\/div>/g, ""));
-  const secao = textoDe((corpo.match(/<p\b[^>]*class="contextTtl[^"]*"[^>]*>([\s\S]*?)<\/p>/) || [])[1] || "");
-  const nome = textoDe((corpo.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "");
+// As linhas de um trecho de página: cada parágrafo ou subtítulo numa linha e cada linha de tabela numa só ("Jonatã: 1138*-1078* a.C.").
+function linhasDoTrecho(html) {
   const linhas = [];
-  for (const [, , linhaTabela, , atributos = "", conteudo] of corpo.matchAll(/<(tr)\b[^>]*>([\s\S]*?)<\/tr>|<(h2|h3|p)\b([^>]*)>([\s\S]*?)<\/\3>/g)) {
+  for (const [, , linhaTabela, , atributos = "", conteudo] of html.matchAll(/<(tr)\b[^>]*>([\s\S]*?)<\/tr>|<(h2|h3|p)\b([^>]*)>([\s\S]*?)<\/\3>/g)) {
     if (/contextTtl|x-figura/.test(atributos)) continue;
     const semNotas = (linhaTabela ?? conteudo).replace(/<a\b[^>]*href="[^"]*(?:\/wol\/fn\/|#footnotesource)[^"]*"[^>]*>[\s\S]*?<\/a>/g, ""); // as letras das notas
     if (linhaTabela !== undefined) {
@@ -473,7 +467,207 @@ export function analisarMateriaAdicional(html, maxCaracteres = 2500) {
       linhas.push([...semNotas.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((c) => textoDe(c[1])).filter(Boolean).join(": "));
     } else linhas.push(textoDe(semNotas));
   }
-  return { titulo: [secao, nome].filter(Boolean).join(": "), texto: linhas.filter(Boolean).join("\n").slice(0, maxCaracteres) };
+  return linhas.filter(Boolean);
+}
+
+// Uma matéria do item que não tem perguntas (a introdução da seção, a linha do tempo): o título e o texto. Vai junto à IA, como apoio, e o app
+// mostra o link dela.
+export function analisarMateriaAdicional(html, maxCaracteres = 2500) {
+  const inicio = html.search(/<p\b[^>]*class="contextTtl|<h1\b/);
+  const fim = html.indexOf("<!-- Root element of lightbox -->", Math.max(0, inicio));
+  const { html: corpo } = separarFiguras(html.slice(Math.max(0, inicio), fim > 0 ? fim : undefined).replace(/<div class="gen-field"[\s\S]*?<\/div>/g, ""));
+  const secao = textoDe((corpo.match(/<p\b[^>]*class="contextTtl[^"]*"[^>]*>([\s\S]*?)<\/p>/) || [])[1] || "");
+  const nome = textoDe((corpo.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "");
+  return { titulo: [secao, nome].filter(Boolean).join(": "), texto: linhasDoTrecho(corpo).join("\n").slice(0, maxCaracteres) };
+}
+
+// ---------- O livro "A Palavra de Deus É a Verdade — Um Guia Para Seu Estudo da Bíblia" (gwt) ----------
+// 6.16.80: algumas semanas estudam este livro no lugar do wcg. Cada capítulo apresenta um livro da Bíblia e sai no site aos poucos (nada aqui
+// depende de quais já saíram). O formato é outro: parágrafos numerados com pergunta (como em A Sentinela: <p class="qu"> e data-rel-pid),
+// quadros ("26-A", num <aside>) e, no fim, "Lições do livro de…", com perguntas em itens (1a, 1b… 4). A apostila pede só uma parte por
+// semana ("gwt livro 26 §§ 1-6, quadro 26-A"), e o link de cada parte traz a faixa ("#h=10:0-16:0" = os data-pid 10 a 15).
+const LIVROS_DE_UM_CAPITULO = new Set(["Obadias", "Filêmon", "2 João", "3 João", "Judas"]);
+const NOME_DO_GUIA = "A Palavra de Deus É a Verdade — Um Guia Para Seu Estudo da Bíblia";
+
+export function ehGuiaBiblico(html) {
+  return /<article\b[^>]*\bpub-gwt\b/.test(html);
+}
+
+// Neste livro, a citação do próprio livro bíblico vem sem o nome ("36:11", no capítulo de Ezequiel; "10-16", no de Obadias): o nome entra no
+// link. data-bid="7-2" é a 2ª citação do 7º grupo: ela continua a anterior ("Ap 7:15; 21:3"), então só a 1ª de cada grupo recebe o nome.
+function comLivroNasCitacoes(html, livro) {
+  if (!livro) return html;
+  const semNome = LIVROS_DE_UM_CAPITULO.has(livro) ? /^\d[\d\s,;–-]*$/ : /^\d{1,3}\s*:\s*\d/;
+  return html.replace(/(<a\b([^>]*)>)([\s\S]*?)<\/a>/g, (todo, abre, atributos, rotulo) =>
+    /class="b"/.test(atributos) && /data-bid="\d+-1"/.test(atributos) && semNome.test(textoDe(rotulo)) ? `${abre}${livro} ${rotulo}</a>` : todo
+  );
+}
+
+// As citações de um trecho com o nome do livro por extenso ("Lu 1:32, 33" -> "Lucas 1:32, 33"); o que não é versículo ("capítulo 1") sai.
+function citacoesPadrao(html) {
+  return [
+    ...new Set(
+      referenciasDe(html)
+        .map(referenciaPadrao)
+        .filter((r) => {
+          const livro = livroPadrao((r.match(/^((?:[1-3]\s*)?\D+?)\s*\d/) || [])[1]);
+          return livro && (/\d\s*:\s*\d/.test(r) || LIVROS_DE_UM_CAPITULO.has(livro));
+        })
+    ),
+  ];
+}
+
+// faixas: as partes pedidas na semana ([{ de, ate }], em data-pid); null ou sem números = o capítulo inteiro.
+export function analisarGuiaBiblico(html, faixas = null) {
+  const inicio = html.search(/<article\b[^>]*\bpub-gwt\b/);
+  const fim = html.indexOf("</article>", Math.max(0, inicio));
+  const pagina = html.slice(Math.max(0, inicio), fim > 0 ? fim : undefined);
+  const docid = (pagina.match(/\bdocId-(\d+)/) || [])[1] || "";
+  const contexto = textoDe((pagina.match(/<p\b[^>]*class="contextTtl[^"]*"[^>]*>([\s\S]*?)<\/p>/) || [])[1] || ""); // "LIVRO BÍBLICO N.º 26"
+  const titulo = textoDe((pagina.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || ""); // "Ezequiel"
+  const livro = livroPadrao(titulo);
+  const tudo = !faixas || !faixas.length || faixas.some((f) => !f || f.de === null || f.de === undefined);
+  const daSemana = (pid) => tudo || faixas.some((f) => Number(pid) >= f.de && Number(pid) <= f.ate);
+
+  // As notas do rodapé: a letra sai do texto e a nota vai junto com o parágrafo que a cita.
+  const notas = new Map();
+  let corpo = comLivroNasCitacoes(pagina, livro)
+    .replace(/<div\b[^>]*data-fnid="(\d+)"[^>]*class="fn-ref"[^>]*>([\s\S]*?)<\/div>/g, (todo, id, conteudo) => {
+      notas.set(id, textoDe(conteudo.replace(/<a\b[^>]*class="fn-symbol"[^>]*>[\s\S]*?<\/a>/g, "")));
+      return "";
+    })
+    .replace(/<div class="stdPullQuote[\s\S]*?<\/div>/g, ""); // frase em destaque (repete uma do parágrafo)
+  const separadas = separarFiguras(corpo);
+  corpo = separadas.html;
+  const { figuras } = separadas;
+  const notasDe = (trecho) => [...trecho.matchAll(/<a\b[^>]*data-fnid="(\d+)"[^>]*class="fn"[^>]*>/g)].map((m) => notas.get(m[1])).filter(Boolean);
+  const semLetras = (trecho) => trecho.replace(/<a\b[^>]*class="fn"[^>]*>[\s\S]*?<\/a>/g, "");
+  const figurasDe = (trecho) => imagensUteis([...trecho.matchAll(/data-fig="(\d+)"/g)].map((m) => figuras[Number(m[1])]).filter(Boolean));
+
+  // Os quadros ("26-A LIGAÇÃO COM OUTROS LIVROS DA BÍBLIA"). O da tabela dos livros, sem código, é só da apresentação e fica de fora.
+  const quadrosDoLivro = [];
+  corpo = corpo.replace(/<aside\b[^>]*>([\s\S]*?)<\/aside>/g, (todo, conteudo) => {
+    const nome = textoDe((conteudo.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/) || [])[1] || "").match(/^(\d+-[A-Z])\s+(.+)$/);
+    const pid = (conteudo.match(/data-pid="(\d+)"/) || [])[1];
+    if (nome && pid) {
+      const linhas = linhasDoTrecho(semLetras(conteudo.replace(/<h2\b[^>]*>[\s\S]*?<\/h2>/, ""))).filter((l) => !/^Voltar para:/.test(l));
+      quadrosDoLivro.push({ codigo: nome[1], titulo: nome[2], pid, linhas: [...linhas, ...notasDe(conteudo).map((n) => `Nota: ${n}`)], imagens: figurasDe(conteudo), referencias: citacoesPadrao(conteudo) });
+    }
+    return "";
+  });
+
+  const inicioTexto = Math.max(0, corpo.indexOf('class="bodyTxt"'));
+  const apresentacao = [...corpo.slice(0, inicioTexto).matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/g)]
+    .filter((m) => !/contextTtl|x-figura/.test(m[1]))
+    .map((m) => textoDe(m[2]))
+    .filter(Boolean); // "PONTOS PRINCIPAIS: …", "ESCRITOR: …"
+
+  const paragrafos = [];
+  const perguntas = []; // todas as do capítulo; as da semana são filtradas no fim
+  const porPid = new Map(); // data-pid da pergunta de parágrafo -> pergunta
+  const imagens = [];
+  let secao = "";
+  let grupo = ""; // nas lições: "1", "2"…
+  let nomeGrupo = "";
+  let ultimoPid = null;
+  const texto = corpo.slice(inicioTexto);
+  const quadroDe = (nome) => semAcento(nome).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+  for (const m of texto.matchAll(/<(h2|p)\b([^>]*)>([\s\S]*?)<\/\1>/g)) {
+    const [, tag, atributos, conteudo] = m;
+    const pid = (atributos.match(/data-pid="(\d+)"/) || [])[1] || null;
+    if (/x-figura/.test(atributos)) {
+      if (ultimoPid && daSemana(ultimoPid)) imagens.push(...figurasDe(m[0]));
+      continue;
+    }
+    if (tag === "h2") {
+      secao = textoDe(conteudo);
+      grupo = "";
+      continue;
+    }
+    const escrito = textoDe(semLetras(conteudo));
+    if (!escrito || !pid) continue;
+    ultimoPid = pid;
+    const caixa = texto.slice(m.index + m[0].length, m.index + m[0].length + 600).match(/^\s*<div class="gen-field"[^>]*>[\s\S]*?<textarea id="(tt\d+)"/);
+    const base = { pid, tag: caixa ? caixa[1] : null, referencias: citacoesPadrao(conteudo), citacoes: citacoesDePublicacoes(conteudo), html: conteudo };
+    if (/\bqu\b/.test(atributos)) {
+      const partes = escrito.match(/^(\d+(?:\s*[,–-]\s*\d+)*)\s*\.\s*([\s\S]*)$/);
+      const rotulo = partes ? partes[1].replace(/\s*–\s*|\s*-\s*/g, "-").replace(/\s*,\s*/g, ", ") : "";
+      const pergunta = { ...base, id: `${/\D/.test(rotulo) ? "Parágrafos" : "Parágrafo"} ${rotulo}`, quadro: quadroDe(secao), nomeQuadro: secao, pergunta: partes ? partes[2] : escrito, paragrafos: [] };
+      perguntas.push(pergunta);
+      porPid.set(pid, pergunta);
+      continue;
+    }
+    const donos = (atributos.match(/data-rel-pid="\[([^\]]*)\]"/) || [])[1];
+    if (donos) {
+      const numero = Number((conteudo.match(/data-pnum="(\d+)"/) || [])[1]) || null;
+      const semNumero = textoDe(semLetras(conteudo).replace(/<span class="parNum"[^>]*>(?:\s*<strong>\s*<sup>\d+<\/sup>\s*<\/strong>\s*)?<\/span>/, ""));
+      const paragrafo = { numero, pid, secao, texto: [semNumero, ...notasDe(conteudo).map((n) => `(Nota: ${n})`)].join(" "), referencias: base.referencias, html: conteudo };
+      paragrafos.push(paragrafo);
+      donos.split(",").forEach((id) => porPid.get(id.trim())?.paragrafos.push(paragrafo));
+      continue;
+    }
+    // "Lições do livro de…": "1. FORTALEÇA SUA AMIZADE COM JEOVÁ" abre um grupo; "a. …?" é a pergunta 1a; o último grupo é a própria pergunta.
+    const item = escrito.match(/^(\d+|[a-z])\.\s+([\s\S]+)$/);
+    if (!item) continue;
+    if (/\d/.test(item[1])) {
+      grupo = item[1];
+      nomeGrupo = item[2];
+      if (!caixa) continue;
+    }
+    if (!grupo || !caixa) continue;
+    perguntas.push({ ...base, id: `Lição ${grupo}${/\d/.test(item[1]) ? "" : item[1]}`, licao: true, quadro: quadroDe(nomeGrupo), nomeQuadro: `Lições: ${frase(nomeGrupo.replace(/\s+NO LIVRO DE [^?]+\?$/, "?"))}`, pergunta: /\d/.test(item[1]) ? frase(item[2], titulo) : item[2], paragrafos: [] });
+  }
+
+  // Cada quadro indicado na apostila vira um item ("Quadro 26-A"): o livro não traz pergunta para ele, a não ser em alguns ("O que aprendemos: …?").
+  const itensDeQuadros = quadrosDoLivro.map((q) => {
+    const aprendemos = q.linhas.map((l) => (l.match(/^O que aprendemos:\s*([\s\S]*\?[\s\S]*)$/) || [])[1]).find(Boolean);
+    return { id: `Quadro ${q.codigo}`, quadro: "quadros", nomeQuadro: "Quadros da semana", pid: q.pid, tag: null, pergunta: `Quadro “${q.titulo}”: ${aprendemos || "o que esse quadro mostra e o que aprendemos dele?"}`, referencias: [], citacoes: [], paragrafos: [], html: "", codigo: q.codigo };
+  });
+  const daVez = [...perguntas.filter((p) => daSemana(p.pid) || p.paragrafos.some((x) => daSemana(x.pid))), ...itensDeQuadros.filter((p) => daSemana(p.pid))];
+  const licoes = daVez.some((p) => p.licao);
+  // As lições perguntam sobre o capítulo todo: nessa semana vão todos os parágrafos; nas outras, só os da semana.
+  const lidos = licoes ? paragrafos : paragrafos.filter((p) => daSemana(p.pid) || daVez.some((q) => q.paragrafos.includes(p)));
+  const pedidos = new Set(daVez.map((p) => p.codigo).filter(Boolean));
+  const citados = [...lidos, ...daVez].map((x) => x.html).join(" ");
+  const quadros = quadrosDoLivro
+    .filter((q) => pedidos.has(q.codigo) || new RegExp(`/d/r5/lp-t/${docid}#h=${q.pid}(?:-|:)`).test(citados))
+    .map((q) => ({ ...q, pedido: pedidos.has(q.codigo) }));
+  const contagem = {};
+  const escolhidas = daVez.map(({ html: _, paragrafos: ps, ...p }) => ({
+    ...p,
+    numero: (contagem[p.quadro] = (contagem[p.quadro] || 0) + 1),
+    paragrafos: ps.map((x) => x.numero).filter(Boolean),
+    // De onde tirar os versículos: a pergunta de parágrafo usa os textos do parágrafo; a do quadro, os do quadro.
+    apoio: [...new Set([...ps.flatMap((x) => x.referencias), ...(p.codigo ? quadrosDoLivro.find((q) => q.codigo === p.codigo).referencias : [])])],
+  }));
+  return {
+    livro: "gwt",
+    contexto,
+    titulo,
+    apresentacao,
+    paragrafos: lidos.map(({ html: _, ...p }) => p),
+    relato: lidos.map((p) => p.texto), // o texto da matéria, para a busca nos livros da biblioteca
+    leia: [],
+    licoes,
+    quadros,
+    perguntas: escolhidas,
+    secoes: [...new Map(escolhidas.map((p) => [p.quadro, p.nomeQuadro])).entries()].map(([id, nome]) => ({ id, nome, perguntas: contagem[id] })),
+    imagens: imagensUteis([...imagens, ...quadros.filter((q) => q.pedido).flatMap((q) => q.imagens)]),
+  };
+}
+
+// "FORTALEÇA SUA AMIZADE COM JEOVÁ" -> "Fortaleça sua amizade com Jeová" (o nome do livro bíblico volta a ter maiúscula).
+function frase(maiusculas, nome = "") {
+  if (maiusculas !== maiusculas.toLocaleUpperCase("pt-BR")) return maiusculas;
+  const minusculas = maiusculas.toLocaleLowerCase("pt-BR");
+  let pronta = (minusculas.charAt(0).toLocaleUpperCase("pt-BR") + minusculas.slice(1)).replace(/jeová/g, "Jeová").replace(/bíblia/g, "Bíblia");
+  if (nome) pronta = pronta.replace(nome.toLocaleLowerCase("pt-BR"), nome);
+  return pronta;
+}
+
+// Os links de publicações de um trecho (/wol/pc/ e, para outro capítulo do mesmo livro, /wol/tc/): { caminho, citacao }.
+function citacoesDePublicacoes(html) {
+  return [...html.matchAll(/<a\b[^>]*href="(\/pt\/wol\/(?:pc|tc)\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map(([, caminho, rotulo]) => ({ caminho, citacao: textoDe(rotulo) }));
 }
 
 // Um link /wol/pc/ responde com um redirecionamento para o artigo; o endereço traz os parágrafos citados no fim
@@ -500,10 +694,12 @@ async function resolverCitacao(caminho, timeoutMs) {
 // O trecho de outra publicação citado numa pergunta: título do artigo e os parágrafos do intervalo (até maxCaracteres).
 // Sem "#h=…" no redirecionamento, lê o documento até o limite (como lerDocumentoCitado). docs: páginas já baixadas neste pedido.
 async function lerTrechoCitado({ caminho, citacao }, timeoutMs, maxCaracteres = 3000, docs = null) {
-  const destino = await resolverCitacao(caminho, timeoutMs);
-  if (!destino) return null;
+  // Sem redirecionamento, a citação leva a mais de um lugar ("nwt ap. A6" = as duas partes da tabela): a própria página já traz os trechos.
+  const destino = (await resolverCitacao(caminho, timeoutMs)) || { url: BASE + caminho, de: null, ate: null };
   if (docs && !docs.has(destino.url)) docs.set(destino.url, baixar(destino.url, timeoutMs));
-  const html = await (docs ? docs.get(destino.url) : baixar(destino.url, timeoutMs));
+  const pagina = await (docs ? docs.get(destino.url) : baixar(destino.url, timeoutMs));
+  // No Glossário da Bíblia, quem tem o número é o verbete (<li class="de" data-pid>), e não o parágrafo: ele vira um parágrafo só.
+  const html = pagina.replace(/<li class="de"([^>]*)>([\s\S]*?)<\/li>/g, (todo, atributos, conteudo) => `<p${atributos}>${conteudo.replace(/<\/?(?:p|h3|div)\b[^>]*>/g, " ")}</p>`);
   const titulo = textoDe((html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "");
   const partes = [];
   const referencias = [];
@@ -523,6 +719,7 @@ async function lerTrechoCitado({ caminho, citacao }, timeoutMs, maxCaracteres = 
 
 const estudosBiblicos = new Map(); // url da página de reuniões -> { quando, capitulo }
 const MAX_TRECHOS_EBC = 12;
+const maximoDoTrecho = (capitulo) => (capitulo.livro === "gwt" ? 6000 : 3000); // as lições do livro gwt citam apêndices e quadros inteiros
 
 // Completa capitulo.trechos com as publicações citadas nas perguntas pedidas (refaz o que faltou no cache).
 // Devolve { citadasPedidas, trechosOk, falhas }.
@@ -540,7 +737,7 @@ export async function garantirTrechosEbc(capitulo, perguntas, { timeoutMs = 8000
   const faltam = pedidas.filter((c) => !cobertos.has(c.caminho)).slice(0, MAX_TRECHOS_EBC);
   if (faltam.length) {
     const docs = new Map();
-    const novos = await Promise.all(faltam.map((c) => lerTrechoCitado(c, timeoutMs, 3000, docs).catch(() => null)));
+    const novos = await Promise.all(faltam.map((c) => lerTrechoCitado(c, timeoutMs, maximoDoTrecho(capitulo), docs).catch(() => null)));
     for (const t of novos) if (t) trechos.push(t);
   }
   capitulo.trechos = trechos;
@@ -560,38 +757,45 @@ export async function lerEstudoBiblico(urlReuniao, { timeoutMs = 8000 } = {}) {
   // Todas as matérias do item, na ordem: o capítulo é a que tem as perguntas; as outras (introdução da seção, linha do tempo) vão como apoio.
   // Uma matéria de apoio que não abrir não impede o estudo; se faltou alguma e nenhuma tem perguntas, é falha do site (tentar de novo).
   let falhou = null;
-  const paginas = new Map(); // endereço -> página (dois links podem levar ao mesmo lugar)
+  const paginas = new Map(); // endereço -> página (dois links podem levar ao mesmo lugar: os parágrafos e o quadro de um capítulo do livro gwt)
   const lidas = await Promise.all(
     item.links.slice(0, 6).map(async (link) => {
       try {
         const destino = await resolverCitacao(link.caminho, timeoutMs);
-        if (!destino || paginas.has(destino.url)) return null;
-        paginas.set(destino.url, baixar(destino.url, timeoutMs));
-        return { rotulo: link.rotulo, url: destino.url, html: await paginas.get(destino.url) };
+        if (!destino) return null;
+        if (!paginas.has(destino.url)) paginas.set(destino.url, baixar(destino.url, timeoutMs));
+        return { rotulo: link.rotulo, url: destino.url, hash: destino.hash, faixa: { de: destino.de, ate: destino.ate }, html: await paginas.get(destino.url) };
       } catch (e) {
         falhou = e;
         return null;
       }
     })
   );
-  const materias = lidas.filter(Boolean).map((m) => ({ ...m, analisado: analisarCapituloEbc(m.html) }));
+  const porEndereco = new Map(); // uma matéria por página, com as faixas pedidas nela
+  for (const m of lidas.filter(Boolean)) {
+    if (porEndereco.has(m.url)) porEndereco.get(m.url).faixas.push(m.faixa);
+    else porEndereco.set(m.url, { ...m, faixas: [m.faixa] });
+  }
+  const materias = [...porEndereco.values()].map((m) => ({ ...m, analisado: ehGuiaBiblico(m.html) ? analisarGuiaBiblico(m.html, m.faixas) : analisarCapituloEbc(m.html) }));
   const principal = materias.find((m) => m.analisado.perguntas.length);
   if (!principal && falhou) throw falhou;
-  if (!principal) return null;
+  if (!principal) return materias.length ? { semPerguntas: true, materia: item.materia } : null;
   const { analisado } = principal;
   const adicionais = materias
-    .filter((m) => m !== principal && !m.analisado.perguntas.length)
+    .filter((m) => m !== principal)
     .map((m) => ({ rotulo: m.rotulo, url: m.url, ...analisarMateriaAdicional(m.html) }))
     .filter((m) => m.texto);
 
   const citadas = [...new Map(analisado.perguntas.flatMap((p) => p.citacoes).map((c) => [c.caminho, c])).values()];
   const docs = new Map();
   const trechos = (
-    await Promise.all(citadas.slice(0, MAX_TRECHOS_EBC).map((c) => lerTrechoCitado(c, timeoutMs, 3000, docs).catch(() => null)))
+    await Promise.all(citadas.slice(0, MAX_TRECHOS_EBC).map((c) => lerTrechoCitado(c, timeoutMs, maximoDoTrecho(analisado), docs).catch(() => null)))
   ).filter(Boolean);
   console.log("Estudo bíblico (leitura):", JSON.stringify({ citadas: citadas.length, trechos: trechos.length, materias: materias.length, adicionais: adicionais.length }));
 
-  const capitulo = { ...analisado, trechos, citadas: citadas.length, materia: item.materia, adicionais, url: principal.url };
+  // No livro gwt, o link abre já na parte da semana.
+  const url = analisado.livro === "gwt" ? principal.url + (principal.hash || "") : principal.url;
+  const capitulo = { ...analisado, trechos, citadas: citadas.length, materia: item.materia, adicionais, url };
   if (falhou) return capitulo; // faltou uma matéria de apoio: vale para este pedido, mas não fica guardado (o próximo tenta de novo)
   estudosBiblicos.set(urlReuniao, { quando: Date.now(), capitulo });
   if (estudosBiblicos.size > 20) estudosBiblicos.delete(estudosBiblicos.keys().next().value);
@@ -787,9 +991,70 @@ function textoDasAdicionaisEbc(capitulo) {
   ];
 }
 
+// Os versículos a buscar para um pedido, os mais importantes primeiro: { referencias, max }. No livro gwt, os textos citados nas perguntas e
+// depois os dos parágrafos (um de cada pergunta por vez, para todas terem os seus); trechos de vários capítulos ("1:1–3:27") ficam de fora.
+export function referenciasDoEstudo(capitulo, perguntas) {
+  const dasPerguntas = perguntas.flatMap((p) => p.referencias);
+  if (capitulo.livro !== "gwt") return { referencias: [...capitulo.leia, ...dasPerguntas], max: 12 };
+  const doApoio = [];
+  for (let i = 0; perguntas.some((p) => p.apoio.length > i); i++) perguntas.forEach((p) => p.apoio[i] && doApoio.push(p.apoio[i]));
+  return { referencias: [...new Set([...dasPerguntas, ...doApoio])].filter((r) => !/:\d+\s*[-–]\s*\d+:/.test(r)), max: 30 };
+}
+
+// A matéria da semana no livro gwt, para a IA: a apresentação do livro bíblico, os parágrafos (com o número), os quadros e os versículos.
+function materiaDoGuiaBiblico(capitulo, versiculos) {
+  const partes = [
+    `PUBLICAÇÃO: ${NOME_DO_GUIA}`,
+    `CAPÍTULO: ${[capitulo.contexto, capitulo.titulo].filter(Boolean).join(": ")}`,
+    `MATÉRIA DESTA SEMANA: ${capitulo.materia || ""}`,
+  ];
+  if (capitulo.apresentacao.length) partes.push(`APRESENTAÇÃO DO LIVRO BÍBLICO:\n${capitulo.apresentacao.join("\n")}`);
+  if (capitulo.paragrafos.length) {
+    let secao = "";
+    const linhas = capitulo.paragrafos.map((p) => {
+      const abre = p.secao !== secao ? `[${p.secao}]\n` : "";
+      secao = p.secao;
+      return `${abre}${p.numero ?? ""} ${p.texto}`.trim();
+    });
+    partes.push(`${capitulo.licoes ? "PARÁGRAFOS DO CAPÍTULO (o capítulo inteiro, para responder às lições)" : "PARÁGRAFOS DA SEMANA"}:\n${linhas.join("\n")}`);
+  }
+  const quadros = (pedido) => capitulo.quadros.filter((q) => q.pedido === pedido).map((q) => [`Quadro ${q.codigo} "${q.titulo}":`, ...q.linhas, ...q.imagens.map(textoDaImagem)].join("\n").slice(0, 6000)).join("\n\n");
+  if (quadros(true)) partes.push(`QUADROS DA SEMANA:\n${quadros(true)}`);
+  if (quadros(false)) partes.push(`QUADROS CITADOS NA MATÉRIA (só apoio):\n${quadros(false)}`);
+  partes.push(...textoDasAdicionaisEbc(capitulo));
+  if (versiculos.length) partes.push(`TEXTO DOS VERSÍCULOS:\n${versiculos.map((v) => `${v.referencia}: ${v.texto}`).join("\n")}`);
+  return partes;
+}
+
+function textoDoGuiaBiblico(capitulo, perguntas, versiculos) {
+  const bloco = perguntas.map((p) => {
+    const linhas = [`[${p.id}] (${p.nomeQuadro}) ${p.pergunta}`];
+    if (p.paragrafos.length) linhas.push(`A RESPOSTA ESTÁ ${p.paragrafos.length > 1 ? `NOS PARÁGRAFOS ${p.paragrafos.join(", ")}` : `NO PARÁGRAFO ${p.paragrafos[0]}`}.`);
+    for (const c of p.citacoes) {
+      const t = trechoDaCitacao(capitulo, c);
+      if (t) linhas.push(`FONTE PRINCIPAL DESTA PERGUNTA (${t.citacao})${t.titulo ? ` "${t.titulo}"` : ""}:\n${t.texto}`);
+      else if (c.citacao) linhas.push(`FONTE CITADA NESTA PERGUNTA (trecho não disponível): ${c.citacao}`);
+    }
+    return linhas.join("\n");
+  });
+  return [
+    ...materiaDoGuiaBiblico(capitulo, versiculos),
+    `PERGUNTAS (responda a cada uma; em "pergunta", use o identificador entre colchetes):\n\n${bloco.join("\n\n")}`,
+  ].join("\n\n");
+}
+
+function textoDoGuiaBiblicoDirigente(capitulo, versiculos) {
+  const partes = materiaDoGuiaBiblico(capitulo, versiculos);
+  if (capitulo.trechos.length) partes.push(`TRECHOS DAS PUBLICAÇÕES CITADAS NAS PERGUNTAS:\n${capitulo.trechos.map((t) => `(${t.citacao}) ${t.titulo ? `"${t.titulo}": ` : ""}${t.texto}`).join("\n\n")}`);
+  const originais = capitulo.perguntas.filter((p) => !p.codigo);
+  if (originais.length) partes.push(`PERGUNTAS ORIGINAIS DA MATÉRIA (já fazem parte do estudo: NÃO repita nem reformule, e não trate do mesmo ponto que elas):\n${originais.map((p) => `(${p.nomeQuadro}) ${p.pergunta}`).join("\n")}`);
+  return partes.join("\n\n");
+}
+
 // Texto do capítulo para a IA: o relato, as referências de "Leia o relato na Bíblia" (com os versículos, se vierem)
 // e as perguntas pedidas; cada pergunta traz colado o trecho da publicação que ela cita (fonte principal da resposta).
 export function textoDoCapituloEbc(capitulo, perguntas, versiculos = []) {
+  if (capitulo.livro === "gwt") return textoDoGuiaBiblico(capitulo, perguntas, versiculos);
   const partes = [
     `CAPÍTULO: ${[capitulo.contexto, capitulo.titulo].filter(Boolean).join(": ")}`,
     `RELATO:\n${capitulo.relato.join("\n")}`,
@@ -822,6 +1087,7 @@ export function textoDoCapituloEbc(capitulo, perguntas, versiculos = []) {
 // referências de "Leia o relato na Bíblia" (com os versículos, se vierem), os trechos das publicações citadas e as
 // perguntas ORIGINAIS dos quatro quadros, que a IA não deve repetir.
 export function textoDoCapituloEbcDirigente(capitulo, versiculos = []) {
+  if (capitulo.livro === "gwt") return textoDoGuiaBiblicoDirigente(capitulo, versiculos);
   const partes = [
     `CAPÍTULO: ${[capitulo.contexto, capitulo.titulo].filter(Boolean).join(": ")}`,
     `RELATO:\n${capitulo.relato.join("\n")}`,
@@ -2069,6 +2335,7 @@ const camposLidos = new Map(); // docId -> { quando, dados }
 // No capítulo do Estudo Bíblico de Congregação, a qual pergunta (id das perguntas da leitura do estudo: "Considerar 1", "Analise 3", "Medite 2",
 // "Quadro completo 1") pertence cada caixa "Sua resposta": à última pergunta do quadro antes dela. Devolve Map(tag -> id); vazio se o documento não é um capítulo.
 function idsEbcDosCampos(html) {
+  if (ehGuiaBiblico(html)) return new Map(analisarGuiaBiblico(html).perguntas.filter((p) => p.tag).map((p) => [p.tag, p.id]));
   const inicio = html.search(/<p\b[^>]*class="contextTtl|<h1\b/);
   const marcado = (inicio >= 0 ? html.slice(inicio) : html)
     .replace(/<div class="stdPullQuote[\s\S]*?<\/div>/g, "")
@@ -2103,9 +2370,10 @@ function idsEbcDosCampos(html) {
 export function camposDoDocumento(html) {
   const titulo = textoDe((html.match(/<title>([\s\S]*?)<\/title>/i) || [, ""])[1]).replace(/\s*[—–-]\s*BIBLIOTECA ON-LINE.*$/i, "");
   // A publicação e a edição, como no JW Library: "w25 julho págs. 20-25" -> w, 20250700; "mwb26 setembro págs. 14-15" -> mwb, 20260900.
-  const ref = html.match(/\b(w|mwb)(\d{2})\s+(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/i);
-  // Os capítulos do Estudo Bíblico de Congregação são de um livro ("wcg cap. 13 págs. 66-69"): publicação wcg, sem edição (0).
-  const livro = ref ? null : html.match(/\b(wcg)\s+cap\./i);
+  const guia = ehGuiaBiblico(html);
+  const ref = guia ? null : html.match(/\b(w|mwb)(\d{2})\s+(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/i);
+  // Os capítulos do Estudo Bíblico de Congregação são de um livro ("wcg cap. 13 págs. 66-69", "gwt livro 26"): publicação wcg ou gwt, sem edição (0).
+  const livro = guia ? ["", "gwt"] : ref ? null : html.match(/\b(wcg)\s+cap\./i);
   const simbolo = ref ? ref[1].toLowerCase() : livro ? livro[1].toLowerCase() : null;
   const edicao = ref ? (2000 + Number(ref[2])) * 10000 + (MESES.indexOf(ref[3].toLowerCase()) + 1) * 100 : livro ? 0 : null;
 
@@ -2152,7 +2420,7 @@ export function camposDoDocumento(html) {
     campos.push(campo);
     if (campos.length >= 120) break;
   }
-  const ebc = simbolo === "wcg" ? idsEbcDosCampos(html) : new Map();
+  const ebc = simbolo === "wcg" || simbolo === "gwt" ? idsEbcDosCampos(html) : new Map();
   campos.forEach((c) => { if (ebc.has(c.tag)) c.ebc = ebc.get(c.tag); });
   return { titulo, simbolo, edicao, campos };
 }
@@ -2201,11 +2469,13 @@ export async function lerEstudoDaSemana(apostilaId, { timeoutMs = 8000 } = {}) {
   const guardado = estudosDaSemana.get(apostilaId);
   if (guardado && Date.now() - guardado.quando < VALIDADE_REUNIAO_MS) return guardado.dados;
   const item = linksDoEstudoBiblico(await baixar(`${BASE}/pt/wol/d/r5/lp-t/${apostilaId}`, timeoutMs));
-  const link = item && (item.links.find((l) => /\bcaps?\./i.test(l.rotulo)) || item.links[0]); // com mais de uma matéria, o capítulo (e não a introdução da seção)
+  const capitulo = item && item.links.find((l) => /\bcaps?\./i.test(l.rotulo)); // com mais de uma matéria, o capítulo (e não a introdução da seção)
+  const link = item && (capitulo || item.links[0]);
   const destino = link ? await resolverCitacao(link.caminho, timeoutMs) : null;
   const id = destino ? (destino.url.match(/\/(\d{6,12})\/?$/) || [])[1] : null;
   // "cap. 22", o último de vários links, vem sem o símbolo do livro: ele é o do primeiro ("wcg introdução da seção 2").
-  const titulo = link && (/^caps?\./i.test(link.rotulo) ? `${(item.links[0].rotulo.match(/^\S+/) || [""])[0]} ${link.rotulo}` : link.rotulo);
+  // No livro gwt, a semana é o item todo ("gwt livro 26 §§ 1-6, quadro 26-A").
+  const titulo = link && !capitulo ? item.materia : link && (/^caps?\./i.test(link.rotulo) ? `${(item.links[0].rotulo.match(/^\S+/) || [""])[0]} ${link.rotulo}` : link.rotulo);
   const dados = id ? { id, titulo } : null;
   estudosDaSemana.set(apostilaId, { quando: Date.now(), dados });
   if (estudosDaSemana.size > 200) estudosDaSemana.delete(estudosDaSemana.keys().next().value);

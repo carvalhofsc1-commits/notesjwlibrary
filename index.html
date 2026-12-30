@@ -1058,8 +1058,8 @@
                       <button id="ebcCarregarBtn" class="secondary ai-study-load" type="button">📋 Carregar matéria da semana</button>
                       <p id="ebcInfo" class="hint ai-hint ebc-info"></p>
                       <div class="dirigente-secoes">
-                        <p class="dirigente-secoes-titulo">Quadros para responder</p>
-                        <div class="ai-sources">
+                        <p class="dirigente-secoes-titulo" id="ebcQuadrosTitulo">Quadros para responder</p>
+                        <div class="ai-sources" id="ebcQuadrosLista">
                           <label class="ai-check"><input type="checkbox" autocomplete="off" data-ebc-quadro="considerar" checked> 🤔 Para considerar</label>
                           <label class="ai-check"><input type="checkbox" autocomplete="off" data-ebc-quadro="analise" checked> 🔍 Analise mais a fundo</label>
                           <label class="ai-check"><input type="checkbox" autocomplete="off" data-ebc-quadro="medite" checked> 💭 Medite no que aprendeu</label>
@@ -1204,7 +1204,7 @@
                         <p class="dirigente-secoes-titulo">O que preparar</p>
                         <div class="ai-sources">
                           <label class="ai-check"><input type="checkbox" autocomplete="off" id="ebcDirPerguntas" checked> 💬 Elaborar 5 perguntas adicionais, com resposta</label>
-                          <label class="ai-check"><input type="checkbox" autocomplete="off" id="ebcDirTextosBase"> 📖 Escolher trechos pequenos e significativos dos textos bíblicos para ler (2 ou 3 de "Leia o relato na Bíblia"), com o ponto principal de cada um</label>
+                          <label class="ai-check"><input type="checkbox" autocomplete="off" id="ebcDirTextosBase"> 📖 Escolher trechos pequenos e significativos dos textos bíblicos para ler (2 ou 3 <span id="ebcDirTextosOrigem">de "Leia o relato na Bíblia"</span>), com o ponto principal de cada um</label>
                         </div>
                       </div>
                       <div id="ebcDirSalva" class="study-salva" hidden>

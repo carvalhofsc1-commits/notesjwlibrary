@@ -2,6 +2,14 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.80
+
+Estudo Bíblico de Congregação: o app passa a ler o livro "A Palavra de Deus É a Verdade — Um Guia Para Seu Estudo da Bíblia" (gwt), estudado a partir da semana de 4 a 10 de janeiro de 2027. O servidor lê direto do wol.jw.org, então cada capítulo novo funciona assim que sair no site (conferido nos 14 publicados, de Ezequiel a Malaquias). A apostila pede uma parte do capítulo por semana ("gwt livro 26 §§ 1-6, quadro 26-A") e cada link traz a sua faixa: só essas perguntas são respondidas (`analisarGuiaBiblico`, em `api/_wol.mjs`).
+
+Comentários: "Partes para responder" muda com a matéria carregada (os subtítulos do capítulo, os quadros e as lições da semana). Cada quadro indicado na apostila ganha um comentário; na semana das "Lições do livro", a IA recebe o capítulo inteiro e as fontes citadas (Glossário e apêndices da Bíblia). As citações sem nome do livro ("36:11") recebem o nome antes de ir à IA. Dirigente: perguntas adicionais e textos-base sobre a parte da semana. As instruções da IA são duas partes novas na tela de prompts ("…livro A Palavra de Deus É a Verdade"); as do livro atual não mudam.
+
+Backup do JW Library: as respostas desse livro encontram sozinhas a sua caixa ("Parágrafos 1-2", "Lição 2b"). O link do título abre o JW Library já na parte da semana. Uma matéria sem perguntas agora é avisada pelo nome, em vez de "Não encontrei o Estudo Bíblico…".
+
 ## 6.16.79
 
 Estudo Bíblico de Congregação (comentários e dirigente): a semana de 21 a 27 de dezembro dava "Não encontrei o Estudo Bíblico…". O item da apostila traz três matérias ("wcg introdução da seção 2, linha do tempo e cap. 22") e o servidor lia só o primeiro link, que não tem perguntas. Agora lê todas (`linksDoEstudoBiblico`), usa como capítulo a que tem as perguntas e manda as outras à IA como pano de fundo ("OUTRAS MATÉRIAS DESTA SEMANA"); o cartão mostra um link para cada uma. Uma matéria de apoio que não abrir não impede o estudo.

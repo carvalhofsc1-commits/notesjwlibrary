@@ -190,6 +190,7 @@ import {
   textoDaRecapitulacao,
   textoDasJoias,
   textoDoCapituloEbc,
+  referenciasDoEstudo,
   textoDoCapituloEbcDirigente,
   textoDoDiscursoCurto,
   textoDosGrupos,
@@ -1687,8 +1688,18 @@ async function capituloEbc(res, body, autorizado = false) {
     return null;
   }
   if (!capitulo) erro(res, 404, "Não encontrei o Estudo Bíblico de Congregação na apostila dessa semana.");
+  else if (capitulo.semPerguntas) {
+    erro(res, 404, `A matéria do Estudo Bíblico dessa semana (${capitulo.materia}) não traz perguntas para responder.`);
+    return null;
+  }
   return capitulo;
 }
+
+// As partes para responder: no livro wcg, os quatro quadros; no gwt (A Palavra de Deus É a Verdade), as da semana (subtítulos, lições e quadros).
+const partesDoEbc = (capitulo) => ({
+  livro: capitulo.livro || "wcg",
+  quadros: capitulo.secoes || QUADROS_EBC.map((q) => ({ id: q.id, nome: q.nome, perguntas: capitulo.perguntas.filter((p) => p.quadro === q.id).length })),
+});
 
 // O que o app mostra ao carregar: a matéria, o título e quantas perguntas há em cada quadro.
 async function lerEbc(res, body) {
@@ -1701,7 +1712,7 @@ async function lerEbc(res, body) {
     materia: capitulo.materia,
     titulo: [capitulo.contexto, capitulo.titulo].filter(Boolean).join(": "),
     url: capitulo.url,
-    quadros: QUADROS_EBC.map((q) => ({ id: q.id, nome: q.nome, perguntas: capitulo.perguntas.filter((p) => p.quadro === q.id).length })),
+    ...partesDoEbc(capitulo),
     trechos: capitulo.trechos.length,
     imagens: capitulo.imagens || [],
     adicionais: (capitulo.adicionais || []).map((m) => ({ titulo: m.titulo || m.rotulo, url: m.url })), // introdução da seção, linha do tempo…
@@ -1709,7 +1720,7 @@ async function lerEbc(res, body) {
 }
 
 async function responderEbc(res, body, P) {
-  const quadros = new Set((Array.isArray(body.quadros) ? body.quadros : []).filter((q) => QUADROS_EBC.some((x) => x.id === q)));
+  const quadros = new Set((Array.isArray(body.quadros) ? body.quadros : []).filter((q) => typeof q === "string").slice(0, 20));
   if (!quadros.size) return erro(res, 400, "Marque pelo menos um quadro de perguntas.");
   const opcoes = validarOpcoes(body.opcoes);
   if (consultaPedida(opcoes) && !fontesConfiguradas()) return erro(res, 503, "A consulta às fontes ainda não está configurada no servidor.");
@@ -1723,7 +1734,10 @@ async function responderEbc(res, body, P) {
 
   const capitulo = await capituloEbc(res, body);
   if (!capitulo) return;
-  const perguntas = capitulo.perguntas.filter((p) => quadros.has(p.quadro));
+  const guia = capitulo.livro === "gwt";
+  let perguntas = capitulo.perguntas.filter((p) => quadros.has(p.quadro));
+  // O app aberto antes da 6.16.80 manda sempre os quatro quadros do livro wcg: no livro gwt, isso quer dizer a semana toda.
+  if (guia && !perguntas.length && [...quadros].every((q) => QUADROS_EBC.some((x) => x.id === q))) perguntas = capitulo.perguntas;
   if (!perguntas.length) return erro(res, 400, "Os quadros marcados não têm perguntas neste capítulo.");
 
   let fontesEbc = { citadasPedidas: 0, trechosOk: 0, falhas: 0 };
@@ -1736,7 +1750,8 @@ async function responderEbc(res, body, P) {
   let versiculos = [];
   if (fontesConfiguradas()) {
     try {
-      versiculos = await buscarVersiculos([...capitulo.leia, ...perguntas.flatMap((p) => p.referencias)], 12);
+      const { referencias, max } = referenciasDoEstudo(capitulo, perguntas);
+      versiculos = await buscarVersiculos(referencias, max);
     } catch (e) {
       console.error("Estudo bíblico: versículos indisponíveis", e?.message);
     }
@@ -1759,7 +1774,7 @@ async function responderEbc(res, body, P) {
     const resposta = await chamarIa(
       client,
       P,
-      { max_tokens: 16000 /* o raciocínio também conta aqui */, system: P.sistemaEbc, messages: [{ role: "user", content: mensagem }] },
+      { max_tokens: 16000 /* o raciocínio também conta aqui */, system: guia ? P.sistemaEbcGuia : P.sistemaEbc, messages: [{ role: "user", content: mensagem }] },
       { schema: SaidaEbc, tarefa: "ebc" }
     );
     if (resposta.stop_reason === "refusal" || !resposta.parsed_output) {
@@ -1773,7 +1788,8 @@ async function responderEbc(res, body, P) {
     const porId = new Map();
     for (const i of resposta.parsed_output.itens) {
       const id = limparLinha(String(i.pergunta).replace(/[[\]]/g, ""), 30);
-      const pergunta = perguntas.find((p) => p.id.toLowerCase() === id.toLowerCase());
+      const igual = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s*[–—-]\s*/g, "-"); // "Paragrafos 1–2" = "Parágrafos 1-2"
+      const pergunta = perguntas.find((p) => igual(p.id) === igual(id));
       if (!pergunta || porId.has(pergunta.id)) continue;
       // "Só o texto da pergunta" (6.16.06): só os textos citados na pergunta, transcritos depois da resposta (em "referencias").
       const soPergunta = opcoes.soTextoPergunta === true;
@@ -1822,6 +1838,7 @@ async function responderEbc(res, body, P) {
       materia: capitulo.materia,
       titulo: [capitulo.contexto, capitulo.titulo].filter(Boolean).join(": "),
       url: capitulo.url,
+      ...partesDoEbc(capitulo),
       erro: itens.length ? null : "A IA não respondeu às perguntas. Tente de novo.",
       aviso,
       itens: itensFinais,
@@ -4722,7 +4739,8 @@ async function perguntasEbcDirigente(res, body, P) {
   let versiculos = [];
   if (fontesConfiguradas()) {
     try {
-      versiculos = await buscarVersiculos([...capitulo.leia, ...capitulo.perguntas.flatMap((p) => p.referencias)], 12);
+      const { referencias, max } = referenciasDoEstudo(capitulo, capitulo.perguntas);
+      versiculos = await buscarVersiculos(referencias, max);
     } catch (e) {
       console.error("Estudo bíblico (dirigente): versículos indisponíveis", e?.message);
     }
@@ -4748,7 +4766,7 @@ async function perguntasEbcDirigente(res, body, P) {
     const resposta = await chamarIa(
       client,
       P,
-      { max_tokens: 16000 /* o raciocínio também conta aqui */, system: P.sistemaEbcDirigente, messages: [{ role: "user", content: mensagem }] },
+      { max_tokens: 16000 /* o raciocínio também conta aqui */, system: capitulo.livro === "gwt" ? P.sistemaEbcGuiaDirigente : P.sistemaEbcDirigente, messages: [{ role: "user", content: mensagem }] },
       { schema: SaidaEbcDirigente, tarefa: "ebc-dirigente" }
     );
     if (resposta.stop_reason === "refusal" || !resposta.parsed_output) {
@@ -4806,6 +4824,7 @@ async function perguntasEbcDirigente(res, body, P) {
       materia: capitulo.materia,
       titulo: [capitulo.contexto, capitulo.titulo].filter(Boolean).join(": "),
       url: capitulo.url,
+      ...partesDoEbc(capitulo),
       erro: perguntas.length || base.length ? null : perguntasPedidas ? "A IA não elaborou perguntas diferentes das originais. Tente de novo." : "A IA não escolheu trechos dos textos bíblicos. Tente de novo.",
       aviso,
       perguntas,

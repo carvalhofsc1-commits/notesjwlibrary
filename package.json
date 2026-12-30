@@ -1,6 +1,6 @@
 {
   "name": "notestyle",
-  "version": "6.16.79",
+  "version": "6.16.80",
   "private": true,
   "scripts": {
     "start": "node server.mjs",

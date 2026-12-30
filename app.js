@@ -594,10 +594,12 @@
     let backupCamposFila = Promise.resolve(); // evita pedidos paralelos duplicados ao wol.jw.org
     async function backupCarregarCampos(docIds) {
       // Os guardados antes da versão 2 não têm o título do quadro de recapitulação: são lidos de novo.
-      const faltam = [...new Set(docIds.map(String))].filter(id => !backupCampos[id] || backupCampos[id].v !== 3);
+      // Os capítulos do livro gwt (documentos 1102026501 a 1102026566) guardados antes da 6.16.80 não têm a publicação: também são lidos de novo.
+      const falta = id => !backupCampos[id] || backupCampos[id].v !== 3 || (!backupCampos[id].simbolo && /^11020265\d\d$/.test(id));
+      const faltam = [...new Set(docIds.map(String))].filter(falta);
       if (!faltam.length) return '';
       const trabalho = backupCamposFila.then(async () => {
-        const ainda = faltam.filter(id => !backupCampos[id] || backupCampos[id].v !== 3);
+        const ainda = faltam.filter(falta);
         for (let i = 0; i < ainda.length; i += 10) {
           const acesso = studyAccessError();
           if (acesso) return acesso;
@@ -1515,7 +1517,7 @@
     // - A Sentinela casa pelo número do parágrafo ("Recap. n" com o n-ésimo quadro de recapitulação).
     // - A joia sobre o versículo da pergunta da apostila ("Jer. 46:22") casa com a caixa dessa pergunta; as joias da leitura da Bíblia vão todas para a pergunta
     //   geral das joias ("Que joias espirituais você encontrou…"), numa resposta só (junta): os textos das marcadas são unidos.
-    // - O Estudo Bíblico casa pelo id da pergunta ("Considerar 1", "Analise 2", "Medite 3", "Quadro completo 1") com a caixa do capítulo.
+    // - O Estudo Bíblico casa pelo id da pergunta ("Considerar 1", "Analise 2", "Medite 3", "Quadro completo 1"; no livro gwt, "Parágrafos 1-2", "Lição 2b") com a caixa do capítulo.
     // - Perguntas do dirigente (ebc-dirigente) em geral não têm id de quadro: ficam para escolha manual.
     function backupPrepMapear(parte, pub, docs) {
       const principal = docs.find(d => d.papel === 'principal');
@@ -8187,7 +8189,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.79'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.80'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -18664,10 +18666,37 @@ function saveTemplatesToStorage() {
     const ebcCarregarBtn = document.getElementById('ebcCarregarBtn');
     const ebcResponderBtn = document.getElementById('ebcResponderBtn');
     const ebcOutputSlot = document.getElementById('ebcOutputSlot');
-    const ebcQuadros = Array.from(document.querySelectorAll('[data-ebc-quadro]'));
-    const ebcEscolhas = () => ({ quadros: ebcQuadros.filter(c => c.checked).map(c => c.dataset.ebcQuadro) });
-    // Os quatro quadros começam sempre marcados (padrão, a cada abertura do app); desmarcar vale só até fechar o app. A escolha antiga guardada no aparelho é apagada.
+    const ebcQuadrosLista = document.getElementById('ebcQuadrosLista');
+    const ebcEscolhas = () => ({ quadros: Array.from(ebcQuadrosLista.querySelectorAll('[data-ebc-quadro]')).filter(c => c.checked).map(c => c.dataset.ebcQuadro) });
+    // Os quadros começam sempre marcados (padrão, a cada abertura do app); desmarcar vale só até fechar o app. A escolha antiga guardada no aparelho é apagada.
     try { localStorage.removeItem(EBC_KEY); } catch (e) { /* sem localStorage */ }
+
+    // 6.16.80: nas semanas do livro "A Palavra de Deus É a Verdade" (gwt), as partes para responder são as da semana (os subtítulos do capítulo, os
+    // quadros e as lições), que vêm com a matéria carregada. Nas outras, e sem matéria carregada, são os quatro quadros de sempre.
+    const EBC_QUADROS_PADRAO = Array.from(ebcQuadrosLista.querySelectorAll('[data-ebc-quadro]')).map(c => ({ id: c.dataset.ebcQuadro, rotulo: c.parentElement.textContent.trim() }));
+    const EBC_GUIA_EMOJIS = [['entenda', '💡'], ['o-que-saber', '📝'], ['visao-geral', '🧭'], ['fortaleca', '🤝'], ['pesquise', '🔍'], ['coloque', '👣'], ['que-outras', '✨'], ['quadros', '🖼️']];
+    function ebcMontarQuadros(dados) {
+      const guia = Boolean(dados && dados.livro === 'gwt');
+      const lista = guia
+        ? (dados.quadros || []).filter(q => q.perguntas).map(q => ({ id: q.id, rotulo: ((EBC_GUIA_EMOJIS.find(([inicio]) => q.id.startsWith(inicio)) || [])[1] || '📌') + ' ' + q.nome }))
+        : EBC_QUADROS_PADRAO;
+      const atuais = Array.from(ebcQuadrosLista.querySelectorAll('[data-ebc-quadro]'));
+      document.getElementById('ebcQuadrosTitulo').textContent = guia ? 'Partes para responder' : 'Quadros para responder';
+      document.getElementById('ebcDirTextosOrigem').textContent = guia ? 'dos citados na matéria' : 'de "Leia o relato na Bíblia"';
+      if (atuais.map(c => c.dataset.ebcQuadro).join('|') === lista.map(q => q.id).join('|')) return; // a mesma lista: fica o que estiver marcado
+      ebcQuadrosLista.textContent = '';
+      lista.forEach(q => {
+        const rotulo = document.createElement('label');
+        rotulo.className = 'ai-check';
+        const caixa = document.createElement('input');
+        caixa.type = 'checkbox';
+        caixa.autocomplete = 'off';
+        caixa.dataset.ebcQuadro = q.id;
+        caixa.checked = true;
+        rotulo.append(caixa, ' ' + q.rotulo);
+        ebcQuadrosLista.appendChild(rotulo);
+      });
+    }
 
     // Cada cartão do Estudo Bíblico: onde ficam a linha de informações, o título e o botão de carregar.
     const EBC_CARTOES = [
@@ -18704,6 +18733,7 @@ function saveTemplatesToStorage() {
         else botao.textContent = rotulo;
       }
       iaTravasAtualizar();
+      if (!carregado || dados.quadros) ebcMontarQuadros(dados);
       if (!carregado) return;
       const quadros = (dados.quadros || []).filter(q => q.perguntas);
       if (quadros.length) alvo.append(quadros.map(q => q.nome + ': ' + q.perguntas).join(' · '));
@@ -24638,8 +24668,10 @@ function saveTemplatesToStorage() {
       if (!itens.length) return null;
       const ordem = rotulo => {
         const t = String(rotulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-        const q = ['considerar', 'analise', 'medite', 'quadro'].findIndex(n => t.startsWith(n));
-        return (q < 0 ? 9 : q) * 1000 + (Number((t.match(/\d+/) || [0])[0]) || 0);
+        // Livro gwt (6.16.80): "Parágrafos 1-2", "Quadro 26-A" e "Lição 2b" (a letra desempata).
+        const q = ['considerar', 'analise', 'medite', 'paragrafo', 'quadro', 'licao'].findIndex(n => t.startsWith(n));
+        const letra = (t.match(/\d-?([a-z])\b/) || [])[1];
+        return (q < 0 ? 9 : q) * 1000 + (Number((t.match(/\d+/) || [0])[0]) || 0) + (letra ? (letra.charCodeAt(0) - 96) / 100 : 0);
       };
       const pares = [];
       const quadros = new Set();
@@ -36442,8 +36474,9 @@ function saveTemplatesToStorage() {
       return docid ? 'jwlibrary:///finder?srcid=jwlshare&wtlocale=T&prefer=lang&docid=' + docid + (par ? '&par=' + par : '') : '';
     }
     function jwlLinkDocumento(url, par) {
-      const m = /\/wol\/d\/r5\/lp-t\/(\d+)/.exec(String(url || ''));
-      return m ? jwlLinkPorId(m[1], par) : '';
+      // 6.16.80: o endereço que já aponta para uma parte do documento ("…/1102026526#h=10:0-16:0") abre no parágrafo em que ela começa.
+      const m = /\/wol\/d\/r5\/lp-t\/(\d+)(?:#h=(\d+):)?/.exec(String(url || ''));
+      return m ? jwlLinkPorId(m[1], par || m[2]) : '';
     }
     // O link do título de um cartão: no lugar do wol, abre o documento no app JW Library (sem endereço de documento, continua o do wol).
     function jwlAbrirLinkDoc(link, url) {
