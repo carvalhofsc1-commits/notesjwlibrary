@@ -2,6 +2,12 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.81
+
+Links do JW Library: o aplicativo foi refeito (dez/2026) e deixou de aceitar o endereço `jwlibrary:///finder` (no iPhone: "O Safari não pode abrir a página porque o endereço é inválido"; o do Windows, 26.12, também não o declara mais). Todos os botões e títulos passam a usar o link que o próprio app compartilha, `https://www.jw.org/finder?docid=…&par=…` (ou `bible=…`), montado num lugar só (`jwlEndereco`). É o único endereço que o jw.org declara para abrir o app no iPhone, no Android e no Windows. Sem o app instalado (ou se o navegador não o abrir), aparece a mesma matéria no jw.org, no mesmo parágrafo ou versículo.
+
+Nos botões "Copiar e abrir", o iPhone só entrega esse link ao app dentro do próprio toque: a cópia começa e o link abre logo em seguida, sem esperar (nos outros aparelhos, espera a cópia terminar). Saiu o aviso "Não consegui abrir o JW Library", que não tem mais uso. Os textos bíblicos já inseridos nas anotações passam a abrir pelo link novo sem mudar nada neles.
+
 ## 6.16.80
 
 Estudo Bíblico de Congregação: o app passa a ler o livro "A Palavra de Deus É a Verdade — Um Guia Para Seu Estudo da Bíblia" (gwt), estudado a partir da semana de 4 a 10 de janeiro de 2027. O servidor lê direto do wol.jw.org, então cada capítulo novo funciona assim que sair no site (conferido nos 14 publicados, de Ezequiel a Malaquias). A apostila pede uma parte do capítulo por semana ("gwt livro 26 §§ 1-6, quadro 26-A") e cada link traz a sua faixa: só essas perguntas são respondidas (`analisarGuiaBiblico`, em `api/_wol.mjs`).

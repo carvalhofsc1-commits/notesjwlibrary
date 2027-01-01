@@ -8189,7 +8189,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.80'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.81'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -9142,11 +9142,7 @@
         if (!botao) return;
         e.preventDefault();
         area.blur();
-        const link = document.createElement('a'); // um link de verdade: o aviso de "não consegui abrir o JW Library" vale para ele também
-        link.href = 'jwlibrary:///finder?bible=' + botao.dataset.jwl + '&wtlocale=T';
-        document.body.append(link);
-        link.click();
-        link.remove();
+        jwlAbrir(jwlLinkBiblia(botao.dataset.jwl));
       });
       area.addEventListener('copy', e => copiarSelecao(e, false));
       area.addEventListener('cut', e => copiarSelecao(e, true));
@@ -16976,20 +16972,20 @@ function saveTemplatesToStorage() {
         if (part.jwl && part.jwl.docid) { // ao lado do Copiar: abre o parágrafo no app JW Library, o lugar de colar a resposta
           jw = document.createElement('a');
           jw.className = 'answer-jwl-btn';
-          jw.href = jwlLinkPorId(part.jwl.docid, part.jwl.par);
+          jwlLigar(jw, jwlLinkPorId(part.jwl.docid, part.jwl.par));
           jw.textContent = '📖 JW Library';
           jw.title = 'Copia esta resposta e abre o parágrafo no JW Library: é só colar no campo da resposta';
           jw.addEventListener('mousedown', event => event.preventDefault());
           // O app JW Library não aceita texto de fora: o botão copia a resposta (o mesmo texto do Copiar) e só então abre o parágrafo; no campo da resposta basta colar.
-          jw.addEventListener('click', async event => {
+          jw.addEventListener('click', event => {
             event.preventDefault();
-            const destino = jw.href;
-            try {
-              await navigator.clipboard.writeText(part.texto);
+            const copia = jwlCopiar(part.texto);
+            copia.then(ok => { // sem permissão para copiar: abre mesmo assim
+              if (!ok) return;
               jw.textContent = '✓ Copiado';
               setTimeout(() => { jw.textContent = '📖 JW Library'; }, 2500);
-            } catch (e) { /* sem permissão para copiar: abre mesmo assim */ }
-            window.location.href = destino;
+            });
+            jwlAbrirDepoisDeCopiar(copia, jw.href);
           });
           answerCopyLayer.appendChild(jw);
         }
@@ -17564,14 +17560,13 @@ function saveTemplatesToStorage() {
         if (imagem.jwl) {
           const jw = document.createElement('a');
           jw.className = 'study-imagem-jwl';
-          jw.href = imagem.jwl;
+          jwlLigar(jw, imagem.jwl);
           jw.textContent = '📖 JW Library';
           jw.title = 'Copia a descrição da imagem e abre o app JW Library no lugar dela: é só colar';
           // Como todo botão do JW Library que se refere a um texto: copia a descrição (a mesma do Copiar) e só então abre o app.
-          jw.addEventListener('click', async event => {
+          jw.addEventListener('click', event => {
             event.preventDefault();
-            await copiarDescricaoImagem(textoDaImagemCopiada(imagem.descricao), copiar);
-            window.location.href = jw.href;
+            jwlAbrirDepoisDeCopiar(copiarDescricaoImagem(textoDaImagemCopiada(imagem.descricao), copiar), jw.href);
           });
           acoes.appendChild(jw);
         }
@@ -25325,10 +25320,10 @@ function saveTemplatesToStorage() {
       });
       td.fonte.textContent = texto.fonte || '';
       td.link.href = td.linkSempre.href = texto.url;
-      const jwlTexto = texto.docid ? 'jwlibrary:///finder?srcid=jwlshare&wtlocale=T&prefer=lang&docid=' + texto.docid + (texto.par ? '&par=' + texto.par : '') : bibliaLinkJwLibraryRef(texto.tema); // o texto bíblico do dia (ex.: "— Núm. 11:23.") no app JW Library
+      const jwlTexto = jwlLinkPorId(texto.docid, texto.par) || bibliaLinkJwLibraryRef(texto.tema); // o dia no app JW Library (ou, sem o documento, o texto bíblico dele, ex.: "— Núm. 11:23.")
       const tdJwl = document.getElementById('tdJwl');
       tdJwl.hidden = !jwlTexto;
-      if (jwlTexto) tdJwl.href = jwlTexto;
+      if (jwlTexto) jwlLigar(tdJwl, jwlTexto);
       td.ouvirTopoBtn.disabled = td.gerarBtn.disabled = false;
       tdIaMostrar();
       inicioAjustarAltura();
@@ -36432,13 +36427,12 @@ function saveTemplatesToStorage() {
       const capitulo = parseInt(cap.rotulo, 10);
       return n && capitulo ? 'https://wol.jw.org/pt/wol/b/r5/lp-t/nwtsty/' + n + '/' + capitulo : '';
     }
-    // O mesmo texto no app JW Library (celular, tablet e o app do Windows): o endereço jwlibrary:///finder?bible=BBCCCVVV (livro, capítulo e versículo com 2, 3 e 3 dígitos).
-    // Se o app não abrir, avisa e oferece o WOL.
+    // O mesmo texto no app JW Library (celular, tablet e computador): bible=BBCCCVVV (livro, capítulo e versículo com 2, 3 e 3 dígitos).
     function bibliaLinkJwLibrary(cap) {
       const n = BIBLIA_LIVROS.indexOf(cap.livro) + 1;
       const capitulo = parseInt(cap.rotulo, 10);
       // O capítulo inteiro: versículo 000 (o começo do capítulo, com o título). Com 001 o celular abria uma linha abaixo do início.
-      return n && capitulo ? 'jwlibrary:///finder?bible=' + String(n).padStart(2, '0') + String(capitulo).padStart(3, '0') + '000&wtlocale=T' : '';
+      return n && capitulo ? jwlLinkBiblia(String(n).padStart(2, '0') + String(capitulo).padStart(3, '0') + '000') : '';
     }
     // A primeira referência escrita no texto: { n (número do livro), capitulo, nums (versículos citados) } ou null. 6.15.64: os livros de um
     // capítulo só se escrevem sem ele ("3 João 4", "Judas 24, 25").
@@ -36459,7 +36453,7 @@ function saveTemplatesToStorage() {
     function bibliaLinkJwLibraryRef(texto) {
       const p = bibliaPartesRef(texto);
       // O link vai exatamente ao versículo citado. (No celular o JW Library mostra a primeira linha dele um pouco acima; o app não controla isso. Apontar para o versículo anterior foi testado e descartado.)
-      return p ? 'jwlibrary:///finder?bible=' + bibliaCodigo(p, p.nums[0]) + '&wtlocale=T' : '';
+      return p ? jwlLinkBiblia(bibliaCodigo(p, p.nums[0])) : '';
     }
     // 6.15.61: a referência ("João 3:16-18") no código do JW Library (BBCCCVVV ou BBCCCVVV-BBCCCVVV), para o botão roxo dos textos bíblicos nas
     // anotações; '' se não achar.
@@ -36469,9 +36463,41 @@ function saveTemplatesToStorage() {
       const ult = Math.max(...p.nums); // "16-18" ou "3, 4": do primeiro ao último versículo citado
       return bibliaCodigo(p, p.nums[0]) + (ult > p.nums[0] ? '-' + bibliaCodigo(p, ult) : '');
     }
-    // Um documento do wol (".../wol/d/r5/lp-t/2026560") no app JW Library, com o endereço que o próprio app gera ao compartilhar (docid e, se houver, o parágrafo).
+    // 6.16.81: o JW Library refeito (dez/2026) não aceita mais o endereço jwlibrary:///finder (o iPhone avisava "o endereço é inválido"; o app do
+    // Windows também deixou de declará-lo). Vale o link que o próprio app compartilha, https://www.jw.org/finder?…: com o app instalado, o sistema
+    // abre nele; sem o app, abre a mesma matéria no jw.org. Sempre em aba nova (jwlLigar), como já era nos vídeos.
+    function jwlEndereco(alvo) {
+      return 'https://www.jw.org/finder?' + alvo + '&prefer=lang&wtlocale=T&srcid=jwlshare';
+    }
+    function jwlLinkBiblia(codigo) { // BBCCCVVV ou BBCCCVVV-BBCCCVVV
+      return codigo ? jwlEndereco('bible=' + codigo) : '';
+    }
+    function jwlLigar(a, link) {
+      a.href = link;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
+    function jwlAbrir(link) {
+      const a = document.createElement('a'); // um link de verdade: é o que o sistema entrega ao app
+      jwlLigar(a, link);
+      document.body.append(a);
+      a.click();
+      a.remove();
+    }
+    // "Copiar e abrir": 'copia' é a cópia já começada (uma promessa que não falha). O iPhone só entrega o link ao app se ele abrir no próprio
+    // toque, e lá (WebKit) a cópia é feita na hora: abre sem esperar. Nos outros, a cópia se perderia ao trocar de aba: espera terminar.
+    async function jwlAbrirDepoisDeCopiar(copia, link) {
+      const ua = navigator.userAgent || '';
+      const webkit = /AppleWebKit\//.test(ua) && !/Chrome\/|Android/.test(ua);
+      if (!webkit) await Promise.race([copia, new Promise(ok => setTimeout(ok, 1500))]);
+      jwlAbrir(link);
+    }
+    async function jwlCopiar(texto) {
+      try { await navigator.clipboard.writeText(texto); return true; } catch (e) { return false; }
+    }
+    // Um documento do wol (".../wol/d/r5/lp-t/2026560") no app JW Library (docid e, se houver, o parágrafo).
     function jwlLinkPorId(docid, par) {
-      return docid ? 'jwlibrary:///finder?srcid=jwlshare&wtlocale=T&prefer=lang&docid=' + docid + (par ? '&par=' + par : '') : '';
+      return docid ? jwlEndereco('docid=' + docid + (par ? '&par=' + par : '')) : '';
     }
     function jwlLinkDocumento(url, par) {
       // 6.16.80: o endereço que já aponta para uma parte do documento ("…/1102026526#h=10:0-16:0") abre no parágrafo em que ela começa.
@@ -36480,10 +36506,7 @@ function saveTemplatesToStorage() {
     }
     // O link do título de um cartão: no lugar do wol, abre o documento no app JW Library (sem endereço de documento, continua o do wol).
     function jwlAbrirLinkDoc(link, url) {
-      const jw = jwlLinkDocumento(url);
-      link.href = jw || url;
-      if (jw) link.removeAttribute('target'); else link.target = '_blank';
-      link.rel = 'noopener noreferrer';
+      jwlLigar(link, jwlLinkDocumento(url) || url);
     }
     // Os dois botões lado a lado logo abaixo do título de um cartão de preparação: 🔗 WOL e 📖 JW Library.
     function jwlBotaoDoDocumento(titulo, url) {
@@ -36499,31 +36522,10 @@ function saveTemplatesToStorage() {
       wol.textContent = '🔗 WOL';
       const jw = document.createElement('a');
       jw.className = 'td-atalho td-atalho-jwl';
-      jw.href = link;
+      jwlLigar(jw, link);
       jw.textContent = '📖 JW Library';
       linha.append(wol, jw);
       titulo.appendChild(linha);
-    }
-    // Qualquer link do JW Library do app: se o app não abrir, avisa (só no celular/tablet — no computador o app costuma abrir sem tirar o foco do navegador).
-    document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('a[href^="jwlibrary:"]')) bibliaJwLibraryAviso(); });
-    // No Windows/macOS/Linux de mesa o JW Library abre sem blur/visibilitychange → aviso de 2,5 s daria falso positivo.
-    function bibliaJwLibraryEhDesktop() {
-      const ua = navigator.userAgent || '';
-      return /Windows NT|Macintosh|Linux x86_64|CrOS/i.test(ua) && !/Android|iPhone|iPad|iPod|Mobile/i.test(ua);
-    }
-    // Depois de tocar num link do JW Library (celular/tablet): se a página continua à vista e em foco por 2,5 s, o app não abriu.
-    function bibliaJwLibraryAviso() {
-      if (bibliaJwLibraryEhDesktop()) return;
-      let saiu = false;
-      const aoSair = () => { saiu = true; };
-      window.addEventListener('blur', aoSair, { once: true });
-      document.addEventListener('visibilitychange', aoSair, { once: true });
-      setTimeout(() => {
-        window.removeEventListener('blur', aoSair);
-        document.removeEventListener('visibilitychange', aoSair);
-        if (saiu || document.visibilityState !== 'visible') return;
-        showAlert('Não consegui abrir o JW Library. Ele precisa estar instalado neste aparelho. Você pode usar o link do wol.jw.org para ler no site.', 'JW Library');
-      }, 2500);
     }
     const bibliaSecoes = document.getElementById('bibliaSecoes');
     const bibliaLista = document.getElementById('bibliaLista');
@@ -37222,9 +37224,9 @@ function saveTemplatesToStorage() {
         const jwl = q('.bp-jwl');
         const urlJwl = bibliaLinkJwLibrary(cap0);
         jwl.hidden = !urlJwl;
-        if (urlJwl) jwl.href = urlJwl;
-        const nomeLink = q('.bp-nome'); // o nome do capítulo também é um link para o JW Library (se não abrir, o aviso oferece o WOL)
-        if (urlJwl) { nomeLink.href = urlJwl; nomeLink.removeAttribute('target'); nomeLink.title = 'Abrir no JW Library'; }
+        if (urlJwl) jwlLigar(jwl, urlJwl);
+        const nomeLink = q('.bp-nome'); // o nome do capítulo também é um link para o JW Library
+        if (urlJwl) { jwlLigar(nomeLink, urlJwl); nomeLink.title = 'Abrir no JW Library'; }
         else if (url) { nomeLink.href = url; nomeLink.target = '_blank'; nomeLink.title = 'Abrir no wol.jw.org'; }
         else nomeLink.removeAttribute('href');
         const tem = e.entradas.some(x => (bibliaEstado.resumos[x.cap.id] || '').trim() !== '');
@@ -39251,7 +39253,7 @@ function saveTemplatesToStorage() {
           dizerResp('Não consegui copiar sozinho: o texto ficou selecionado; use Copiar do teclado.', true);
         }
       });
-      document.getElementById('anotacoesRespJwl').addEventListener('click', async () => {
+      document.getElementById('anotacoesRespJwl').addEventListener('click', () => {
         const q = ativa ? perguntaDaParte(parteAtual) : null;
         const t = textoDaResposta();
         if (!t) return dizerResp('Escreva a resposta antes de enviar ao JW Library.', true);
@@ -39260,15 +39262,14 @@ function saveTemplatesToStorage() {
           return dizerResp('Ainda não tenho o endereço desta pergunta no JW Library. Com internet, tente de novo em alguns segundos.', true);
         }
         const botao = document.getElementById('anotacoesRespJwl');
-        try {
-          await navigator.clipboard.writeText(t);
+        const copia = jwlCopiar(t);
+        copia.then(ok => {
+          if (!ok) return dizerResp('Não consegui copiar automaticamente; abra o JW Library e cole manualmente se puder.', true);
           botao.textContent = '✓ Copiado';
           setTimeout(() => { botao.textContent = '📖 Copiar e abrir no JW Library'; }, 2500);
           dizerResp('Resposta copiada. Abrindo a pergunta no JW Library — é só colar no campo de notas dela.');
-        } catch (e) {
-          dizerResp('Não consegui copiar automaticamente; abra o JW Library e cole manualmente se puder.', true);
-        }
-        window.location.href = jwlLinkPorId(q.docid, q.par); // copia e só então abre o parágrafo da pergunta no app
+        });
+        jwlAbrirDepoisDeCopiar(copia, jwlLinkPorId(q.docid, q.par)); // o parágrafo da pergunta no app
       });
       respIaBtn.addEventListener('click', async () => {
         const original = respostaEl.value;
@@ -39788,7 +39789,7 @@ function saveTemplatesToStorage() {
       progTitulo.title = 'Abrir o programa no JW Library';
       function abrirProgramaNoJwl() {
         const link = programaMeta ? jwlLinkPorId(programaMeta.docidCapa || programaMeta.docid) : '';
-        if (link) window.location.href = link;
+        if (link) jwlAbrir(link);
         else dizer('Este programa não tem link para o JW Library.', true);
       }
       progTitulo.addEventListener('click', abrirProgramaNoJwl);
@@ -41319,21 +41320,19 @@ function saveTemplatesToStorage() {
       });
 
       if (jwlBtn) {
-        jwlBtn.addEventListener('click', async () => {
+        jwlBtn.addEventListener('click', () => {
           const destino = anotacoesJwlDestino();
           if (!destino) return dizer('Selecione uma parte do programa carregada da WOL.', true);
           if (!texto.value.trim()) return dizer('Escreva as anotações antes de enviar ao JW Library.', true);
           const nota = ricoPlano(textoDaAnotacao()); // com o tema, o horário e os dados do orador; o JW Library só aceita texto comum
-          try {
-            await navigator.clipboard.writeText(nota);
+          const copia = jwlCopiar(nota);
+          copia.then(ok => {
+            if (!ok) return dizer('Não consegui copiar automaticamente; abra o JW Library e cole manualmente se puder.', true);
             jwlBtn.textContent = '✓ Copiado';
             setTimeout(() => { jwlBtn.textContent = '📖 Copiar e abrir no JW Library'; }, 2500);
             dizer('Anotações copiadas. Abrindo o JW Library — é só colar no campo de notas.');
-          } catch (e) {
-            dizer('Não consegui copiar automaticamente; abra o JW Library e cole manualmente se puder.', true);
-          }
-          // Como nos botões das reuniões: copia e só então abre o parágrafo no app.
-          window.location.href = destino;
+          });
+          jwlAbrirDepoisDeCopiar(copia, destino); // como nos botões das reuniões: copia e abre o parágrafo no app
         });
       }
 
@@ -43671,7 +43670,7 @@ function saveTemplatesToStorage() {
         const cod = v => String(t.livro).padStart(2, '0') + String(t.capitulo).padStart(3, '0') + String(v).padStart(3, '0');
         const vs = t.versos.length ? t.versos : [1];
         const corrido = vs.length > 1 && vs[vs.length - 1] - vs[0] === vs.length - 1;
-        return 'jwlibrary:///finder?bible=' + cod(vs[0]) + (corrido ? '-' + cod(vs[vs.length - 1]) : '') + '&wtlocale=T';
+        return jwlLinkBiblia(cod(vs[0]) + (corrido ? '-' + cod(vs[vs.length - 1]) : ''));
       }
       // O texto dos versículos em HTML: a referência em negrito e o texto entre aspas; [n] vira o número do versículo, pequeno e em destaque.
       function htmlDosVersiculos(t) {
@@ -44081,7 +44080,7 @@ function saveTemplatesToStorage() {
       // vídeo, "↩️ Escolher outro vídeo da lista" (sob o campo do link) reabre a lista, com o vídeo em uso marcado.
       const VIDEOS_CHAVE = 'ns-pesq-videos';
       // O mesmo vídeo no app JW Library: o link exatamente como o JW Library o compartilha (https://www.jw.org/finder?srcid=jwlshare&…&lank=…);
-      // no celular com o app instalado, o sistema abre o vídeo nele (o endereço jwlibrary:/// não é entregue ao app pelo navegador do iPhone).
+      // no celular com o app instalado, o sistema abre o vídeo nele.
       function jwlDoVideo(link) {
         let texto = String(link || '');
         try { texto = decodeURIComponent(texto); } catch (e) { /* fica como veio */ }
