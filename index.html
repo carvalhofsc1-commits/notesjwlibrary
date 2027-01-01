@@ -107,18 +107,8 @@
           <button id="tdOuvirTopoBtn" class="secondary td-ouvir-topo" type="button" title="Ouvir o texto diário em voz alta" aria-label="Ouvir o texto diário em voz alta" hidden disabled>🔊</button>
         </div>
         <div id="tdVozTopo"></div>
-        <div class="td-topo">
-          <button id="tdAnterior" class="secondary td-nav" type="button" aria-label="Dia anterior">◀</button>
-          <button id="tdAbrir" class="td-abrir" type="button" aria-expanded="false" aria-controls="tdDetalhe">
-            <span class="td-data"><span aria-hidden="true">📅</span> <span id="tdData">Texto diário</span> <span class="td-seta" aria-hidden="true">▾</span></span>
-            <span id="tdTema" class="td-tema">Carregando o texto do dia…</span>
-          </button>
-          <button id="tdProximo" class="secondary td-nav" type="button" aria-label="Próximo dia">▶</button>
-        </div>
-        <!-- 6.16.82: a gravação do texto diário do jw.org (só quando o mês já foi publicado em áudio). Fica fora do detalhe para o tocador não sumir
-             se o texto for fechado enquanto toca; parado, o botão só aparece com o texto aberto. -->
+        <!-- O tocador da gravação do jw.org (6.16.82), aberto pelo 🔊 (6.16.83). Fica fora do detalhe para não sumir se o texto for fechado enquanto toca. -->
         <div id="tdJw" class="td-jw" hidden>
-          <button id="tdJwBtn" class="secondary td-jw-btn" type="button" title="Ouvir a gravação do texto diário publicada no jw.org">🎧 Ouvir com a voz do jw.org</button>
           <div id="tdJwPlayer" class="voz-bar biblia-player td-jw-player" hidden>
             <div class="bp-status-linha"><span id="tdJwStatus" class="voz-status bp-status" role="status" aria-live="polite"></span></div>
             <div id="tdJwBarra" class="voz-progresso" role="slider" tabindex="0" aria-label="Posição do áudio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="tdJwPreench"></div></div>
@@ -132,6 +122,14 @@
             </div>
           </div>
           <p id="tdJwMsg" class="hint td-status" role="status" aria-live="polite"></p>
+        </div>
+        <div class="td-topo">
+          <button id="tdAnterior" class="secondary td-nav" type="button" aria-label="Dia anterior">◀</button>
+          <button id="tdAbrir" class="td-abrir" type="button" aria-expanded="false" aria-controls="tdDetalhe">
+            <span class="td-data"><span aria-hidden="true">📅</span> <span id="tdData">Texto diário</span> <span class="td-seta" aria-hidden="true">▾</span></span>
+            <span id="tdTema" class="td-tema">Carregando o texto do dia…</span>
+          </button>
+          <button id="tdProximo" class="secondary td-nav" type="button" aria-label="Próximo dia">▶</button>
         </div>
         <div class="td-atalhos"><a id="tdLinkTrava" class="td-atalho td-atalho-wol" href="https://wol.jw.org/pt/wol/h/r5/lp-t" target="_blank" rel="noopener noreferrer" hidden>🔗 Abrir no WOL</a></div>
         <div id="tdDetalhe" class="td-detalhe" hidden>

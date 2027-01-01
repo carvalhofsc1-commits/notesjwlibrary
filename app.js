@@ -8190,7 +8190,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.82'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.83'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -25327,11 +25327,12 @@ function saveTemplatesToStorage() {
       if (jwlTexto) jwlLigar(tdJwl, jwlTexto);
       td.ouvirTopoBtn.disabled = td.gerarBtn.disabled = false;
       tdIaMostrar();
-      if (tdJwAtual) { // ouvindo a gravação deste dia e o texto foi remontado (chegou a versão da internet): refaz as frases do destaque
+      if (tdJwAtual && tdJwAtual.url) { // ouvindo a gravação deste dia e o texto foi remontado (chegou a versão da internet): refaz as frases do destaque
         const trecho = tdJwTrecho(texto);
         if (trecho) tdJwFrases(trecho.partes); else tdJwParar();
       }
       tdJw.msg.textContent = '';
+      tdJwPintar();
       tdJwPreparar();
       inicioAjustarAltura();
     }
@@ -25654,12 +25655,13 @@ function saveTemplatesToStorage() {
     // ---------- Texto diário: a gravação do jw.org (6.16.82) ----------
     // Desde 2027 o jw.org publica o texto diário em áudio: um MP3 por mês, com a marca de tempo de cada parágrafo. O número do parágrafo é o
     // mesmo do wol (o `par` que o servidor já manda é o da data; depois vêm o texto temático e os parágrafos do comentário). O app toca só o
-    // trecho do dia, direto do jw.org, sem código de leitura e sem créditos. Mês ainda não publicado, ou sem internet: o botão não aparece.
+    // trecho do dia, direto do jw.org, sem código de leitura e sem créditos. Desde a 6.16.83 quem o abre é o 🔊 do topo: a voz do Google só entra
+    // quando o dia não tem gravação (mês ainda não publicado, ano anterior) ou quando ela falha.
     const TD_JW_API = 'https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS?output=json&fileformat=MP3&alllangs=0&langwritten=T&txtCMSLang=T&pub=es';
     const TD_JW_PRIMEIRO_ANO = 2027;
     const TD_JW_VEL_CHAVE = 'ns-td-jw-velocidade';
     const tdJw = {
-      caixa: document.getElementById('tdJw'), btn: document.getElementById('tdJwBtn'), player: document.getElementById('tdJwPlayer'),
+      caixa: document.getElementById('tdJw'), player: document.getElementById('tdJwPlayer'),
       status: document.getElementById('tdJwStatus'), barra: document.getElementById('tdJwBarra'), preench: document.getElementById('tdJwPreench'),
       t1: document.getElementById('tdJwT1'), t2: document.getElementById('tdJwT2'), voltar: document.getElementById('tdJwVoltar'),
       pausa: document.getElementById('tdJwPausa'), avancar: document.getElementById('tdJwAvancar'), parar: document.getElementById('tdJwParar'),
@@ -25674,14 +25676,16 @@ function saveTemplatesToStorage() {
     const tdJwAnos = new Map(); // ano → { quando, meses: Map(docid → { url, marcas: Map(parágrafo → { ini, fim }) }), promessa }
     const tdJwEstado = { unidades: [], destaque: -1 }; // as frases do dia, para o destaque
     let tdJwAudio = null;
-    let tdJwAtual = null; // o que está tocando: { data, token, url, ini, fim, estado: 'carregando' | 'tocando' | 'pausado' }
+    let tdJwAtual = null; // o que está tocando: { data, token, url ('' enquanto pergunta ao jw.org), ini, fim, estado: 'carregando' | 'tocando' | 'pausado' }
     let tdJwFimTimer = 0;
+    let tdJwEsperaTimer = 0;
+    const TD_JW_ESPERA = 12000; // ms: se a gravação não começar nesse tempo, conta como falha
 
     function tdJwBuscar(ano) {
       const antes = tdJwAnos.get(ano);
       if (antes && Date.now() - antes.quando < 30 * 60 * 1000) return antes.promessa; // um mês novo aparece na consulta seguinte
       const segundos = txt => { const p = String(txt || '').split(':').map(Number); return p.length === 3 && p.every(Number.isFinite) ? p[0] * 3600 + p[1] * 60 + p[2] : null; };
-      const r = { quando: Date.now(), meses: antes ? antes.meses : new Map(), promessa: null };
+      const r = { quando: Date.now(), meses: antes ? antes.meses : new Map(), promessa: null, pronto: false };
       r.promessa = fetch(TD_JW_API + String(ano).slice(-2)).then(x => x.json()).then(j => {
         const meses = new Map();
         (((j.files || {}).T || {}).MP3 || []).forEach(f => {
@@ -25695,6 +25699,7 @@ function saveTemplatesToStorage() {
           meses.set(String(f.docid), { url: f.file.url, marcas });
         });
         r.meses = meses;
+        r.pronto = true;
       }).catch(() => { if (tdJwAnos.get(ano) === r) tdJwAnos.delete(ano); }); // numa falha, tenta de novo na próxima vez que o texto for aberto
       tdJwAnos.set(ano, r);
       return r.promessa;
@@ -25712,13 +25717,14 @@ function saveTemplatesToStorage() {
 
     function tdJwPintar() {
       const a = tdJwAtual;
-      const mostrar = Boolean(a) || (!td.detalhe.hidden && Boolean(tdTexto && tdJwTrecho(tdTexto)));
+      const mostrar = Boolean(a || tdJw.msg.textContent);
       const mudou = tdJw.caixa.hidden === mostrar || tdJw.player.hidden === Boolean(a);
       tdJw.caixa.hidden = !mostrar;
-      tdJw.btn.hidden = Boolean(a);
       tdJw.player.hidden = !a;
+      tdTocandoPintar();
       if (a) {
         const pausado = a.estado === 'pausado';
+        tdJw.pausa.disabled = tdJw.voltar.disabled = tdJw.avancar.disabled = a.estado === 'carregando';
         tdJw.status.textContent = a.estado === 'carregando' ? '⏳ Carregando o áudio…' : pausado ? '⏸️ Em pausa' : '🔊 Lendo…';
         tdJw.pausa.textContent = pausado ? '▶️' : '⏸️';
         tdJw.pausa.title = pausado ? 'Continuar' : 'Pausar';
@@ -25728,12 +25734,17 @@ function saveTemplatesToStorage() {
       }
       if (mudou) inicioAjustarAltura();
     }
-    // Com o texto aberto: mostra o botão; se ainda não se sabe se o mês tem áudio, pergunta ao jw.org (só então) e mostra quando a resposta chegar.
+    // Ao abrir o texto, já pergunta ao jw.org se o mês tem gravação: assim o toque no 🔊 começa na hora (o iPhone só deixa tocar dentro do toque).
     function tdJwPreparar() {
-      tdJwPintar();
       const ano = tdJwAno(tdTexto);
-      if (td.detalhe.hidden || ano < TD_JW_PRIMEIRO_ANO || tdJwTrecho(tdTexto)) return;
-      tdJwBuscar(ano).then(tdJwPintar);
+      if (!td.detalhe.hidden && ano >= TD_JW_PRIMEIRO_ANO && !tdJwTrecho(tdTexto)) tdJwBuscar(ano);
+    }
+    // Pode haver gravação do dia? Não, se o ano é anterior ou se o jw.org já respondeu e o dia não está lá.
+    function tdJwPodeTer(texto) {
+      const ano = tdJwAno(texto);
+      if (ano < TD_JW_PRIMEIRO_ANO) return false;
+      const r = tdJwAnos.get(ano);
+      return Boolean(tdJwTrecho(texto)) || !(r && r.pronto);
     }
 
     // As frases do dia, com a hora de cada uma. O começo e o fim de cada parágrafo são exatos; dentro dele, a hora da frase é calculada pelo
@@ -25777,6 +25788,7 @@ function saveTemplatesToStorage() {
 
     function tdJwParar() {
       clearTimeout(tdJwFimTimer);
+      clearTimeout(tdJwEsperaTimer);
       if (!tdJwAtual) return;
       tdJwAtual = null;
       tdJwAudio.pause();
@@ -25785,8 +25797,12 @@ function saveTemplatesToStorage() {
       tdLeituraDestacarEm(tdJwEstado, -1);
       tdJwPintar();
     }
-    function tdJwPausar() { if (tdJwAtual && !tdJwAudio.paused) tdJwAudio.pause(); } // outro som começou (Bíblia ou vídeo)
-    // Chegou ao fim do dia: para e, com a opção ligada, gera e lê os comentários adicionais (como no 🔊).
+    function tdJwPausar() { // outro som começou (Bíblia ou vídeo) ou a pessoa saiu do Início
+      if (!tdJwAtual) return;
+      if (tdJwAtual.estado === 'carregando') tdJwParar(); // ainda nem começou: desiste
+      else if (!tdJwAudio.paused) tdJwAudio.pause();
+    }
+    // Chegou ao fim do dia: para e, com a opção ligada, gera e lê os comentários adicionais (como na leitura com a voz do Google).
     function tdJwTerminar() {
       const a = tdJwAtual;
       tdJwParar();
@@ -25822,14 +25838,20 @@ function saveTemplatesToStorage() {
       tdJwAudio.currentTime = Math.min(a.fim - 0.5, Math.max(a.ini, t));
       tdJwAndamento();
     }
-    function tdJwErro(texto) {
-      tdJwParar();
+    function tdJwAvisar(texto) {
       tdJw.msg.textContent = texto;
+      tdJwPintar();
+    }
+    // A gravação não existe ou não tocou: a voz do Google lê no lugar dela. Em pausa, só avisa (nada começa a falar sozinho).
+    function tdJwFalhou(motivo) {
+      const a = tdJwAtual;
+      if (!a) return;
+      tdJwParar();
+      if (a.estado === 'pausado') return tdJwAvisar('A gravação do jw.org foi interrompida. Toque no 🔊 para ouvir de novo.');
+      if (tdTexto && tdTexto.data === a.data) tdOuvirGoogle(motivo);
     }
 
     function tdJwTocar() {
-      const trecho = tdTexto && tdJwTrecho(tdTexto);
-      if (!trecho) return tdJwPintar();
       tdJwParar();
       const token = ++tdAutoToken; // uma rotina automática em andamento desiste
       if (!vozBar.hidden) vozParar(); // um som por vez
@@ -25839,10 +25861,17 @@ function saveTemplatesToStorage() {
       if (!tdJwAudio) {
         tdJwAudio = new Audio();
         tdJwAudio.preload = 'auto';
+        // Os avisos só valem com o endereço da gravação já definido (antes dele, o que toca é o silêncio que libera o áudio).
         tdJwAudio.addEventListener('loadedmetadata', () => { // o endereço já pede o começo do dia (#t=…); conferido aqui
-          if (tdJwAtual && Math.abs(tdJwAudio.currentTime - tdJwAtual.ini) > 1) tdJwAudio.currentTime = tdJwAtual.ini;
+          if (tdJwAtual && tdJwAtual.url && Math.abs(tdJwAudio.currentTime - tdJwAtual.ini) > 1) tdJwAudio.currentTime = tdJwAtual.ini;
         });
-        tdJwAudio.addEventListener('playing', () => { if (tdJwAtual) { tdJwAtual.estado = 'tocando'; tdJwPintar(); tdJwAndamento(); } });
+        tdJwAudio.addEventListener('playing', () => {
+          if (!tdJwAtual || !tdJwAtual.url) return;
+          clearTimeout(tdJwEsperaTimer);
+          tdJwAtual.estado = 'tocando';
+          tdJwPintar();
+          tdJwAndamento();
+        });
         tdJwAudio.addEventListener('timeupdate', tdJwAndamento);
         tdJwAudio.addEventListener('pause', () => {
           if (!tdJwAtual || tdJwAtual.estado !== 'tocando') return;
@@ -25851,27 +25880,45 @@ function saveTemplatesToStorage() {
           clearTimeout(tdJwFimTimer);
           tdJwPintar();
         });
-        tdJwAudio.addEventListener('ended', () => { if (tdJwAtual) tdJwTerminar(); });
-        tdJwAudio.addEventListener('error', () => { if (tdJwAtual) tdJwErro('Não consegui tocar o áudio agora. Confira a internet e tente de novo.'); });
+        tdJwAudio.addEventListener('ended', () => { if (tdJwAtual && tdJwAtual.url) tdJwTerminar(); });
+        tdJwAudio.addEventListener('error', () => { if (tdJwAtual && tdJwAtual.url) tdJwFalhou('A gravação do jw.org não tocou.'); });
       }
-      if (tdOpComentarios.checked) { // ainda dentro do toque: libera a voz no iPhone, para os comentários poderem ser lidos depois
-        vozAudio.src = vozSilencio();
-        vozAudio.play().catch(() => {});
-      }
+      // Ainda dentro do toque: libera a voz no iPhone, para os comentários ou a voz do Google (se a gravação falhar) poderem tocar depois.
+      vozAudio.src = vozSilencio();
+      vozAudio.play().catch(() => {});
       leitorUltimoToque = 0; // começar a ouvir leva a tela até a frase
-      tdJwFrases(trecho.partes);
-      const atual = tdJwAtual = { data: tdTexto.data, token, url: trecho.url, ini: trecho.ini, fim: trecho.fim, estado: 'carregando' };
+      const atual = tdJwAtual = { data: tdTexto.data, token, url: '', ini: 0, fim: 0, estado: 'carregando' };
       tdJw.preench.style.width = '0';
       tdJw.t1.textContent = tdJw.t2.textContent = '';
       tdJwPintar();
-      tdJwAudio.src = trecho.url + '#t=' + trecho.ini.toFixed(2) + ',' + trecho.fim.toFixed(2);
-      const v = Number(tdJw.vel.value) || 1;
-      tdJwAudio.defaultPlaybackRate = v;
-      tdJwAudio.playbackRate = v;
-      tdJwAudio.play().catch(e => { if (tdJwAtual === atual && !(e && e.name === 'AbortError')) tdJwErro('O aparelho não deixou tocar agora. Toque no botão de novo.'); });
+      const comecar = () => {
+        if (tdJwAtual !== atual || atual.url) return; // parou ou mudou de dia enquanto perguntava ao jw.org
+        const trecho = tdTexto && tdTexto.data === atual.data && tdJwTrecho(tdTexto);
+        const r = tdJwAnos.get(tdJwAno(tdTexto));
+        if (!trecho) return tdJwFalhou(r && r.pronto ? TD_JW_SEM : 'Não consegui consultar a gravação do jw.org.');
+        clearTimeout(tdJwEsperaTimer);
+        tdJwEsperaTimer = setTimeout(() => { if (tdJwAtual === atual && atual.estado === 'carregando') tdJwFalhou('A gravação do jw.org demorou demais.'); }, TD_JW_ESPERA);
+        tdJwFrases(trecho.partes);
+        Object.assign(atual, { url: trecho.url, ini: trecho.ini, fim: trecho.fim });
+        tdJwAudio.src = trecho.url + '#t=' + trecho.ini.toFixed(2) + ',' + trecho.fim.toFixed(2);
+        const v = Number(tdJw.vel.value) || 1;
+        tdJwAudio.defaultPlaybackRate = v;
+        tdJwAudio.playbackRate = v;
+        tdJwAudio.play().catch(e => {
+          if (tdJwAtual !== atual || (e && e.name === 'AbortError')) return;
+          if (!(e && e.name === 'NotAllowedError')) return tdJwFalhou('A gravação do jw.org não tocou.');
+          tdJwParar();
+          tdJwAvisar('O aparelho não deixou tocar agora. Toque no 🔊 de novo.');
+        });
+      };
+      if (tdJwTrecho(tdTexto)) return comecar();
+      // O jw.org ainda não respondeu se há gravação: libera o áudio dentro do toque e espera a resposta.
+      tdJwAudio.src = vozSilencio();
+      tdJwAudio.play().catch(() => {});
+      tdJwEsperaTimer = setTimeout(comecar, TD_JW_ESPERA);
+      tdJwBuscar(tdJwAno(tdTexto)).then(comecar);
     }
 
-    tdJw.btn.addEventListener('click', tdJwTocar);
     tdJw.parar.addEventListener('click', tdJwParar);
     tdJw.pausa.addEventListener('click', () => {
       if (!tdJwAtual) return;
@@ -25905,9 +25952,19 @@ function saveTemplatesToStorage() {
     new MutationObserver(tdJwPreparar).observe(td.detalhe, { attributes: true, attributeFilter: ['hidden'] }); // abriu ou fechou o texto
     new MutationObserver(() => { if (!vozBar.hidden) tdJwParar(); }).observe(vozBar, { attributes: true, attributeFilter: ['hidden'] }); // outra leitura em voz começou
 
+    // 🔊 do topo: a gravação do jw.org; sem ela (ou se falhar), a voz do Google. Tocar de novo para o que estiver tocando.
+    const TD_JW_SEM = 'Este dia ainda não tem a gravação do jw.org.';
     td.ouvirTopoBtn.addEventListener('click', () => {
       if (!tdTexto) return;
+      if (tdJwAtual) return tdJwParar();
       if (vozBar.parentNode === td.vozTopo && !vozBar.hidden && !vozPauseBtn.hidden) return vozParar();
+      if (tdJwPodeTer(tdTexto)) return tdJwTocar();
+      tdOuvirGoogle(tdJwAno(tdTexto) < TD_JW_PRIMEIRO_ANO ? '' : TD_JW_SEM);
+    });
+    // motivo: por que não é a gravação do jw.org ('' = dia anterior a 2027, quando ela não existia).
+    function tdOuvirGoogle(motivo) {
+      tdJw.msg.textContent = '';
+      tdJwPintar();
       if (!tdVozCupom) return showAlert('Recarregue o texto do dia para poder ouvi-lo.', 'Leitura em voz alta');
       const token = ++tdAutoToken;
       const cfg = {
@@ -25923,14 +25980,15 @@ function saveTemplatesToStorage() {
       };
       const comAuto = tdOpComentarios.checked;
       vozAbrirPronto({
-        lugar: cfg.lugar, texto: 'Pronto para ler o texto do dia.', acesso: cfg.acesso,
+        lugar: cfg.lugar, texto: motivo ? motivo + ' Pronto para ler com a voz do Google.' : 'Pronto para ler o texto do dia.', acesso: cfg.acesso,
         iniciar: () => comAuto
           ? bibliaLerAteOFim(cfg).then(fim => { if (fim && token === tdAutoToken) return tdAutoComentarios(token); })
           : leitorLer(cfg)
       });
-    });
-    // O ícone fica destacado enquanto o tocador está no topo e aberto.
-    const tdMarcarTocando = new MutationObserver(() => td.ouvirTopoBtn.classList.toggle('tocando', vozBar.parentNode === td.vozTopo && !vozBar.hidden));
+    }
+    // O ícone fica destacado enquanto o tocador (da gravação ou da voz do Google) está no topo e aberto.
+    function tdTocandoPintar() { td.ouvirTopoBtn.classList.toggle('tocando', Boolean(tdJwAtual) || (vozBar.parentNode === td.vozTopo && !vozBar.hidden)); }
+    const tdMarcarTocando = new MutationObserver(tdTocandoPintar);
     tdMarcarTocando.observe(vozBar, { attributes: true, attributeFilter: ['hidden'] });
     tdMarcarTocando.observe(td.vozTopo, { childList: true });
     td.ouvirIaBtn.addEventListener('click', () => {

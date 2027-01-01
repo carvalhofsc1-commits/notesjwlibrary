@@ -2,6 +2,10 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.83
+
+Texto diário: um botão só para ouvir. O 🔊 do topo passa a tocar a gravação do jw.org, e o botão "🎧 Ouvir com a voz do jw.org" sai. A voz do Google fica como alternativa: entra sozinha, com o motivo no tocador e o tempo de espera de sempre, quando o dia não tem gravação (mês ainda não publicado ou ano anterior) ou quando ela falha (não toca, não responde em 12 segundos ou o jw.org não atende). Se a gravação cair enquanto está em pausa, só aparece o aviso. O tocador abre logo abaixo do título, como o da voz do Google, e tocar de novo no 🔊 para a leitura.
+
 ## 6.16.82
 
 Texto diário: botão "🎧 Ouvir com a voz do jw.org", na largura toda, com o texto aberto. Desde 2027 o jw.org publica o texto diário gravado: um MP3 por mês (`es27`), com a marca de tempo de cada parágrafo, na mesma numeração do wol. O app toca só o trecho do dia (data, texto temático e comentário), direto do jw.org, sem código de leitura, sem IA e sem créditos. Tem pausa, parar, voltar e avançar 10 segundos, velocidade e barra de andamento, e destaca a frase lida (a hora de cada parágrafo é exata; a das frases dentro dele é calculada pelo tamanho).
