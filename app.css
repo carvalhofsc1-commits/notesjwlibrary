@@ -7582,6 +7582,32 @@
       display: none;
     }
 
+    /* 6.16.82: a gravação do texto diário do jw.org: o botão na largura toda e, tocando, o mesmo tocador da leitura da Bíblia no lugar dele. */
+    .td-jw {
+      margin-top: 10px;
+    }
+
+    .td-jw[hidden],
+    .td-card .td-jw-btn[hidden],
+    .td-jw > .td-status:empty {
+      display: none;
+    }
+
+    .td-card .td-jw-btn {
+      width: 100%;
+      min-height: 40px;
+      margin: 0;
+      padding: 6px 10px;
+    }
+
+    .td-jw > .td-jw-player {
+      margin-top: 0;
+    }
+
+    .td-jw > .td-status {
+      margin: 6px 0 0;
+    }
+
     .td-topo {
       display: flex;
       align-items: center;

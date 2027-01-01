@@ -191,6 +191,7 @@
       if (changed) document.body.classList.remove('texto-chegou');
       if (changed && currentScreen() === 'leitura') leituraAoSair(); // saindo da tela Leitura, a leitura em voz alta para
       if (changed && (currentScreen() === 'biblia' || currentScreen() === 'pesquisa')) bibliaVideoParar(); // saindo da Bíblia ou das Pesquisas, o vídeo que estiver tocando para
+      if (changed && anterior === 'inicio') { try { tdJwPausar(); } catch (e) { /* ainda iniciando */ } } // saindo do Início, a gravação do texto diário pausa (os controles ficam lá)
       document.body.dataset.screen = screen;
       try { acessoUsuarioFechar(true); } catch (e) { /* ainda iniciando */ } // 6.14.75: sair (ou reabrir Ajustes) fecha a tela do usuário
       // O modo "só o Consumo" (atalho Extrato) vale só até a próxima troca de tela; extratoAbrir o liga de novo logo depois.
@@ -8189,7 +8190,7 @@
     // Olho só de linhas (o mesmo desenho do botão "Visualizar" das Anotações), no lugar do emoji 👁️ e do 🙈.
     const ICONE_OLHO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONE_OLHO_FECHADO = '<svg class="icone-olho" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
-    const APP_VERSION = '6.16.81'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
+    const APP_VERSION = '6.16.82'; // histórico de versões: CHANGELOG.md. Numeração: o último número vai de 00 a 99 (6.2.00 … 6.2.99) e só então vem 6.3.00; nunca passa de 99.
     document.getElementById('appVersionTexto').textContent = 'Versão ' + APP_VERSION;
     document.getElementById('menuVersao').textContent = 'NoteStyle · versão ' + APP_VERSION;
 
@@ -25326,6 +25327,12 @@ function saveTemplatesToStorage() {
       if (jwlTexto) jwlLigar(tdJwl, jwlTexto);
       td.ouvirTopoBtn.disabled = td.gerarBtn.disabled = false;
       tdIaMostrar();
+      if (tdJwAtual) { // ouvindo a gravação deste dia e o texto foi remontado (chegou a versão da internet): refaz as frases do destaque
+        const trecho = tdJwTrecho(texto);
+        if (trecho) tdJwFrases(trecho.partes); else tdJwParar();
+      }
+      tdJw.msg.textContent = '';
+      tdJwPreparar();
       inicioAjustarAltura();
     }
 
@@ -25349,9 +25356,11 @@ function saveTemplatesToStorage() {
       const pedido = ++tdPedido;
       td.hojeBtn.hidden = chave === tdChave(tdHoje());
       td.status.textContent = '';
+      if (tdJwAtual && tdJwAtual.data !== chave) tdJwParar(); // mudou o dia: a gravação do outro para
       if (tdCache.has(chave)) return tdMostrar(tdCache.get(chave));
 
       tdTexto = null;
+      tdJwPintar();
       tdVozCupom = '';
       const dia = data.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
       td.data.textContent = dia.charAt(0).toUpperCase() + dia.slice(1);
@@ -25641,6 +25650,260 @@ function saveTemplatesToStorage() {
       const cfg = tdComentariosCfg(cupom);
       await leitorLer(cfg);
     }
+
+    // ---------- Texto diário: a gravação do jw.org (6.16.82) ----------
+    // Desde 2027 o jw.org publica o texto diário em áudio: um MP3 por mês, com a marca de tempo de cada parágrafo. O número do parágrafo é o
+    // mesmo do wol (o `par` que o servidor já manda é o da data; depois vêm o texto temático e os parágrafos do comentário). O app toca só o
+    // trecho do dia, direto do jw.org, sem código de leitura e sem créditos. Mês ainda não publicado, ou sem internet: o botão não aparece.
+    const TD_JW_API = 'https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS?output=json&fileformat=MP3&alllangs=0&langwritten=T&txtCMSLang=T&pub=es';
+    const TD_JW_PRIMEIRO_ANO = 2027;
+    const TD_JW_VEL_CHAVE = 'ns-td-jw-velocidade';
+    const tdJw = {
+      caixa: document.getElementById('tdJw'), btn: document.getElementById('tdJwBtn'), player: document.getElementById('tdJwPlayer'),
+      status: document.getElementById('tdJwStatus'), barra: document.getElementById('tdJwBarra'), preench: document.getElementById('tdJwPreench'),
+      t1: document.getElementById('tdJwT1'), t2: document.getElementById('tdJwT2'), voltar: document.getElementById('tdJwVoltar'),
+      pausa: document.getElementById('tdJwPausa'), avancar: document.getElementById('tdJwAvancar'), parar: document.getElementById('tdJwParar'),
+      vel: document.getElementById('tdJwVel'), msg: document.getElementById('tdJwMsg'), eq: bibliaEqCriar()
+    };
+    tdJw.eq.classList.add('bp-eq');
+    tdJw.player.querySelector('.bp-status-linha').appendChild(tdJw.eq);
+    [0.75, 1, 1.25, 1.5, 1.75, 2].forEach(v => tdJw.vel.add(new Option(String(v).replace('.', ',') + '×', String(v))));
+    tdJw.vel.value = '1';
+    try { tdJw.vel.value = localStorage.getItem(TD_JW_VEL_CHAVE) || '1'; } catch (e) { /* sem localStorage */ }
+    if (!tdJw.vel.value) tdJw.vel.value = '1';
+    const tdJwAnos = new Map(); // ano → { quando, meses: Map(docid → { url, marcas: Map(parágrafo → { ini, fim }) }), promessa }
+    const tdJwEstado = { unidades: [], destaque: -1 }; // as frases do dia, para o destaque
+    let tdJwAudio = null;
+    let tdJwAtual = null; // o que está tocando: { data, token, url, ini, fim, estado: 'carregando' | 'tocando' | 'pausado' }
+    let tdJwFimTimer = 0;
+
+    function tdJwBuscar(ano) {
+      const antes = tdJwAnos.get(ano);
+      if (antes && Date.now() - antes.quando < 30 * 60 * 1000) return antes.promessa; // um mês novo aparece na consulta seguinte
+      const segundos = txt => { const p = String(txt || '').split(':').map(Number); return p.length === 3 && p.every(Number.isFinite) ? p[0] * 3600 + p[1] * 60 + p[2] : null; };
+      const r = { quando: Date.now(), meses: antes ? antes.meses : new Map(), promessa: null };
+      r.promessa = fetch(TD_JW_API + String(ano).slice(-2)).then(x => x.json()).then(j => {
+        const meses = new Map();
+        (((j.files || {}).T || {}).MP3 || []).forEach(f => {
+          if (!(f && f.docid && f.file && f.file.url)) return;
+          const marcas = new Map();
+          ((f.markers || {}).markers || []).forEach(m => {
+            const ini = segundos(m.startTime);
+            const dura = segundos(m.duration);
+            if (ini !== null && dura) marcas.set(Number(m.mepsParagraphId), { ini, fim: ini + dura });
+          });
+          meses.set(String(f.docid), { url: f.file.url, marcas });
+        });
+        r.meses = meses;
+      }).catch(() => { if (tdJwAnos.get(ano) === r) tdJwAnos.delete(ano); }); // numa falha, tenta de novo na próxima vez que o texto for aberto
+      tdJwAnos.set(ano, r);
+      return r.promessa;
+    }
+    const tdJwAno = texto => Number(String((texto && texto.data) || '').slice(0, 4)) || 0;
+    // O trecho do dia: { url, ini, fim, partes: [data, tema, parágrafos…] }; null se não há áudio dele (ou se falta a marca de algum parágrafo).
+    function tdJwTrecho(texto) {
+      const ano = tdJwAnos.get(tdJwAno(texto));
+      const mes = ano && ano.meses.get(String(texto.docid || ''));
+      const par = Number(texto && texto.par);
+      if (!mes || !par) return null;
+      const partes = Array.from({ length: 2 + texto.comentario.length }, (_, i) => mes.marcas.get(par + i));
+      return partes.every(Boolean) ? { url: mes.url, ini: partes[0].ini, fim: partes[partes.length - 1].fim, partes } : null;
+    }
+
+    function tdJwPintar() {
+      const a = tdJwAtual;
+      const mostrar = Boolean(a) || (!td.detalhe.hidden && Boolean(tdTexto && tdJwTrecho(tdTexto)));
+      const mudou = tdJw.caixa.hidden === mostrar || tdJw.player.hidden === Boolean(a);
+      tdJw.caixa.hidden = !mostrar;
+      tdJw.btn.hidden = Boolean(a);
+      tdJw.player.hidden = !a;
+      if (a) {
+        const pausado = a.estado === 'pausado';
+        tdJw.status.textContent = a.estado === 'carregando' ? '⏳ Carregando o áudio…' : pausado ? '⏸️ Em pausa' : '🔊 Lendo…';
+        tdJw.pausa.textContent = pausado ? '▶️' : '⏸️';
+        tdJw.pausa.title = pausado ? 'Continuar' : 'Pausar';
+        tdJw.pausa.setAttribute('aria-label', tdJw.pausa.title);
+        tdJw.eq.hidden = a.estado === 'carregando';
+        tdJw.eq.classList.toggle('pausado', pausado);
+      }
+      if (mudou) inicioAjustarAltura();
+    }
+    // Com o texto aberto: mostra o botão; se ainda não se sabe se o mês tem áudio, pergunta ao jw.org (só então) e mostra quando a resposta chegar.
+    function tdJwPreparar() {
+      tdJwPintar();
+      const ano = tdJwAno(tdTexto);
+      if (td.detalhe.hidden || ano < TD_JW_PRIMEIRO_ANO || tdJwTrecho(tdTexto)) return;
+      tdJwBuscar(ano).then(tdJwPintar);
+    }
+
+    // As frases do dia, com a hora de cada uma. O começo e o fim de cada parágrafo são exatos; dentro dele, a hora da frase é calculada pelo
+    // tamanho dela (o destaque pode adiantar ou atrasar um instante).
+    function tdJwFrases(partes) {
+      const unidades = [];
+      const juntar = (el, texto, parte, dividir) => {
+        const frases = dividir ? leituraFrases(texto) : [texto];
+        if (frases.length < 2) {
+          el.classList.add('lu');
+          unidades.push({ el, t: parte.ini });
+          return;
+        }
+        const peso = f => f.length + 12; // a pausa entre as frases
+        const total = frases.reduce((s, f) => s + peso(f), 0);
+        let antes = 0;
+        el.textContent = '';
+        frases.forEach((f, k) => {
+          if (k) el.appendChild(document.createTextNode(' '));
+          const span = document.createElement('span');
+          span.className = 'lu';
+          span.textContent = f;
+          el.appendChild(span);
+          unidades.push({ el: span, t: parte.ini + (parte.fim - parte.ini) * antes / total });
+          antes += peso(f);
+        });
+      };
+      juntar(td.data, tdTexto.titulo, partes[0], false);
+      td.tema.textContent = tdTexto.tema;
+      juntar(td.tema, tdTexto.tema, partes[1], false);
+      td.comentario.textContent = '';
+      tdTexto.comentario.forEach((paragrafo, i) => {
+        const p = document.createElement('p');
+        p.textContent = paragrafo;
+        td.comentario.appendChild(p);
+        juntar(p, paragrafo, partes[i + 2], true);
+      });
+      tdJwEstado.destaque = -1;
+      tdJwEstado.unidades = unidades;
+    }
+
+    function tdJwParar() {
+      clearTimeout(tdJwFimTimer);
+      if (!tdJwAtual) return;
+      tdJwAtual = null;
+      tdJwAudio.pause();
+      tdJwAudio.removeAttribute('src');
+      tdJwAudio.load();
+      tdLeituraDestacarEm(tdJwEstado, -1);
+      tdJwPintar();
+    }
+    function tdJwPausar() { if (tdJwAtual && !tdJwAudio.paused) tdJwAudio.pause(); } // outro som começou (Bíblia ou vídeo)
+    // Chegou ao fim do dia: para e, com a opção ligada, gera e lê os comentários adicionais (como no 🔊).
+    function tdJwTerminar() {
+      const a = tdJwAtual;
+      tdJwParar();
+      if (a && tdOpComentarios.checked && a.token === tdAutoToken && tdTexto && tdTexto.data === a.data) tdAutoComentarios(a.token);
+    }
+    // O áudio é o do mês inteiro: para no fim do dia (há quase 3 s de silêncio antes do dia seguinte). O navegador avisa a posição só algumas vezes
+    // por segundo; perto do fim, a conferência é marcada para a hora certa.
+    function tdJwConferirFim() {
+      const a = tdJwAtual;
+      if (!a || a.estado === 'carregando') return;
+      const falta = a.fim - 0.25 - tdJwAudio.currentTime;
+      clearTimeout(tdJwFimTimer);
+      if (falta <= 0) tdJwTerminar();
+      else if (falta < 1 && !tdJwAudio.paused) tdJwFimTimer = setTimeout(tdJwConferirFim, falta * 1000 / (tdJwAudio.playbackRate || 1) + 20);
+    }
+    function tdJwAndamento() {
+      const a = tdJwAtual;
+      if (!a || a.estado === 'carregando') return;
+      const total = a.fim - a.ini;
+      const feito = Math.min(total, Math.max(0, tdJwAudio.currentTime - a.ini));
+      tdJw.preench.style.width = (feito / total * 100).toFixed(2) + '%';
+      tdJw.barra.setAttribute('aria-valuenow', String(Math.round(feito / total * 100)));
+      tdJw.t1.textContent = bibliaTempo(feito);
+      tdJw.t2.textContent = bibliaTempo(total);
+      let i = -1;
+      while (i + 1 < tdJwEstado.unidades.length && tdJwEstado.unidades[i + 1].t <= tdJwAudio.currentTime + 0.05) i++;
+      tdLeituraDestacarEm(tdJwEstado, i);
+      tdJwConferirFim();
+    }
+    function tdJwIrPara(t) { // t = segundos do arquivo do mês
+      const a = tdJwAtual;
+      if (!a || a.estado === 'carregando') return;
+      tdJwAudio.currentTime = Math.min(a.fim - 0.5, Math.max(a.ini, t));
+      tdJwAndamento();
+    }
+    function tdJwErro(texto) {
+      tdJwParar();
+      tdJw.msg.textContent = texto;
+    }
+
+    function tdJwTocar() {
+      const trecho = tdTexto && tdJwTrecho(tdTexto);
+      if (!trecho) return tdJwPintar();
+      tdJwParar();
+      const token = ++tdAutoToken; // uma rotina automática em andamento desiste
+      if (!vozBar.hidden) vozParar(); // um som por vez
+      if (bibliaAudio && !bibliaAudio.paused) bibliaAudio.pause();
+      bibliaVideoParar();
+      tdJw.msg.textContent = '';
+      if (!tdJwAudio) {
+        tdJwAudio = new Audio();
+        tdJwAudio.preload = 'auto';
+        tdJwAudio.addEventListener('loadedmetadata', () => { // o endereço já pede o começo do dia (#t=…); conferido aqui
+          if (tdJwAtual && Math.abs(tdJwAudio.currentTime - tdJwAtual.ini) > 1) tdJwAudio.currentTime = tdJwAtual.ini;
+        });
+        tdJwAudio.addEventListener('playing', () => { if (tdJwAtual) { tdJwAtual.estado = 'tocando'; tdJwPintar(); tdJwAndamento(); } });
+        tdJwAudio.addEventListener('timeupdate', tdJwAndamento);
+        tdJwAudio.addEventListener('pause', () => {
+          if (!tdJwAtual || tdJwAtual.estado !== 'tocando') return;
+          if (tdJwAudio.currentTime >= tdJwAtual.fim - 0.6) return tdJwTerminar(); // o próprio navegador parou no fim do trecho
+          tdJwAtual.estado = 'pausado';
+          clearTimeout(tdJwFimTimer);
+          tdJwPintar();
+        });
+        tdJwAudio.addEventListener('ended', () => { if (tdJwAtual) tdJwTerminar(); });
+        tdJwAudio.addEventListener('error', () => { if (tdJwAtual) tdJwErro('Não consegui tocar o áudio agora. Confira a internet e tente de novo.'); });
+      }
+      if (tdOpComentarios.checked) { // ainda dentro do toque: libera a voz no iPhone, para os comentários poderem ser lidos depois
+        vozAudio.src = vozSilencio();
+        vozAudio.play().catch(() => {});
+      }
+      leitorUltimoToque = 0; // começar a ouvir leva a tela até a frase
+      tdJwFrases(trecho.partes);
+      const atual = tdJwAtual = { data: tdTexto.data, token, url: trecho.url, ini: trecho.ini, fim: trecho.fim, estado: 'carregando' };
+      tdJw.preench.style.width = '0';
+      tdJw.t1.textContent = tdJw.t2.textContent = '';
+      tdJwPintar();
+      tdJwAudio.src = trecho.url + '#t=' + trecho.ini.toFixed(2) + ',' + trecho.fim.toFixed(2);
+      const v = Number(tdJw.vel.value) || 1;
+      tdJwAudio.defaultPlaybackRate = v;
+      tdJwAudio.playbackRate = v;
+      tdJwAudio.play().catch(e => { if (tdJwAtual === atual && !(e && e.name === 'AbortError')) tdJwErro('O aparelho não deixou tocar agora. Toque no botão de novo.'); });
+    }
+
+    tdJw.btn.addEventListener('click', tdJwTocar);
+    tdJw.parar.addEventListener('click', tdJwParar);
+    tdJw.pausa.addEventListener('click', () => {
+      if (!tdJwAtual) return;
+      if (!tdJwAudio.paused) return tdJwAudio.pause();
+      if (bibliaAudio && !bibliaAudio.paused) bibliaAudio.pause();
+      bibliaVideoParar();
+      tdJwAudio.play().catch(() => {});
+    });
+    tdJw.voltar.addEventListener('click', () => tdJwIrPara(tdJwAudio.currentTime - 10));
+    tdJw.avancar.addEventListener('click', () => tdJwIrPara(tdJwAudio.currentTime + 10));
+    tdJw.vel.addEventListener('change', () => {
+      const v = Number(tdJw.vel.value) || 1;
+      try { localStorage.setItem(TD_JW_VEL_CHAVE, String(v)); } catch (e) { /* sem localStorage */ }
+      if (tdJwAudio) { tdJwAudio.defaultPlaybackRate = v; tdJwAudio.playbackRate = v; }
+    });
+    // A barra de andamento: tocar ou arrastar muda o ponto do áudio (só dentro do dia).
+    const tdJwBarraIr = ev => {
+      if (!tdJwAtual) return;
+      const r = tdJw.barra.getBoundingClientRect();
+      tdJwIrPara(tdJwAtual.ini + Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)) * (tdJwAtual.fim - tdJwAtual.ini));
+    };
+    let tdJwArrasta = false;
+    tdJw.barra.addEventListener('pointerdown', ev => { tdJwArrasta = true; try { tdJw.barra.setPointerCapture(ev.pointerId); } catch (e) { /* sem captura */ } tdJwBarraIr(ev); });
+    tdJw.barra.addEventListener('pointermove', ev => { if (tdJwArrasta) tdJwBarraIr(ev); });
+    ['pointerup', 'pointercancel'].forEach(n => tdJw.barra.addEventListener(n, () => { tdJwArrasta = false; }));
+    tdJw.barra.addEventListener('keydown', ev => {
+      if (!tdJwAtual || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
+      ev.preventDefault();
+      tdJwIrPara(tdJwAudio.currentTime + (ev.key === 'ArrowRight' ? 5 : -5));
+    });
+    new MutationObserver(tdJwPreparar).observe(td.detalhe, { attributes: true, attributeFilter: ['hidden'] }); // abriu ou fechou o texto
+    new MutationObserver(() => { if (!vozBar.hidden) tdJwParar(); }).observe(vozBar, { attributes: true, attributeFilter: ['hidden'] }); // outra leitura em voz começou
 
     td.ouvirTopoBtn.addEventListener('click', () => {
       if (!tdTexto) return;
@@ -37468,6 +37731,7 @@ function saveTemplatesToStorage() {
         if (bibliaVideoAberto && bibliaVideoAberto.caixa === caixa) { bibliaVideoParar(); return; } // tocar de novo no botão fecha
         bibliaVideoParar();
         if (typeof bibliaAudio !== 'undefined' && bibliaAudio && !bibliaAudio.paused) bibliaAudio.pause(); // um som por vez: pausa a leitura em áudio
+        tdJwPausar(); // e a gravação do texto diário
         caixa.hidden = false;
         btn.setAttribute('aria-expanded', 'true');
         bibliaVideoAberto = { caixa, video };
@@ -37759,6 +38023,7 @@ function saveTemplatesToStorage() {
         bibliaAudio = new Audio();
         bibliaAudio.preload = 'auto';
         bibliaAudio.addEventListener('timeupdate', bibliaAudioProgresso);
+        bibliaAudio.addEventListener('playing', tdJwPausar); // um som por vez: a gravação do texto diário pausa
         bibliaAudio.addEventListener('playing', () => { if (bibliaAudioAtual) { bibliaAudioAtual.estado = 'tocando'; bibliaAudioPintar(); } });
         bibliaAudio.addEventListener('pause', () => { if (bibliaAudioAtual && !bibliaAudio.ended && bibliaAudioAtual.estado === 'tocando') { bibliaAudioAtual.estado = 'pausado'; bibliaAudioPintar(); } });
         bibliaAudio.addEventListener('ended', () => { // terminou: marca como lido; se houver resumo automático, ele vem primeiro; depois, se a opção estiver ligada, passa ao próximo capítulo; senão, para

@@ -115,6 +115,24 @@
           </button>
           <button id="tdProximo" class="secondary td-nav" type="button" aria-label="Próximo dia">▶</button>
         </div>
+        <!-- 6.16.82: a gravação do texto diário do jw.org (só quando o mês já foi publicado em áudio). Fica fora do detalhe para o tocador não sumir
+             se o texto for fechado enquanto toca; parado, o botão só aparece com o texto aberto. -->
+        <div id="tdJw" class="td-jw" hidden>
+          <button id="tdJwBtn" class="secondary td-jw-btn" type="button" title="Ouvir a gravação do texto diário publicada no jw.org">🎧 Ouvir com a voz do jw.org</button>
+          <div id="tdJwPlayer" class="voz-bar biblia-player td-jw-player" hidden>
+            <div class="bp-status-linha"><span id="tdJwStatus" class="voz-status bp-status" role="status" aria-live="polite"></span></div>
+            <div id="tdJwBarra" class="voz-progresso" role="slider" tabindex="0" aria-label="Posição do áudio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="tdJwPreench"></div></div>
+            <div class="voz-tempos" aria-hidden="true"><span id="tdJwT1"></span><span id="tdJwT2"></span></div>
+            <div class="voz-controles">
+              <button id="tdJwVoltar" type="button" class="secondary" title="Voltar 10 segundos" aria-label="Voltar 10 segundos">⏪</button>
+              <button id="tdJwPausa" type="button" class="secondary" title="Pausar" aria-label="Pausar">⏸️</button>
+              <button id="tdJwAvancar" type="button" class="secondary" title="Avançar 10 segundos" aria-label="Avançar 10 segundos">⏩</button>
+              <button id="tdJwParar" type="button" class="secondary" title="Parar" aria-label="Parar">⏹️</button>
+              <select id="tdJwVel" aria-label="Velocidade do áudio"></select>
+            </div>
+          </div>
+          <p id="tdJwMsg" class="hint td-status" role="status" aria-live="polite"></p>
+        </div>
         <div class="td-atalhos"><a id="tdLinkTrava" class="td-atalho td-atalho-wol" href="https://wol.jw.org/pt/wol/h/r5/lp-t" target="_blank" rel="noopener noreferrer" hidden>🔗 Abrir no WOL</a></div>
         <div id="tdDetalhe" class="td-detalhe" hidden>
           <div id="tdComentario" class="td-comentario"></div>

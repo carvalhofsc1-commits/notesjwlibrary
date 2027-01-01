@@ -2,6 +2,12 @@
 
 Movido do comentário da constante APP_VERSION (index.html) em 2026-10-28.
 
+## 6.16.82
+
+Texto diário: botão "🎧 Ouvir com a voz do jw.org", na largura toda, com o texto aberto. Desde 2027 o jw.org publica o texto diário gravado: um MP3 por mês (`es27`), com a marca de tempo de cada parágrafo, na mesma numeração do wol. O app toca só o trecho do dia (data, texto temático e comentário), direto do jw.org, sem código de leitura, sem IA e sem créditos. Tem pausa, parar, voltar e avançar 10 segundos, velocidade e barra de andamento, e destaca a frase lida (a hora de cada parágrafo é exata; a das frases dentro dele é calculada pelo tamanho).
+
+Mês ainda não publicado, ano anterior ou sem internet: o botão não aparece, e o 🔊 (voz do Google) continua como estava. Um som por vez: começar outra leitura em voz encerra a gravação; a Bíblia, um vídeo ou sair do Início a pausa. Com "Gerar e ler comentários automaticamente" ligado, os comentários vêm no fim, como no 🔊. Conferidos os 59 dias de janeiro e fevereiro: os trechos batem com o texto de cada dia.
+
 ## 6.16.81
 
 Links do JW Library: o aplicativo foi refeito (dez/2026) e deixou de aceitar o endereço `jwlibrary:///finder` (no iPhone: "O Safari não pode abrir a página porque o endereço é inválido"; o do Windows, 26.12, também não o declara mais). Todos os botões e títulos passam a usar o link que o próprio app compartilha, `https://www.jw.org/finder?docid=…&par=…` (ou `bible=…`), montado num lugar só (`jwlEndereco`). É o único endereço que o jw.org declara para abrir o app no iPhone, no Android e no Windows. Sem o app instalado (ou se o navegador não o abrir), aparece a mesma matéria no jw.org, no mesmo parágrafo ou versículo.
